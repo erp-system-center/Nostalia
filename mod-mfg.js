@@ -1,162 +1,214 @@
 /* =====================================================================
-   مديول التصنيع: لوحة التحكم والاحتياجات، أوامر التصنيع (صرف خامات / مرتجع / عمل / استلام منتج تام / إقفال)،
-   قوائم المواد (BOM) ومسارات التشغيل، مراكز العمل، تقارير التكلفة والفروقات
-   مرتبط بالمخازن (مستندات MIS/MRT/MFR)، والحسابات (إنتاج تحت التشغيل)، والفروع، والمرفقات والملاحظات.
+   mod-mfg.js — مديول «الإنتاج والتكاليف»: الرسوم والأدوات المشتركة + لوحة التحكم + أوامر الإنتاج + التقارير
+   الوصفات وبطاقة التكلفة والمصروفات والمحاكاة في mod-costing.js — الخادم: Mfg.gs و Costing.gs
    ===================================================================== */
 (()=>{
-const MF=()=>D.mfg;
-const mr=()=>MF().role;
-const isM=()=>['admin','manager'].includes(mr());
-const canW=()=>['admin','manager','operator'].includes(mr());
-const cst=()=>MF().cost;
-const CAT=()=>D.catalog||[];
-const itO=id=>CAT().find(x=>x.id==id)||{};
-const itN=id=>{const i=itO(id);return i.code?i.code+' · '+i.name:'؟'};
-const itU=id=>itO(id).unit||'';
-const whN=id=>((MF().whs||[]).find(w=>w.id==id)||{}).name||'—';
-const bomO=id=>MF().boms.find(x=>x.id==id)||{};
-const moO=id=>MF().orders.find(x=>x.id==id)||{};
-const wcO=id=>MF().wcs.find(x=>x.id==id)||{};
-const wcN=id=>{const w=wcO(id);return w.code?w.code+' · '+w.name:'—'};
-const opt=a=>a.map(x=>[x,x]);
-const ST={short:null,rep:{from:today().slice(0,4)+'-01-01',to:today(),res:null},fs:'مسودة'}; /* fs = فلتر الحالة؛ الافتراضي: مسودة */
-const DTM={MIS:'صرف خامات',MRT:'مرتجع خامات',MFR:'استلام منتج تام'};
-const SBG={'مسودة':'#eee','معتمد':'#e3eefc','قيد التنفيذ':'#fff3d6','مكتمل':'#dff3e6','مقفل':'#d9dde0','ملغي':'#f6dede'};
-const sb=x=>`<span class="st" style="background:${SBG[x]||'#eee'}">${esc(x)}</span>`;
-const r2=n=>Math.round((+n||0)*100)/100;
+const MF=()=>D.mfg||{},mr=()=>MF().role;
+const isM=()=>['admin','manager'].includes(mr()),canW=()=>['admin','manager','operator'].includes(mr()),see=()=>!!MF().cost;
+let IMC=null,IMS=null;const IM=()=>{const a=MF().items||[];if(IMS!==a){IMS=a;IMC={};a.forEach(i=>{IMC[i.id]=i})}return IMC};
+const it=id=>IM()[id]||{},itN=id=>it(id).name||'صنف محذوف',itU=id=>it(id).unit||'';
+const rec=id=>(MF().recs||[]).find(r=>r.id===id),recs=()=>(MF().recs||[]).filter(r=>r.active).sort((a,b)=>(it(a.item).pk==='نصف مصنّع')-(it(b.item).pk==='نصف مصنّع')); // الوجبات أولًا ثم نصف المصنّع
+const ord=id=>(MF().orders||[]).find(o=>o.id===id)||{},whN=id=>((MF().whs||[]).find(w=>w.id===id)||{}).name||'—';
+const sum=(a,g=x=>x)=>a.reduce((s,x)=>s+(+g(x)||0),0);
 const r3=n=>Math.round((+n||0)*1000)/1000;
+const f0=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:0}),f3=n=>(+n||0).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+const pct=(a,b,d=0)=>b?(a/b*100).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+'%':'—';
+const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)},diffD=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);
+const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],mName=k=>MON[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const lastM=n=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7)-1;return Array.from({length:n},(_,i)=>{const d=new Date(Date.UTC(y,m-n+1+i,1));return d.toISOString().slice(0,7)})};
+const uN=r=>itU(r&&r.item)||'وجبة';
+/* الموجب زيادة في التكلفة (أحمر)، والسالب وفر (أخضر) */
+const sg=n=>!see()?'•••':`<span class="${n>.005?'pc-up':n<-.005?'pc-dn':''}" data-sv="${+n||0}">${n>.005?'\u200e+':''}${f(n)}</span>`;
+const SB={'مخطط':'mut','معتمد':'info','تحت التشغيل':'warn','مكتمل':'good','ملغي':'bad'};
+const chip=(t,c)=>`<span class="pc-chip ${c||SB[t]||'mut'}">${esc(t)}</span>`;
+const note=(h,c='')=>`<div class="pc-note ${c}">${h}</div>`;
+const kpi=(l,v,s='',c='')=>`<div class="card ${c}"><small>${l}</small><h2>${v}</h2>${s?`<div class="mu pc-ks">${s}</div>`:''}</div>`;
+const panel=(t,b,tools='')=>`<div class="box pc-p">${t?`<h3 class="pc-h"><span>${t}</span>${tools}</h3>`:''}${b}</div>`;
 
-MODS.mfg={title:'التصنيع',has:()=>D.user.mods.mfg&&D.mfg,nav:()=>[['m_dash','لوحة التحكم'],['m_mo','أوامر التصنيع'],['m_bom','قوائم المواد'],['m_wc','مراكز العمل']].concat(MF().accs?[['m_pool','تجمّعات التكلفة'],['m_alloc','تحميل المصروفات']]:[]).concat([['m_rep','التقارير']])};
+/* ---------- الرسوم: بدون مكتبات، من اليمين (الأقدم) لليسار (الأحدث)، بتلميح عند المرور أو التركيز ---------- */
+const SER=['var(--pc1)','var(--pc2)','var(--pc3)','var(--pc4)','var(--pc5)'],OTHER='var(--pc0)';
+const niceN=m=>{if(m<=0)return 4;const p=10**Math.floor(Math.log10(m)),x=m/p;return[1,1.2,1.6,2,2.4,3.2,4,6,8,10].find(k=>x<=k+1e-9)*p};
+const axf=n=>n>=1e6?+(n/1e6).toFixed(1)+' م':n>=1e4?Math.round(n/1e3)+' ألف':+(+n).toFixed(n<10&&n%1?2:n%1?1:0)+'';
+const legend=(a,col=SER)=>`<div class="pc-lg">${a.map((l,i)=>`<span><i style="background:${col[i]}"></i>${esc(l)}</span>`).join('')}</div>`;
+const noData=t=>`<p class="mu pc-nod">${esc(t||'يظهر الرسم هنا بعد أول حركة.')}</p>`;
+const tip=(h,L)=>esc(`<b>${esc(h)}</b>`+L.map(([n,v,c])=>`<br>${c?`<i style="background:${c}"></i>`:''}${esc(n)}: ${v}`).join(''));
+function cols({rows,series,fmt=f0,h=190,col=SER}){
+  if(!rows.some(r=>r.v.some(v=>v)))return noData();const mx=niceN(Math.max(...rows.flatMap(r=>r.v))),one=series.length===1;
+  return `${one?'':legend(series,col)}<div class="pc-c" style="--h:${h}px"><div class="pc-y">${[1,.75,.5,.25,0].map(t=>`<span>${axf(mx*t)}</span>`).join('')}</div><div class="pc-pl"><div class="pc-gr">${'<i></i>'.repeat(5)}</div>${rows.map(r=>`<div class="pc-b" tabindex="0" data-tip="${tip(r.l,series.map((s,j)=>[s,fmt(r.v[j]),one?0:col[j]]))}"><div class="pc-bs">${r.v.map((v,j)=>`<i style="height:${Math.max(0,v)/mx*100}%;background:${r.c||col[j]}">${one&&v&&rows.length<=8?`<em>${axf(v)}</em>`:''}</i>`).join('')}</div><span>${esc(r.s||r.l)}</span></div>`).join('')}</div></div>`}
+/* خطوط زمنية: series=[{n,pts:[{x رقم اليوم,y,l}],dash}] */
+function lines({series,x0,x1,xt,fmt=f,h=190,col=SER,ref}){
+  series=series.filter(s=>s.pts.length);if(!series.some(s=>s.pts.length>1))return noData('يحتاج الرسم أمرين مكتملين على الأقل لنفس الوجبة.');
+  const Y=series.flatMap(s=>s.pts.map(p=>p.y)).concat(ref?[ref.y]:[]);let hi=Math.max(...Y),lo=Math.min(...Y);const g=Math.max(hi-lo,hi*.04,.01)/4,p10=10**Math.floor(Math.log10(g)),st=[1,2,2.5,5,10].map(k=>k*p10).find(k=>Math.floor(lo/k)*k+4*k>=hi)||p10*10;lo=Math.max(0,Math.floor(lo/st)*st);hi=lo+4*st;
+  const W=(x1-x0)||1,px=x=>+(100-(x-x0)/W*100).toFixed(2),py=y=>+(100-(y-lo)/(hi-lo)*100).toFixed(2);
+  const pts=s=>s.pts.slice().sort((a,b)=>a.x-b.x);
+  return `${series.length>1?legend(series.map(s=>s.n),col):''}<div class="pc-c" style="--h:${h}px"><div class="pc-y">${[4,3,2,1,0].map(t=>`<span>${axf(lo+st*t)}</span>`).join('')}</div><div class="pc-pl ln"><div class="pc-gr">${'<i></i>'.repeat(5)}</div><div class="pc-la"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ref?`<line x1="0" x2="100" y1="${py(ref.y)}" y2="${py(ref.y)}" stroke="var(--m)" stroke-width="1.5" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`:''}${series.map((s,i)=>`<polyline points="${pts(s).map(p=>px(p.x)+','+py(p.y)).join(' ')}" fill="none" stroke="${col[i]}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join('')}</svg>${series.map((s,i)=>pts(s).map((p,k,a)=>`<b class="pc-d" tabindex="0" style="left:${px(p.x)}%;top:${py(p.y)}%;background:${col[i]}" data-tip="${tip(s.n,[[p.l,fmt(p.y)]])}">${k===a.length-1?`<em>${fmt(p.y)}</em>`:''}</b>`).join('')).join('')}</div><div class="pc-x">${xt.map(t=>{const p=px(t.x);return `<span style="left:${p}%${p<6?';transform:none':p>94?';transform:translateX(-100%)':''}">${esc(t.l)}</span>`}).join('')}</div></div></div>`}
+const xTicks=(a,b,k=5)=>{const n=diffD(a,b);return Array.from({length:k},(_,i)=>{const x=Math.round(n*i/(k-1)),d=addD(a,x);return{x,l:+d.slice(8)+' '+MON[+d.slice(5,7)-1]}})};
+function donut({parts,mid,sub,fmt=f,size=150,col=SER}){
+  let P=parts.map((p,i)=>({c:col[i%col.length],...p})).filter(p=>p.v>0);const T=sum(P,p=>p.v);if(!T)return noData();
+  if(P.length>5){P.sort((a,b)=>b.v-a.v);P=[...P.slice(0,4).map((p,i)=>({...p,c:col[i]})),{l:'أخرى',v:sum(P.slice(4),p=>p.v),c:OTHER}]}
+  const r=41,C=2*Math.PI*r,gap=P.length>1?1.8:0;let at=0;const arcs=P.map(p=>{const len=p.v/T*C,s=`<circle r="${r}" cx="50" cy="50" fill="none" stroke="${p.c}" stroke-width="13" stroke-dasharray="${Math.max(.6,len-gap)} ${C}" stroke-dashoffset="${-at}" data-tip="${tip(p.l,[['القيمة',fmt(p.v)],['النسبة',pct(p.v,T,1)]])}"/>`;at+=len;return s}).join('');
+  return `<div class="pc-do"><div class="pc-dr" style="width:${size}px"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(P.map(p=>p.l+' '+pct(p.v,T)).join('، '))}"><g transform="rotate(-90 50 50)">${arcs}</g></svg><div><b>${mid}</b>${sub?`<small>${esc(sub)}</small>`:''}</div></div><ul>${P.map(p=>`<li><i style="background:${p.c}"></i><span>${esc(p.l)}</span><b>${pct(p.v,T)}</b><small>${fmt(p.v)}</small></li>`).join('')}</ul></div>`}
+const hbars=({rows,fmt=f0,max,color=SER[0]})=>{if(!rows.some(r=>r.v))return noData();const mx=max||Math.max(...rows.map(r=>r.v));return `<div class="pc-hb">${rows.map(r=>`<div class="pc-hr" tabindex="0" data-tip="${tip(r.l,[['القيمة',r.x||fmt(r.v)]].concat(r.t?[['',esc(r.t)]]:[]))}"><span>${esc(r.l)}</span><span class="t"><i style="width:${Math.max(.6,Math.min(1,r.v/mx)*100)}%;background:${r.c||color}"></i></span><b>${r.x||fmt(r.v)}</b></div>`).join('')}</div>`};
+const hstack=({rows,series,fmt=f,col=SER})=>{const mx=Math.max(1e-9,...rows.map(r=>sum(r.v)));return legend(series,col)+`<div class="pc-hb">${rows.map(r=>`<div class="pc-hr"><span>${esc(r.l)}</span><span class="t st">${r.v.map((v,i)=>v>0?`<i tabindex="0" style="width:${v/mx*100}%;background:${col[i]}" data-tip="${tip(r.l,[[series[i],fmt(v),col[i]],['النسبة',pct(v,sum(r.v),1)]])}"></i>`:'').join('')}</span><b>${fmt(sum(r.v))}</b></div>`).join('')}</div>`};
+const tblOf=(h,r)=>`<details class="pc-t"><summary>عرض الأرقام كجدول</summary>${tbl(h,r)}</details>`;
 
-/* ---------- عناصر مشتركة ---------- */
-const itemOpts=cur=>'<option value="">— الصنف —</option>'+CAT().map(i=>`<option value="${esc(i.id)}"${i.id==cur?' selected':''}>${esc(i.code+' · '+i.name+' ('+i.unit+')')}</option>`).join('');
-const wcOpts=cur=>'<option value="">— مركز العمل —</option>'+MF().wcs.filter(w=>w.active||w.id==cur).map(w=>`<option value="${esc(w.id)}"${w.id==cur?' selected':''}>${esc(w.code+' · '+w.name)}</option>`).join('');
-const whOpts=cur=>[['','— اختر المخزن —']].concat((MF().whs||[]).map(w=>[w.id,w.code+' · '+w.name]));
-const addRow=(tb,html)=>{$(tb+' tbody').insertAdjacentHTML('beforeend',html)};
-const delBtn='<td><button type="button" class="b s r" onclick="this.closest(\'tr\').remove()">✕</button></td>';
-const linesTbl=(id,heads,rows,addFn,addLbl)=>`<div class="full" style="overflow-x:auto"><table id="${id}"><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table><button type="button" class="b s o" onclick="${addFn}">${addLbl}</button></div>`;
-const num=(cls,v,w,step)=>`<input class="${cls}" type="number" min="0" step="${step||'any'}" value="${v==null||v===''?'':v}" style="width:${w||90}px">`;
+/* ---------- التنسيق (ألوان الرسوم متحقَّق من تمييزها لعمى الألوان في الوضعين) ---------- */
+{const dk='--pc1:#4a94d8;--pc2:#c98500;--pc3:#2aa876;--pc4:#9a78e0;--pc5:#d8628e;--pc0:#7b858c;--pcg:#55c795;--pcb:#ff9c94;--pcw:#e9a11a';
+const st=document.createElement('style');st.id='pc-css';st.textContent=`:root{--pc1:#1f6fb5;--pc2:#d98a00;--pc3:#1e9a6c;--pc4:#8a5bd6;--pc5:#c94f7c;--pc0:#9aa5ab;--pcg:#1e7a46;--pcb:#b3261e;--pcw:#c77700}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${dk}}}:root[data-theme=dark]{${dk}}
+.pc-up{color:var(--pcb);font-weight:700}.pc-dn{color:var(--pcg);font-weight:700}.pc-ks{font-size:12px;margin-top:2px}.pc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pc-h>span{flex:1}
+.pc-chip{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--s);color:var(--m)}
+.pc-chip.good{background:color-mix(in srgb,var(--pcg) 15%,transparent);color:var(--pcg)}.pc-chip.warn{background:color-mix(in srgb,var(--pcw) 18%,transparent);color:color-mix(in srgb,var(--pcw) 78%,var(--t))}.pc-chip.info{background:color-mix(in srgb,var(--pc1) 15%,transparent);color:var(--pc1)}.pc-chip.bad{background:color-mix(in srgb,var(--pcb) 13%,transparent);color:var(--pcb)}
+.pc-note{border-radius:10px;padding:10px 14px;margin-bottom:12px;background:color-mix(in srgb,var(--pc1) 9%,var(--c));border:1px solid color-mix(in srgb,var(--pc1) 25%,var(--l))}.pc-note.warn{background:color-mix(in srgb,var(--pcw) 11%,var(--c));border-color:color-mix(in srgb,var(--pcw) 40%,var(--l))}.pc-note.bad{background:color-mix(in srgb,var(--pcb) 9%,var(--c));border-color:color-mix(in srgb,var(--pcb) 38%,var(--l))}.pc-note.good{background:color-mix(in srgb,var(--pcg) 9%,var(--c));border-color:color-mix(in srgb,var(--pcg) 35%,var(--l))}
+.pc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pc-g.w{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.pc-g>.box{margin-bottom:0}.pc-g{margin-bottom:16px}@media(max-width:900px){.pc-g,.pc-g.w{grid-template-columns:1fr}}
+.pc-c{display:flex;gap:8px;padding-top:18px;height:calc(var(--h) + 46px)}.pc-y{height:var(--h);display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--m);min-width:34px;text-align:start}.pc-y span{line-height:0}
+.pc-pl{flex:1;position:relative;display:flex;min-width:0}.pc-gr{position:absolute;inset:0 0 auto;height:var(--h);display:flex;flex-direction:column;justify-content:space-between}.pc-gr i{height:1px;background:var(--l)}
+.pc-b{flex:1;min-width:0;position:relative;text-align:center;outline-offset:-2px}.pc-b>span{display:block;font-size:11.5px;color:var(--m);padding-top:6px;line-height:1.3;overflow-wrap:anywhere}.pc-bs{height:var(--h);display:flex;align-items:flex-end;justify-content:center;gap:2px}.pc-bs i{flex:0 1 34px;max-width:34px;border-radius:4px 4px 0 0;position:relative;min-height:0}.pc-bs em,.pc-d em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:700 11px inherit;font-style:normal;font-size:11.5px;color:var(--t);white-space:nowrap;padding-bottom:3px}.pc-b:hover .pc-bs i{filter:brightness(1.08)}
+.pc-la{position:absolute;inset:0 0 auto;height:var(--h)}.pc-la svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pc-d{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;box-shadow:0 0 0 2px var(--c)}.pc-d::after{content:'';position:absolute;inset:-8px}.pc-x{position:absolute;top:calc(var(--h) + 6px);inset-inline:0;height:20px;font-size:11.5px;color:var(--m)}.pc-x span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.pc-lg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;margin-bottom:8px}.pc-lg span{display:inline-flex;align-items:center;gap:6px}.pc-lg i,.pc-do li i{width:11px;height:11px;border-radius:3px;flex:none}
+.pc-do{display:flex;align-items:center;gap:20px;flex-wrap:wrap}.pc-dr{position:relative;flex:none}.pc-dr>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;line-height:1.3}.pc-dr b{font-size:19px}.pc-dr small{color:var(--m)}.pc-do ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;flex:1;min-width:190px}.pc-do li{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;font-size:13px}.pc-do li small{color:var(--m);min-width:64px;text-align:end}
+.pc-hb{display:grid;gap:9px}.pc-hr{display:grid;grid-template-columns:minmax(96px,30%) 1fr minmax(62px,auto);align-items:center;gap:10px;font-size:13px}.pc-hr>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc-hr .t{height:14px;background:var(--s);border-radius:4px;overflow:hidden;display:flex;gap:2px}.pc-hr .t i{height:100%;border-radius:4px 0 0 4px}.pc-hr .t.st i{border-radius:0}.pc-hr b{font-variant-numeric:tabular-nums;text-align:end}
+.pc-nod{padding:26px 8px;text-align:center}.pc-t{margin-top:10px;font-size:13px}.pc-t summary{cursor:pointer;color:var(--m)}
+@media(min-width:760px){.pc-k6{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(min-width:760px) and (max-width:1500px){.pc-k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.itabs2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.pc-top{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.2fr) minmax(260px,1.3fr);gap:1px;background:var(--l);border:1px solid var(--l);border-radius:14px;overflow:hidden;margin-bottom:16px}.pc-top>div{background:var(--c);padding:18px 20px;min-width:0;align-content:center;display:grid;gap:8px}.pc-top .hero{background:var(--p);color:#fff}.pc-top .hero b{font-size:40px;line-height:1.15;font-weight:800}.pc-top .hero p{margin:0;opacity:.88;font-size:13px}.pc-top h4{margin:0 0 4px}@media(max-width:1000px){.pc-top{grid-template-columns:1fr}}
+.pc-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--l);border:1px solid var(--l);border-radius:10px;overflow:hidden}.pc-trio>div{background:var(--c);padding:9px 14px}.pc-trio small{display:block;color:var(--m)}.pc-trio b{font-size:17px;font-variant-numeric:tabular-nums}.pc-trio .hi{background:var(--p);color:#fff}.pc-trio .hi small{color:#fff;opacity:.85}
+.pc-sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:14px}.pc-sl input{grid-column:1/-1;width:100%;accent-color:var(--p);padding:0}.pc-sl b{font-variant-numeric:tabular-nums}
+.pc-fb{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}.pc-fb>div{min-width:150px}.pc-fb label{display:block;font-size:12px;color:var(--m)}
+.pc-need tr.sh td{background:color-mix(in srgb,var(--pcb) 7%,transparent)}
+#pctip{position:fixed;z-index:9999;pointer-events:none;background:#14202b;color:#fff;border-radius:8px;padding:7px 11px;font-size:12.5px;line-height:1.7;max-width:280px;box-shadow:0 8px 24px #0004}#pctip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:6px}#pctip[hidden]{display:none}
+@media print{#pctip{display:none}}`;document.head.appendChild(st)}
+{const tp=document.createElement('div');tp.id='pctip';tp.hidden=true;tp.setAttribute('role','tooltip');document.body.appendChild(tp);
+const show=(e,x,y)=>{if(e.closest('dialog[open]')&&tp.parentNode!==e.closest('dialog[open]'))e.closest('dialog[open]').appendChild(tp);else if(!e.closest('dialog[open]')&&tp.parentNode!==document.body)document.body.appendChild(tp);tp.innerHTML=e.dataset.tip;tp.hidden=false;const w=tp.offsetWidth,h=tp.offsetHeight;tp.style.left=Math.max(6,Math.min(innerWidth-w-6,x-w/2))+'px';tp.style.top=(y-h-14<6?y+18:y-h-14)+'px'};
+addEventListener('pointermove',ev=>{const e=ev.target.closest&&ev.target.closest('[data-tip]');if(e)show(e,ev.clientX,ev.clientY);else if(!tp.hidden)tp.hidden=true},{passive:true});
+addEventListener('focusin',ev=>{const e=ev.target.closest&&ev.target.closest('[data-tip]');if(e){const r=e.getBoundingClientRect();show(e,r.left+r.width/2,r.top)}else tp.hidden=true});addEventListener('scroll',()=>{tp.hidden=true},true)}
+
+/* ---------- عناصر النماذج ---------- */
+const delB='<td><button type="button" class="b s r" onclick="const t=this.closest(\'table\');this.closest(\'tr\').remove();t.dispatchEvent(new Event(\'input\',{bubbles:true}))" aria-label="حذف السطر">✕</button></td>';
+const whOpts=()=>[['','— اختر المخزن —']].concat((MF().whs||[]).map(w=>[w.id,w.code+' · '+w.name]));
+const whDef=k=>{const W=MF().whs||[],x=W.find(w=>k==='fg'?/تام|جاهز|وجبات/.test(w.name):/خام/.test(w.name));return(x||W[k==='fg'?W.length-1:0]||{}).id||''};
+const recOpts=(cur)=>recs().concat(cur&&!recs().some(r=>r.id===cur)&&rec(cur)?[rec(cur)]:[]).map(r=>[r.id,r.name+(r.proj?' — '+pjl(r.proj):'')]);
+const avOf=(w,i)=>((MF().av||{})[w]||{})[i]||0,stk=i=>sum(Object.values(MF().av||{}),w=>w[i]||0);
+/* احتياج كمية من وصفة (نفس حساب الخادم) */
+const whole=(i,q)=>it(i).pk==='مستلزمات تقديم'?Math.ceil(q-1e-6):r3(q);
+const needOf=(r,n)=>{const g=r.batch*(1-r.loss/100),m={};r.ings.forEach(l=>{m[l.item]=(m[l.item]||0)+l.q/(1-(l.w||0)/100)/g*n});const k={};r.packs.forEach(l=>{k[l.item]=(k[l.item]||0)+l.q*r.batch/(1-(l.w||0)/100)/g*n});const o={};Object.keys(m).forEach(i=>{o[i]=(o[i]||0)+whole(i,m[i])});Object.keys(k).forEach(i=>{o[i]=r3((o[i]||0)+whole(i,k[i]))});return o};
 const reopen=id=>r=>{if(r!==false)setTimeout(()=>A.vmo(id),60);return r!==false};
+window.PC={MF,isM,canW,see,it,itN,itU,rec,recs,ord,sum,r3,f0,f3,pct,addD,diffD,MON,mName,lastM,uN,sg,chip,note,kpi,panel,SER,legend,noData,cols,lines,donut,hbars,hstack,tblOf,delB,stk,avOf,needOf,xTicks};
+
+MODS.mfg={title:'الإنتاج والتكاليف',has:()=>D.user.mods.mfg&&D.mfg,nav:()=>[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','الوجبات وبطاقة التكلفة']].concat(see()?[['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة'],['m_alloc','المصروفات الفعلية']]:[],[['m_rep','التقارير والتخطيط']])};
 
 /* ---------- لوحة التحكم ---------- */
-V.m_dash=()=>{const L=MF().orders,n=s=>L.filter(x=>x.st==s).length,t=today();
-  const late=L.filter(x=>['معتمد','قيد التنفيذ'].includes(x.st)&&x.due&&x.due<t);
-  const cd=[['بانتظار الاعتماد',n('مسودة')],['معتمدة (لم تبدأ)',n('معتمد')],['قيد التنفيذ',n('قيد التنفيذ')],['مكتملة (لم تُقفل)',n('مكتمل')],['متأخرة عن التسليم',late.length]];
-  if(cst())cd.push(['إنتاج تحت التشغيل (ج.م)',f(L.filter(x=>x.st!=='مقفل'&&x.st!=='ملغي').reduce((s,x)=>s+(+x.wip||0),0))]);
-  const sh=ST.short;
-  const shBox=`<div class="box"><h3>احتياجات الخامات مقابل الأرصدة</h3>${sh?tbl(['الصنف','الاحتياج المتبقي','المتاح','العجز','الأوامر'],sh.map(x=>[esc(x.code+' · '+x.name),q3(x.need)+' '+esc(x.unit),q3(x.avail),x.short>0?`<b style="color:#a11">${q3(x.short)}</b>`:'—',esc(x.orders.join('، '))])):'<p class="mu">اضغط «تحديث» لحساب الاحتياجات المتبقية على الأوامر المفتوحة ومقارنتها بالأرصدة.</p>'}<button class="b o" data-a="mSh">تحديث الاحتياجات</button></div>`;
-  return `<div class="cards">${cd.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>
-<div class="box"><h3>أوامر قيد التنفيذ</h3>${tbl(['الأمر','المنتج','المخطط','المنتَج','التقدم','التسليم','إجراءات'],L.filter(x=>x.st=='قيد التنفيذ').slice(0,10).map(x=>[esc(x.no),esc(itN(x.item)),q3(x.plan),q3(x.done),prog(x.done,x.plan),esc(x.due)||'—',btn('vmo',x.id,'تفاصيل','g')]))}</div>
-${isM()?`<div class="box"><h3>بانتظار الاعتماد</h3>${tbl(['الأمر','المنتج','الكمية','أنشأه','إجراءات'],L.filter(x=>x.st=='مسودة').map(x=>[esc(x.no),esc(itN(x.item)),q3(x.plan),esc(x.byName),btn('vmo',x.id,'عرض','o')+btn('apm',x.id,'اعتماد','g')]))}</div>`:''}
-${shBox}`};
-const prog=(a,b)=>{const p=b>0?Math.min(100,Math.round(a/b*1000)/10):0;return `<div style="background:#eee;border-radius:4px;min-width:90px"><div style="background:var(--p);color:#fff;font-size:11px;padding:1px 4px;border-radius:4px;width:${p}%;min-width:30px">${p}%</div></div>`};
-A.mSh=async()=>{try{const j=await api('mfgShort');ST.short=j.rows;render()}catch(e){toast(e.message,1)}};
+const ST={fs:'',ff:'',fr:'',leg:null,rk:'',rep:{from:today().slice(0,8)+'01',to:today()},rr:{},busy:''};
+/* تكلفة الوجبة الفعلية عبر الزمن، خط لكل وجبة (الأكثر إنتاجًا أولًا، بحد 4) */
+const costSeries=(a,b)=>recs().map(r=>({n:r.name,pts:MF().orders.filter(o=>o.recipe===r.id&&o.st==='مكتمل'&&o.doneDate>=a&&o.doneDate<=b).map(o=>({x:diffD(a,o.doneDate),y:o.unitV,l:o.no+' — '+o.doneDate.split('-').reverse().join('/')}))})).filter(s=>s.pts.length>1).sort((p,q)=>q.pts.length-p.pts.length).slice(0,4);
+PC.costSeries=costSeries;
+const coverRows=()=>{const a=addD(today(),-60),u={};MF().orders.filter(o=>(o.doneDate||o.date)>=a).forEach(o=>Object.keys(o.net||{}).forEach(i=>{u[i]=(u[i]||0)+(o.net[i].q||0)}));return Object.keys(u).filter(i=>u[i]>0&&it(i).id).map(i=>({i,d:stk(i)/(u[i]/60)})).sort((x,y)=>x.d-y.d).slice(0,7)};
+V.m_dash=()=>{
+  const L=MF().orders||[],t=today(),ym=t.slice(0,7),pm=lastM(2)[0],done=k=>L.filter(o=>o.st==='مكتمل'&&o.doneDate.slice(0,7)===k),n=done(ym),p=done(pm),good=sum(n,o=>o.good),bad=sum(n,o=>o.bad);
+  const wait=L.filter(o=>o.st==='مخطط'),run=L.filter(o=>o.st==='تحت التشغيل'),late=L.filter(o=>['مخطط','معتمد','تحت التشغيل'].includes(o.st)&&o.due&&o.due<t),avg=a=>{const g=sum(a,o=>o.good);return g?sum(a,o=>o.fgV)/g:0};
+  let h=head('الإنتاج والتكاليف',canW()?'nmo':'','+ أمر إنتاج').replace(/<input style="width:200px"[^>]*>/,'');
+  if(isM()&&ST.leg===null){ST.leg={};api('mfgLegacy').then(j=>{ST.leg=j;if(view==='m_dash'&&(j.boms||j.open.length))render()}).catch(()=>{})}
+  const g=ST.leg||{};if(g.boms)h+=note(`في الملف ${g.boms} قائمة مواد من مديول التصنيع السابق لم تُنقل بعد. النقل يحوّلها إلى وصفات بنفس الكميات ونسب الهالك، ولا يغيّر البيانات القديمة. <button class="b s g" data-a="mleg">نقل الوصفات الآن</button>`,'warn');
+  if((g.open||[]).length)h+=note(`يوجد ${g.open.length} أمر تصنيع قديم مفتوح (${esc(g.open.slice(0,5).map(o=>o.no).join('، '))}) برصيد تحت التشغيل ${f(sum(g.open,o=>o.wip))} ج.م. <button class="b s r" data-a="mlcl">إقفالها وترحيل الرصيد لفروقات الإنتاج</button>`,'warn');
+  if(see()){const np=recs().filter(r=>PC.cost(r).noPrice.length);if(np.length)h+=note(`${np.length} وجبة فيها مكونات بدون سعر، فتكلفتها ناقصة: ${np.slice(0,4).map(r=>ddl('rec1',r.id,esc(r.name),'فتح بطاقة التكلفة')).join('، ')}`,'bad');
+    if((MF().pools||[]).some(x=>x.active&&x.basis==='month'&&x.amount>0)&&!Object.keys(MF().cfg.cap).length)h+=note('لم تُحدد الطاقة الشهرية، فالمصروفات الشهرية الثابتة لا تُحمَّل على الوجبات. حددها من «المصروفات التشغيلية».','bad')}
+  h+=`<div class="cards pc-k6">${kpi('إنتاج الشهر (صالح)',f0(good),p.length?'الشهر السابق '+f0(sum(p,o=>o.good)):n.length+' أمر مكتمل')}${see()?kpi('متوسط تكلفة الوجبة الفعلية',good?f(avg(n)):'—',p.length&&avg(p)?'الشهر السابق '+f(avg(p)):''):''}${kpi('هالك الإنتاج',pct(bad,good+bad,1),f0(bad)+' من '+f0(good+bad))}${kpi('تحت التشغيل',f0(run.length),see()?'بقيمة '+f(sum(run,o=>o.wip))+' ج.م':'')}${kpi('بانتظار الاعتماد',f0(wait.length))}${kpi('متأخرة عن التسليم',late.length?`<span class="pc-up">${late.length}</span>`:'0',late.slice(0,3).map(o=>o.no).join('، '))}</div>`;
+  if(see()){const a=addD(t,-120),cs=costSeries(a,t),mt=sum(n,o=>o.matV),pk=sum(n,o=>o.packV),oh=sum(n,o=>o.ohV);
+    h+=`<div class="pc-g w">${panel('تكلفة الوجبة الفعلية آخر 4 شهور',lines({series:cs,x0:0,x1:120,xt:xTicks(a,t)})+(cs.length?tblOf(['الأمر','الوجبة','التكلفة'],cs.flatMap(s=>s.pts.map(x=>[esc(x.l),esc(s.n),f(x.y)]))):''))}${panel('مكونات تكلفة الوجبة هذا الشهر',donut({mid:good?f(avg(n)):'—',sub:'ج.م',parts:[{l:'خامات',v:good?mt/good:0},{l:'تغليف',v:good?pk/good:0},{l:'مصروفات تشغيلية',v:good?oh/good:0}]}))}</div>`}
+  const cv=coverRows(),M=lastM(6);
+  h+=`<div class="pc-g">${panel('الإنتاج الشهري (وحدات صالحة)',cols({rows:M.map(k=>({l:mName(k),s:MON[+k.slice(5)-1],v:[sum(done(k),o=>o.good)]})),series:['صالح']}))}${panel('رصيد الخامات يكفي كم يوم',cv.length?hbars({max:30,rows:cv.map(x=>({l:itN(x.i),v:Math.max(.3,Math.min(30,x.d)),x:x.d>=60?'أكثر من 60 يوم':Math.floor(x.d)+' يوم',t:'الرصيد '+q3(stk(x.i))+' '+itU(x.i),c:x.d<7?'var(--pcb)':x.d<14?'var(--pcw)':SER[2]}))})+'<p class="mu" style="margin:10px 0 0">أحمر: أقل من أسبوع، برتقالي: أقل من أسبوعين. حسب متوسط الاستهلاك آخر 60 يوم.</p>':noData('يظهر بعد أول صرف خامات للإنتاج.'))}</div>`;
+  if(isM()&&wait.length)h+=panel('بانتظار الاعتماد',tbl(['الأمر','الوجبة','العدد','تاريخ الإنتاج','أنشأه','إجراءات'],wait.map(o=>[esc(o.no),esc(o.recName),q3(o.plan),esc(o.date),esc(o.byName),btn('vmo',o.id,'عرض','o')+(o.by!==D.user.username||D.user.role==='admin'?btn('apm',o.id,'اعتماد','g'):'')])));
+  const act=L.filter(o=>['معتمد','تحت التشغيل'].includes(o.st));
+  h+=panel('أوامر جارية',tbl(['الأمر','الوجبة','العدد','تاريخ الإنتاج','التسليم','الحالة','إجراءات'],act.slice(0,15).map(o=>[esc(o.no),esc(o.recName),q3(o.plan),esc(o.date),o.due?(o.due<t?`<span class="pc-up">${esc(o.due)}</span>`:esc(o.due)):'—',chip(o.st),btn('vmo',o.id,'تفاصيل','o')+nextBtn(o)])));
+  const exp=L.filter(o=>o.st==='مكتمل'&&o.exp&&o.exp<=addD(t,2)&&o.exp>=addD(t,-14)&&stk(o.item)>0);
+  if(exp.length)h+=panel('دفعات قاربت انتهاء الصلاحية أو انتهت ولها رصيد',tbl(['الأمر','الوجبة','أُنتج','ينتهي','الرصيد الحالي للصنف'],exp.map(o=>[esc(o.no),esc(o.recName),q3(o.good),o.exp<t?`<span class="pc-up">${esc(o.exp)}</span>`:esc(o.exp),q3(stk(o.item))])));
+  return h};
+A.mleg=async()=>{if(!confirm('نقل قوائم المواد السابقة إلى وصفات؟ البيانات القديمة تبقى كما هي.'))return;const j=await run('mfgMigrate',{},'');if(j){ST.leg=null;toast('نُقلت '+j.recipes+' وصفة و'+j.pools+' بند مصروفات');if((j.skipped||[]).length)setTimeout(()=>toast('لم تُنقل (مكونات محذوفة): '+j.skipped.join('، '),1),4000);render()}};
+A.mlcl=()=>mdl('إقفال أوامر التصنيع القديمة','<p class="full">'+(ST.leg.open||[]).map(o=>`${esc(o.no)} — ${esc(o.st)} — تحت التشغيل ${f(o.wip)}`).join('<br>')+'</p><p class="full mu">يُرحَّل الرصيد المتبقي إلى «فروقات الإنتاج» بتاريخ اليوم. الإقفال نهائي.</p>',()=>run('mfgLegacyClose',{},'أُقفلت الأوامر القديمة').then(r=>{if(r!==false)ST.leg=null;return r!==false}),'إقفال نهائي');
 
-/* ---------- أوامر التصنيع ---------- */
-V.m_mo=()=>{const L=MF().orders.filter(x=>!ST.fs||x.st===ST.fs);
-  const sf=`<select onchange="mfs(this.value)" style="width:auto"><option value="">كل الحالات</option>${['مسودة','معتمد','قيد التنفيذ','مكتمل','مقفل','ملغي'].map(s=>`<option${ST.fs===s?' selected':''}>${s}</option>`).join('')}</select>`;
-  return head('أوامر التصنيع',canW()?'nmo':'','+ أمر تصنيع',sf)+`<div class="box">${tbl(['الأمر','المنتج','القائمة','الفرع','المخطط','المنتَج','التقدم','من','التسليم','الحالة','إجراءات'],L.map(x=>[`<b>${esc(x.no)}</b>`,esc(itN(x.item)),esc(x.bomName),esc(pjl(x.proj))||'—',q3(x.plan),q3(x.done),prog(x.done,x.plan),esc(x.start),esc(x.due)||'—',sb(x.st),
-    btn('vmo',x.id,'تفاصيل','g')+(x.st==='مسودة'&&canW()&&(isM()||x.by===D.user.username)?btn('nmo',x.id,'تعديل','o'):'')+(x.st==='مسودة'&&isM()&&(x.by!==D.user.username||D.user.role==='admin')?btn('apm',x.id,'اعتماد','g'):'')]))}</div>`};
-window.mfs=v=>{ST.fs=v;render()};
-A.nmo=i=>{const x=i?Object.assign({},moO(i)):{start:today()};
-  if(!MF().boms.filter(b=>b.active).length){toast('أنشئ قائمة مواد (BOM) أولًا',1);return}
-  mdl(i?'تعديل '+x.no:'أمر تصنيع جديد',sel('قائمة المواد (المنتج)','bom',[['','— اختر —']].concat(MF().boms.filter(b=>b.active||b.id==x.bom).map(b=>[b.id,b.code+' · '+b.name+' ← '+itN(b.item)])),x.bom||'','full')+fld('الكمية المخططة','plan',x.plan||'','number')+psl('الفرع (تُحمَّل عليه التكلفة)',x.proj||'')
-   +sel('مخزن الخامات (المصدر)','whSrc',whOpts(),x.whSrc||'')+sel('مخزن المنتج التام (الوجهة)','whDst',whOpts(),x.whDst||'')+fld('تاريخ البدء','start',x.start||'','date')+fld('تاريخ التسليم المخطط','due',x.due||'','date')+fld('ملاحظات','note',x.note,'ta','full')
-   +'<div class="full mu">تُحسب الخامات والعمليات المطلوبة تلقائيًا من قائمة المواد حسب الكمية (شاملة نسبة الهالك). يُعتمد الأمر من مدير التصنيع قبل الصرف.</div>',
-  ()=>run('saveMO',{...rd(),id:i||undefined,ver:x.ver},'تم حفظ أمر التصنيع كمسودة').then(r=>r!==false))};
-A.apm=i=>{const x=moO(i);if(!confirm('اعتماد أمر التصنيع '+x.no+'؟'))return;run('decideMO',{id:i,ver:x.ver,decision:'اعتماد'},'تم اعتماد الأمر')};
-A.xmo=i=>{const x=moO(i);mdl('إلغاء '+x.no,fld('سبب الإلغاء','reason','','ta','full'),()=>run('decideMO',{id:i,ver:x.ver,decision:'إلغاء',reason:rd().reason},'تم إلغاء الأمر').then(r=>r!==false),'إلغاء الأمر')};
-A.dmo=i=>{const x=moO(i);if(confirm('حذف المسودة '+x.no+'؟'))run('delMO',{id:i,ver:x.ver},'تم الحذف')};
+/* ---------- أوامر الإنتاج ---------- */
+const nextBtn=o=>canW()?(o.st==='معتمد'?btn('mis',o.id,'صرف الخامات','g'):o.st==='تحت التشغيل'?btn('mdn',o.id,'إقفال وتسجيل الإنتاج','g'):''):'';
+V.m_mo=()=>{
+  const L=(MF().orders||[]).filter(o=>(!ST.fs||(ST.fs==='open'?['مخطط','معتمد','تحت التشغيل'].includes(o.st):o.st===ST.fs))&&(!ST.fr||o.recipe===ST.fr)),me=D.user.username,c=see();
+  const sf=`<select aria-label="الحالة" onchange="mfs('fs',this.value)" style="width:auto">${[['','كل الحالات'],['open','الجارية'],['مخطط','مخطط'],['معتمد','معتمد'],['تحت التشغيل','تحت التشغيل'],['مكتمل','مكتمل'],['ملغي','ملغي']].map(s=>`<option value="${s[0]}"${ST.fs===s[0]?' selected':''}>${s[1]}</option>`).join('')}</select><select aria-label="الوجبة" onchange="mfs('fr',this.value)" style="width:auto"><option value="">كل الوجبات</option>${(MF().recs||[]).map(r=>`<option value="${esc(r.id)}"${ST.fr===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
+  return head('أوامر الإنتاج',canW()?'nmo':'','+ أمر إنتاج',sf)+`<div class="box">${tbl(['الأمر','التاريخ','الوجبة','الفرع','المخطط','الصالح','الهالك'].concat(c?['معياري للوجبة','فعلي للوجبة','الانحراف']:[],['الحالة','إجراءات']),L.map(o=>[ddl('vmo',o.id,esc(o.no),'فتح الأمر'),esc(o.doneDate||o.date),esc(o.recName),esc(pjl(o.proj))||'—',q3(o.plan),o.st==='مكتمل'?q3(o.good):'—',o.st==='مكتمل'?q3(o.bad):'—'].concat(c?[f((o.std||{}).total),o.st==='مكتمل'?`<b>${f(o.unitV)}</b>`:'—',o.vr?sg(o.vr.tot):'—']:[],[chip(o.st),btn('vmo',o.id,'تفاصيل','o')+nextBtn(o)+(o.st==='مخطط'&&isM()&&(o.by!==me||D.user.role==='admin')?btn('apm',o.id,'اعتماد','g'):'')])))}</div>`};
+window.mfs=(k,v)=>{ST[k]=v;render()};
+const needBox=()=>{const o=rd(),r=rec(o.recipe),b=$('#mneed');if(!b)return;if(!r||!(+o.plan>0)){b.innerHTML='';return}
+  const m=needOf(r,+o.plan),W=o.whSrc,rows=Object.keys(m).map(i=>({i,q:m[i],a:W?avOf(W,i):stk(i)})),sh=rows.filter(x=>x.a+1e-6<x.q);
+  b.innerHTML=`<label>الخامات المطلوبة</label>`+(sh.length?note(`${sh.length} صنف رصيده لا يكفي. يمكن حفظ الأمر الآن، لكن الصرف لن يتم قبل توفير الناقص.`,'warn'):note('كل الخامات متوفرة في المخزن المختار.','good'))+`<div class="pc-need" style="overflow-x:auto">${tbl(['الصنف','المطلوب','المتاح','الناقص'],rows.map(x=>[esc(itN(x.i)),q3(x.q)+' '+esc(itU(x.i)),q3(x.a),x.a+1e-6<x.q?`<b class="pc-up">${q3(x.q-x.a)}</b>`:'—']))}</div>`};
+A.nmo=i=>{const x=i&&ord(i).id?ord(i):{date:today(),whSrc:whDef('raw'),whDst:whDef('fg'),recipe:(recs()[0]||{}).id},pre=window.__moPre||{};window.__moPre=null;const v=Object.assign({},x,x.id?{}:pre);
+  if(!recs().length){toast('أضف وجبة بمكوناتها أولًا من «الوجبات وبطاقة التكلفة»',1);return}
+  mdl(x.id?'تعديل '+x.no:'أمر إنتاج جديد',sel('الوجبة','recipe',recOpts(v.recipe),v.recipe,'full')+fld('عدد الوجبات المطلوب','plan',v.plan||'','number')+fld('تاريخ الإنتاج','date',v.date,'date')+fld('تاريخ التسليم (اختياري)','due',v.due||'','date')+psl('الفرع',v.proj||'')+sel('مخزن الخامات','whSrc',whOpts(),v.whSrc||'')+sel('مخزن الوجبات الجاهزة','whDst',whOpts(),v.whDst||'')+fld('ملاحظات','note',v.note||'','ta','full')+`<div class="full" id="mneed"></div>`+(MF().cfg.appr?'<p class="full mu">يحتاج الأمر اعتماد مدير الإنتاج قبل صرف الخامات.</p>':''),
+    ()=>run('saveMO',{...rd(),id:x.id||undefined,ver:x.ver},x.id?'تم حفظ الأمر':'تم إنشاء أمر الإنتاج').then(r=>{if(r&&r.id&&!x.id)setTimeout(()=>A.vmo(r.id),60);return r!==false}),x.id?'حفظ':'إنشاء الأمر');
+  $('#mb').addEventListener('input',needBox);$('#mb').addEventListener('change',needBox);needBox()};
+A.apm=i=>{const o=ord(i);if(confirm('اعتماد أمر الإنتاج '+o.no+' ('+o.recName+' × '+q3(o.plan)+')؟'))run('decideMO',{id:i,ver:o.ver,decision:'اعتماد'},'تم اعتماد الأمر').then(r=>{if(r!==false&&dlg.open){dlg.close();A.vmo(i)}})};
+A.xmo=i=>{const o=ord(i);mdl('إلغاء '+o.no,fld('سبب الإلغاء (إلزامي)','reason','','ta','full'),()=>run('decideMO',{id:i,ver:o.ver,decision:'إلغاء',reason:rd().reason},'تم إلغاء الأمر').then(r=>r!==false),'إلغاء الأمر')};
+A.dmo=i=>{const o=ord(i);if(confirm('حذف الأمر المخطط '+o.no+'؟'))run('delMO',{id:i,ver:o.ver},'تم الحذف').then(r=>{if(r!==false&&dlg.open)dlg.close()})};
 
-const hist=mo=>{const D2=MF().docs.filter(d=>d.refId==mo.id),T=MF().times.filter(t=>t.mo==mo.id),live=!['مقفل','ملغي'].includes(mo.st);
-  const dr=D2.map(d=>[esc(d.no),esc(DTM[d.type]||d.type),esc(d.date),esc((d.items||[]).map(l=>itN(l.item)+' × '+q3(l.q)).join('، ')),cst()?f((d.items||[]).reduce((s,l)=>s+(+l.v||0),0)):'—',esc(d.st==='معكوس'?'معكوس':'مرحّل'),isM()&&live&&d.st==='مرحّل'?btn('mrv',d.id+'|'+mo.id,'عكس','r'):'']);
-  const tr=T.map(t=>[esc(t.date),esc(t.opName),q3(t.hrs),esc(wcN(t.wc)),cst()?f(t.lab+t.oh):'—',esc(t.st),isM()&&live&&t.st==='مرحّل'?btn('mrt2',t.id+'|'+mo.id,'عكس','r'):'']);
-  return `<div class="full"><h4>مستندات المخزون</h4>${tbl(['المستند','النوع','التاريخ','الأصناف','القيمة','الحالة',''],dr)}</div><div class="full"><h4>تسجيل العمل</h4>${tbl(['التاريخ','العملية','ساعات','مركز العمل','التكلفة','الحالة',''],tr)}</div>`};
-A.vmo=i=>{const x=moO(i);if(!x.id)return;const c=cst(),st=x.st,act=['معتمد','قيد التنفيذ'].includes(st),me=D.user.username;
-  const comps=x.comps.map(k=>{const rem=r3(Math.max(0,k.q-(k.iss||0)));return [esc(itN(k.item)),q3(k.q)+' '+esc(itU(k.item)),q3(k.iss||0),rem>0?q3(rem):'—',c?f(k.v||0):'—']});
-  const ops=x.ops.map(o=>[esc(o.name),esc(wcN(o.wc)),q3(o.hrs),q3(o.act||0)]);
-  const cost=c?`<div class="cards full">${[['خامات',x.matV],['أجور',x.labV],['أعباء',x.ohV],['إجمالي التكلفة',x.matV+x.labV+x.ohV],['محوَّل لمنتج تام',x.fgV],['تحت التشغيل',x.wip]].map(k=>`<div class="card"><small>${k[0]}</small><h3>${f(k[1])}</h3></div>`).join('')}</div>`+(x.done>0?`<div class="full mu">متوسط تكلفة الوحدة المنتَجة: <b>${f(x.fgV/x.done)}</b> ج.م</div>`:''):'';
-  const bt=[];
-  if(canW()&&act){bt.push(btn('mis',x.id,'صرف خامات','g'));if(st==='قيد التنفيذ')bt.push(btn('mrt',x.id,'مرتجع خامات','o'));bt.push(btn('mtm',x.id,'تسجيل عمل','g'));if(st==='قيد التنفيذ')bt.push(btn('mfr',x.id,'استلام منتج تام','g'))}
-  if(canW()&&st==='مكتمل')bt.push(btn('mtm',x.id,'تسجيل عمل','o'),btn('mrt',x.id,'مرتجع خامات','o'));
-  if(isM()&&['قيد التنفيذ','مكتمل'].includes(st))bt.push(btn('mcl',x.id,'إقفال الأمر','r'));
-  if(isM()&&st==='مسودة'&&(x.by!==me||D.user.role==='admin'))bt.push(btn('apm',x.id,'اعتماد','g'));
-  if(['مسودة','معتمد','قيد التنفيذ'].includes(st)&&(isM()||x.by===me)&&canW())bt.push(btn('xmo',x.id,'إلغاء الأمر','r'));
-  if(st==='مسودة'&&canW()&&(isM()||x.by===me))bt.push(btn('dmo',x.id,'حذف','r'));
-  bt.push(btn('pmo',x.id,'طباعة أمر التشغيل','o'));
-  mdl(x.no+' — '+itN(x.item),kv('الحالة',st)+kv('قائمة المواد',x.bomName)+kv('الكمية المخططة',q3(x.plan))+kv('المنتَج / التالف',q3(x.done)+' / '+q3(x.scrap))+kv('مخزن الخامات',whN(x.whSrc))+kv('مخزن المنتج التام',whN(x.whDst))+kv('الفرع',pjl(x.proj))+kv('الفترة',x.start+' ← '+(x.due||'—'))+kv('أنشأه',x.byName)+(x.reason?kv('السبب',x.reason):'')+(x.note?`<div class="full"><label>ملاحظات</label>${esc(x.note)}</div>`:'')
-   +`<div class="full" style="overflow-x:auto"><h4>الخامات</h4>${tbl(['الخامة','المطلوب','المصروف (صافي)','المتبقي','قيمة المصروف'],comps)}</div>`+(ops.length?`<div class="full" style="overflow-x:auto"><h4>العمليات</h4>${tbl(['العملية','مركز العمل','ساعات مخططة','ساعات فعلية'],ops)}</div>`:'')+cost+hist(x)+`<div class="full">${bt.join(' ')}</div>`+(typeof attBox==='function'?attBox('MO',x.id):''),null);
+const DTM={MIS:'صرف خامات',MRT:'مرتجع خامات',MFR:'استلام منتج تام'};
+const varOf=o=>{const L={};o.lines.forEach(l=>{const x=L[l.item]||(L[l.item]={item:l.item,q:0,p:l.stdP});x.q+=l.stdQ*o.good});Object.keys(o.net).forEach(i=>{if(!L[i])L[i]={item:i,q:0,p:o.net[i].q?o.net[i].v/o.net[i].q:0}});return Object.values(L).map(l=>{const a=o.net[l.item]||{q:0,v:0},ap=a.q?a.v/a.q:l.p;return{...l,aq:a.q,vq:(a.q-l.q)*l.p,vp:(ap-l.p)*a.q}})};
+A.vmo=i=>{const o=ord(i);if(!o.id)return;const c=see(),me=D.user.username,dn=o.st==='مكتمل',docs=(MF().docs||[]).filter(d=>d.refId===o.id),bt=[];
+  if(canW()){if(o.st==='معتمد')bt.push(btn('mis',i,'صرف الخامات','g'));if(o.st==='تحت التشغيل')bt.push(btn('mdn',i,'إقفال وتسجيل الإنتاج','g'),btn('mis',i,'صرف إضافي','o'),btn('mrt',i,'مرتجع خامات','o'));if(o.st==='مخطط'&&(isM()||o.by===me))bt.push(btn('nmo',i,'تعديل','o'),btn('dmo',i,'حذف','r'))}
+  if(isM()){if(o.st==='مخطط'&&(o.by!==me||D.user.role==='admin'))bt.unshift(btn('apm',i,'اعتماد','g'));if(o.st==='معتمد')bt.push(btn('nmo',i,'تعديل','o'));if(dn)bt.push(btn('mro',i,'إعادة فتح للتصحيح','r'))}
+  if(canW()&&['مخطط','معتمد','تحت التشغيل'].includes(o.st)&&(isM()||o.by===me))bt.push(btn('xmo',i,'إلغاء الأمر','r'));
+  bt.push(btn('pmo',i,'طباعة','o'));
+  const top=dn?`<div class="cards full">${kpi('وجبات صالحة',q3(o.good),'هالك '+q3(o.bad)+' ('+pct(o.bad,o.good+o.bad,1)+')')}${c?kpi('تكلفة الوجبة الفعلية',f(o.unitV))+kpi('التكلفة المعيارية',f(o.std.total))+kpi('إجمالي تكلفة الأمر',f(o.fgV))+kpi('إجمالي الانحراف',sg(o.vr.tot),o.vr.tot>0?'زيادة عن المعياري':'أقل من المعياري'):''}</div>`:'';
+  const stepTxt={'مخطط':'ينتظر اعتماد مدير الإنتاج، وبعده تُصرف الخامات.','معتمد':'اصرف الخامات من المخزن. الكميات مقترحة من الوصفة ويمكن تعديلها.','تحت التشغيل':'بعد الطبخ والتعبئة سجّل الصالح والهالك والخامات المرتجعة، فتُحسب التكلفة الفعلية ويدخل المنتج المخزن.','ملغي':'الأمر ملغي'+(o.reason?': '+esc(o.reason):'')}[o.st];
+  const lines0=dn&&c?tbl(['الصنف','المعياري للإنتاج الفعلي','الفعلي','فرق كمية','فرق سعر'],varOf(o).map(l=>[esc(itN(l.item)),q3(l.q)+' '+esc(itU(l.item)),q3(l.aq),sg(l.vq),sg(l.vp)])):tbl(['الصنف','المخطط','المصروف (صافي)','المتاح بالمخزن'].concat(c?['سعر الوحدة المعياري']:[]),Object.values(o.lines.reduce((m,l)=>{const x=m[l.item]||(m[l.item]={item:l.item,q:0,p:l.stdP});x.q+=l.planQ;return m},{})).concat(Object.keys(o.net||{}).filter(k=>!o.lines.some(l=>l.item===k)).map(k=>({item:k,q:0,p:0}))).map(l=>[esc(itN(l.item)),q3(l.q)+' '+esc(itU(l.item)),o.net&&o.net[l.item]?q3(o.net[l.item].q):'—',q3(avOf(o.whSrc,l.item))].concat(c?[f(l.p)]:[])));
+  mdl(o.no+' — '+q3(o.plan)+' '+o.recName,`<div class="full">${chip(o.st)} ${bt.join(' ')}</div>`+top+(stepTxt?`<div class="full">${note(stepTxt)}</div>`:'')
+   +kv('التاريخ',o.doneDate||o.date)+kv('التسليم',o.due)+kv('الفرع',pjl(o.proj))+kv('مخزن الخامات',whN(o.whSrc))+kv('مخزن الوجبات',whN(o.whDst))+kv('أنشأه',o.byName)+(o.exp?kv('صلاحية الدفعة حتى',o.exp):'')+(o.ord?kv('طلب المناسبة',((D.sal&&D.sal.ords||[]).find(z=>z.id===o.ord)||{}).no||'مرتبط'):'')+(o.reason&&o.st!=='ملغي'?kv('سبب إعادة الفتح',o.reason):'')+(o.note?`<div class="full"><label>ملاحظات</label>${esc(o.note)}</div>`:'')
+   +(dn&&c?`<div class="full pc-g">${panel('سبب الانحراف',tbl(['السبب','القيمة'],[['كمية الخامات: استهلاك أكثر أو أقل من الوصفة',sg(o.vr.vq)],['أسعار الخامات: فرق السعر عن وقت التخطيط',sg(o.vr.vp)],['المصروفات: فرق المحمّل عن المعياري',sg(o.vr.voh)]]))}${panel('المصروفات التشغيلية المحمّلة',tbl(['البند','المبلغ','للوجبة'],o.oh.map(z=>[esc(z.name),f(z.amt),f3(z.amt/o.good)])))}</div>`:'')
+   +`<div class="full" style="overflow-x:auto"><h4>الخامات والتغليف</h4>${lines0}</div>`
+   +`<div class="full" style="overflow-x:auto"><h4>مستندات المخزن</h4>${tbl(['المستند','النوع','التاريخ','الأصناف','القيمة','الحالة',''],docs.map(d=>[esc(d.no),esc(DTM[d.type]),esc(d.date),esc((d.items||[]).map(l=>itN(l.item)+' × '+q3(l.q)).join('، ')),c?f(sum(d.items||[],l=>l.v)):'—',esc(d.st),isM()&&o.st==='تحت التشغيل'&&d.st==='مرحّل'&&d.type!=='MFR'?btn('mrv',d.id+'|'+i,'عكس','r'):'']))}</div>`+(typeof attBox==='function'?attBox('MO',o.id):''),null);
   if(typeof attInit==='function')attInit()};
-A.pmo=i=>{const x=moO(i);
-  docOut(printHead('أمر تشغيل '+x.no)+`<div class="g"><div><p><b>المنتج:</b> ${esc(itN(x.item))}</p><p><b>الكمية:</b> ${q3(x.plan)} ${esc(itU(x.item))}</p></div><div><p><b>الفرع:</b> ${esc(pjl(x.proj))||'—'}</p><p><b>الفترة:</b> ${esc(x.start)} ← ${esc(x.due||'—')}</p></div><div><p><b>مخزن الخامات:</b> ${esc(whN(x.whSrc))}</p><p><b>مخزن المنتج التام:</b> ${esc(whN(x.whDst))}</p></div></div><h3>الخامات المطلوبة</h3>`+tbl(['الخامة','الكمية المطلوبة','الوحدة','المصروف فعليًا'],x.comps.map(k=>[esc(itN(k.item)),q3(k.q),esc(itU(k.item)),'']))+(x.ops.length?'<h3>مراحل التشغيل</h3>'+tbl(['العملية','مركز العمل','ساعات مخططة','ساعات فعلية','توقيع'],x.ops.map(o=>[esc(o.name),esc(wcN(o.wc)),q3(o.hrs),'',''])):'')+`<div class="sg"><div>أعدّه<br>${esc(x.byName)}</div><div>مدير التصنيع<br>${esc(x.actBy||'')}</div><div>مسؤول الإنتاج</div></div>`+printFoot())};
+const linesT=(rows,h)=>`<div class="full" style="overflow-x:auto"><table id="mlt" data-nolg><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+const getL=()=>$$('#mlt tbody tr').map(r=>({item:r.dataset.i||(r.querySelector('select')||{}).value,q:r.querySelector('input.mq').value})).filter(l=>l.item&&+l.q>0);
+window.maddI=()=>{const w=$('#mlt').dataset.w;$('#mlt tbody').insertAdjacentHTML('beforeend',`<tr><td><select>${'<option value="">— اختر الصنف —</option>'+(MF().items||[]).filter(i=>i.active&&avOf(w,i.id)>0).map(i=>`<option value="${esc(i.id)}">${esc(i.name+' ('+i.unit+') — المتاح '+q3(avOf(w,i.id)))}</option>`).join('')}</select></td><td>—</td><td>—</td><td><input class="mq" type="number" min="0" step="any" style="width:110px"></td></tr>`)};
+A.mis=i=>{const o=ord(i),m={};o.lines.forEach(l=>{m[l.item]=r3((m[l.item]||0)+l.planQ)});const first=o.st==='معتمد',rows=Object.keys(m).map(k=>({k,p:m[k],q:first?m[k]:''}));
+  mdl((first?'صرف خامات ':'صرف إضافي ')+o.no,fld('تاريخ الصرف','date',o.date>today()?today():(first?o.date:today()),'date')+`<div class="full mu">الصرف من ${esc(whN(o.whSrc))}. عدّل «المنصرف» بالكمية الفعلية.</div>`+linesT(rows.map(r=>{const a=avOf(o.whSrc,r.k);return `<tr data-i="${esc(r.k)}"><td>${esc(itN(r.k))}</td><td>${q3(r.p)} ${esc(itU(r.k))}</td><td>${a+1e-6<(+r.q||0)?`<b class="pc-up">${q3(a)}</b>`:q3(a)}</td><td><input class="mq" type="number" min="0" step="any" value="${r.q}" style="width:110px" aria-label="المنصرف من ${esc(itN(r.k))}"></td></tr>`}).join(''),['الصنف','المخطط','المتاح','المنصرف'])+`<div class="full"><button type="button" class="b s o" onclick="maddI()">+ صنف خارج الوصفة</button></div>`+fld('ملاحظات','note','','text','full'),
+  ()=>{const L=getL();if(!L.length){toast('اكتب كمية لصنف واحد على الأقل',1);return false}const v=rd();return run('mfgIssue',{id:i,ver:o.ver,date:v.date,note:v.note,items:L},'تم صرف الخامات').then(reopen(i))},'اعتماد الصرف');$('#mlt').dataset.w=o.whSrc};
+const netRows=(o,lbl)=>Object.keys(o.net||{}).map(k=>`<tr data-i="${esc(k)}"><td>${esc(itN(k))}</td><td>${q3(o.net[k].q)} ${esc(itU(k))}</td><td><input class="mq" type="number" min="0" max="${o.net[k].q}" step="any" style="width:110px" aria-label="${lbl} ${esc(itN(k))}"></td></tr>`).join('');
+A.mrt=i=>{const o=ord(i);if(!Object.keys(o.net||{}).length){toast('لا خامات مصروفة على هذا الأمر',1);return}
+  mdl('مرتجع خامات من '+o.no,fld('تاريخ المرتجع','date',today(),'date')+`<div class="full mu">يرجع إلى ${esc(whN(o.whSrc))} بنفس تكلفة ما صُرف على الأمر.</div>`+linesT(netRows(o,'مرتجع'),['الصنف','المنصرف','المرتجع'])+fld('ملاحظات','note','','text','full'),
+  ()=>{const L=getL();if(!L.length){toast('اكتب كمية مرتجع لصنف واحد على الأقل',1);return false}const v=rd();return run('mfgReturn',{id:i,ver:o.ver,date:v.date,note:v.note,items:L},'تم تسجيل المرتجع').then(reopen(i))},'تسجيل المرتجع')};
+A.mdn=i=>{const o=ord(i),r=rec(o.recipe)||{};
+  mdl('إقفال أمر الإنتاج '+o.no,fld('تاريخ الإنتاج','date',o.date>today()?today():o.date,'date')+fld('وجبات صالحة','good',o.plan,'number')+fld('وجبات هالكة','bad','0','number')+fld('صلاحية الدفعة حتى'+(r.shelf?' (تلقائي: '+r.shelf+' يوم)':' (اختياري)'),'exp','','date')+`<div class="full"><label>خامات مرتجعة للمخزن (لو فيه)</label></div>`+linesT(netRows(o,'مرتجع'),['الصنف','المنصرف','المرتجع'])+fld('ملاحظات','note','','text','full')+`<p class="full mu">تدخل الوجبات الصالحة ${esc(whN(o.whDst))} بتكلفتها الفعلية (صافي الخامات + المصروفات التشغيلية المحمّلة). تكلفة الهالك تتوزع على الصالح.</p>`,
+  async()=>{const v=rd(),t=(+v.good||0)+(+v.bad||0);if(!(+v.good>0)){toast('اكتب عدد الوجبات الصالحة',1);return false}if((t>o.plan*1.25||t<o.plan*.5)&&!confirm('العدد المسجل '+q3(t)+' بعيد عن المخطط '+q3(o.plan)+'. هل العدد صحيح؟'))return false;
+    const j=await run('mfgDone',{id:i,ver:o.ver,date:v.date,good:v.good,bad:v.bad,exp:v.exp,note:v.note,rets:getL()},'');if(!j)return false;toast('تم الإقفال'+(j.unit&&see()?'. تكلفة الوجبة الفعلية '+f(j.unit)+' ج.م':''));setTimeout(()=>A.vmo(i),60);return true},'إقفال وتسجيل الإنتاج')};
+A.mro=i=>{const o=ord(i);mdl('إعادة فتح '+o.no,`<p class="full mu">يُعكس استلام ${q3(o.good)} من ${esc(o.recName)} وقيده، ويرجع الأمر «تحت التشغيل» لتصحيح العدد أو الخامات ثم إقفاله من جديد. لا يصح لو الوجبات اتصرفت أو اتباعت.</p>`+revFld(o.fgDoc)+fld('سبب إعادة الفتح (إلزامي)','reason','','ta','full'),()=>run('mfgReopen',{id:i,ver:o.ver,reason:rd().reason,revDate:rd().revDate||undefined},'أُعيد فتح الأمر').then(reopen(i)),'إعادة الفتح')};
+A.mrv=x=>{const [d0,i]=String(x).split('|'),d=(MF().docs||[]).find(z=>z.id===d0);mdl('عكس '+(d?DTM[d.type]+' '+d.no:'مستند'),`<p class="full mu">يُنشئ حركة عكسية في المخزن وقيدًا عكسيًا، ولا يحذف المستند.</p>`+revFld(d0)+fld('سبب العكس (إلزامي)','reason','','ta','full'),()=>run('reverseMfgDoc',{id:d0,reason:rd().reason,revDate:rd().revDate||undefined},'تم العكس').then(reopen(i)),'تأكيد العكس')};
+A.pmo=i=>{const o=ord(i),dn=o.st==='مكتمل',P=(l,v)=>`<p><b>${l}:</b> ${v}</p>`;docOut(printHead('أمر إنتاج '+o.no)+`<div class="g"><div>${P('الوجبة',esc(o.recName))}${P('العدد المخطط',q3(o.plan))}${dn?P('الصالح / الهالك',q3(o.good)+' / '+q3(o.bad)):''}</div><div>${P('التاريخ',esc(o.doneDate||o.date))}${P('الفرع',esc(pjl(o.proj))||'—')}${P('الحالة',esc(o.st))}</div><div>${P('مخزن الخامات',esc(whN(o.whSrc)))}${P('مخزن الوجبات',esc(whN(o.whDst)))}</div></div>`+tbl(['الصنف','الوحدة','المخطط','المنصرف الفعلي','ملاحظات'],o.lines.map(l=>[esc(itN(l.item)),esc(itU(l.item)),q3(l.planQ),o.net&&o.net[l.item]?q3(o.net[l.item].q):'','']))+((rec(o.recipe)||{}).notes?`<h3>طريقة التحضير</h3><p>${esc(rec(o.recipe).notes)}</p>`:'')+`<div class="sg"><div>أمين المخزن</div><div>الشيف المسؤول</div><div>مدير الإنتاج<br>${esc(o.actBy||'')}</div></div>`+printFoot(),'أمر إنتاج '+o.no)};
 
-/* ---------- صرف الخامات ---------- */
-const mrow=(x={},cls='mi')=>`<tr><td><select class="${cls}k" style="min-width:210px">${itemOpts(x.item)}</select></td><td>${num(cls+'q',x.q,100)}</td>${delBtn}</tr>`;
-window.maddI=()=>addRow('#mlt',mrow());
-const getLines=()=>$$('#mlt tbody tr').map(r=>({item:r.querySelector('select').value,q:r.querySelector('input').value})).filter(l=>l.item&&+l.q>0);
-A.mis=i=>{const x=moO(i);
-  const rows=x.comps.map(k=>({item:k.item,q:r3(Math.max(0,k.q-(k.iss||0)))})).filter(k=>k.q>0);
-  mdl('صرف خامات على '+x.no,fld('تاريخ الصرف','date',today(),'date')+`<div class="full mu">الصرف من مخزن ${esc(whN(x.whSrc))}. الكميات مقترحة بالمتبقي حسب قائمة المواد؛ عدّلها أو أضف صنفًا آخر.</div>`+linesTbl('mlt',['الصنف','الكمية'],rows.map(r=>mrow(r)),'maddI()','+ صنف')+fld('ملاحظات','note','','text','full'),
-  ()=>{const L=getLines();if(!L.length){toast('أدخل كمية لصنف واحد على الأقل',1);return false}return run('mfgIssue',{id:i,ver:x.ver,date:rd().date,note:rd().note,items:L},'تم صرف الخامات وقيدها على الأمر').then(reopen(i))},'صرف')};
-A.mrt=i=>{const x=moO(i);
-  const rows=x.comps.filter(k=>(k.iss||0)>0).map(k=>({item:k.item,q:''}));
-  if(!rows.length){toast('لا خامات مصروفة على هذا الأمر',1);return}
-  mdl('مرتجع خامات من '+x.no,fld('تاريخ المرتجع','date',today(),'date')+`<div class="full mu">يعود المرتجع لمخزن ${esc(whN(x.whSrc))} بنفس متوسط تكلفة ما صُرف على هذا الأمر. الحد الأقصى = الصافي المصروف.</div>`+linesTbl('mlt',['الصنف','كمية المرتجع'],rows.map(r=>mrow(r)),'maddI()','+ صنف')+fld('ملاحظات','note','','text','full'),
-  ()=>{const L=getLines();if(!L.length){toast('أدخل كمية مرتجع لصنف واحد على الأقل',1);return false}return run('mfgReturn',{id:i,ver:x.ver,date:rd().date,note:rd().note,items:L},'تم تسجيل المرتجع').then(reopen(i))},'تسجيل المرتجع')};
-
-/* ---------- تسجيل العمل ---------- */
-window.mtmSw=()=>{const v=($('#m [name=op]')||{}).value,e=$('#m .mtx');if(e)e.hidden=v!=='';};
-A.mtm=i=>{const x=moO(i);
-  const ops=[['','عمل إضافي (حدّد مركز العمل)']].concat(x.ops.map((o,n)=>[String(n),o.name+' — '+wcN(o.wc)+' (مخطط '+q3(o.hrs)+' س / فعلي '+q3(o.act||0)+' س)']));
-  mdl('تسجيل عمل على '+x.no,fld('التاريخ','date',today(),'date')+sel('العملية','op',ops,x.ops.length?'0':'','full')+`<div class="mtx full" ${x.ops.length?'hidden':''}><label>مركز العمل</label><select name="wc">${wcOpts('')}</select>${fld('اسم العمل','opName','عمل إضافي')}</div>`+fld('عدد الساعات','hrs','','number')+fld('ملاحظات','note','','text','full')
-   +(cst()?'<div class="full mu">تُحمَّل التكلفة = الساعات × (أجر + أعباء) مركز العمل، مدين إنتاج تحت التشغيل.</div>':''),
-  ()=>{const o=rd();return run('mfgTime',{id:i,ver:x.ver,date:o.date,op:o.op,wc:o.wc,opName:o.opName,hrs:o.hrs,note:o.note},'تم تسجيل العمل').then(reopen(i))},'تسجيل');
-  const sel0=$('#m [name=op]');if(sel0)sel0.setAttribute('onchange','mtmSw()')};
-A.mrt2=i=>{const [tid,mid]=String(i).split('|');mdl('عكس تسجيل عمل',revFld(tid)+fld('سبب العكس','reason','','ta','full'),()=>run('reverseMfgTime',{id:tid,reason:rd().reason,revDate:rd().revDate||undefined},'تم العكس').then(reopen(mid)),'عكس')};
-
-/* ---------- استلام المنتج التام والإقفال ---------- */
-A.mfr=i=>{const x=moO(i),left=r3(Math.max(0,x.plan-x.done));
-  mdl('استلام منتج تام — '+x.no,fld('تاريخ الاستلام','date',today(),'date')+fld('الكمية المنتجة (الصالحة) — المتبقي '+q3(left),'q',left||'','number')+fld('كمية التالف (إن وُجدت — للمتابعة فقط)','scrap','0','number')+fld('ملاحظات','note','','text','full')
-   +`<div class="full mu">يُستلم المنتج في مخزن ${esc(whN(x.whDst))} بتكلفته الفعلية المحمّلة (خامات + أجور + أعباء)${cst()?'. المتاح للتحويل الآن: <b>'+f(x.wip)+'</b> ج.م':''}. عند استلام آخر كمية تُحوَّل كل التكلفة المتبقية على الأمر.</div>`,
-  async()=>{const o=rd(),r=await run('mfgReceive',{id:i,ver:x.ver,date:o.date,q:o.q,scrap:o.scrap,note:o.note},'تم استلام المنتج التام');if(r&&r.unit&&cst())toast('تكلفة الوحدة: '+f(r.unit)+' ج.م');if(r!==false)setTimeout(()=>A.vmo(i),60);return r!==false},'استلام')};
-A.mcl=i=>{const x=moO(i);
-  mdl('إقفال '+x.no,`<div class="full">الكمية المنتَجة <b>${q3(x.done)}</b> من <b>${q3(x.plan)}</b>.${cst()?' المتبقي تحت التشغيل: <b>'+f(x.wip)+'</b> ج.م سيُرحَّل إلى «فروقات التصنيع».':''}</div><div class="full mu">الإقفال نهائي: لا صرف ولا استلام بعده. تأكد من تسجيل كل الخامات والمرتجعات والعمل أولًا.</div>`,
-  ()=>run('closeMO',{id:i,ver:x.ver},'تم إقفال الأمر').then(r=>r!==false),'إقفال نهائي')};
-A.mrv=i=>{const [did,mid]=String(i).split('|'),d=MF().docs.find(z=>z.id==did);
-  mdl('عكس '+(d?DTM[d.type]+' '+d.no:'مستند'),`<div class="full mu">يُنشئ حركة عكسية في دفتر المخزون وقيدًا عكسيًا، ولا يحذف المستند.</div>`+fld('سبب العكس','reason','','ta','full'),()=>run('reverseMfgDoc',{id:did,reason:rd().reason},'تم العكس').then(reopen(mid)),'عكس')};
-
-/* ---------- قوائم المواد ---------- */
-V.m_bom=()=>head('قوائم المواد (BOM)',isM()?'nbm':'','+ قائمة مواد')+`<div class="box">${tbl(['الكود','الاسم','المنتج','الكمية المرجعية','المكونات','العمليات','الحالة','إجراءات'],sortCodesInactiveLast(MF().boms).map(b=>[`<b>${esc(b.code)}</b>`,esc(b.name),esc(itN(b.item)),q3(b.qty)+' '+esc(itU(b.item)),b.comps.length,b.ops.length,st(b.active?'نشطة':'موقوفة'),btn('vbm',b.id,'عرض','g')+(cst()?btn('bmc',b.id,'التكلفة المعيارية','o'):'')+(isM()?btn('nbm',b.id,'تعديل','o')+btn('dbm',b.id,'حذف','r'):'')]))}</div><p class="mu">القائمة تحدد خامات ووقت تصنيع كمية مرجعية من المنتج؛ تُضرب تلقائيًا في كمية أمر التصنيع.</p>`;
-const bcrow=(x={})=>`<tr><td><select style="min-width:210px">${itemOpts(x.item)}</select></td><td>${num('bq',x.q,90)}</td><td>${num('bs',x.scrap||'',70)}</td>${delBtn}</tr>`;
-const borow=(x={})=>`<tr><td><input class="on" type="text" value="${esc(x.name||'')}" style="width:150px"></td><td><select class="ow">${wcOpts(x.wc)}</select></td><td>${num('om',x.min,90)}</td>${delBtn}</tr>`;
-window.maddC=()=>addRow('#bct',bcrow());window.maddO=()=>addRow('#bot',borow());
-A.nbm=i=>{const x=i?Object.assign({},bomO(i)):{active:true,qty:1,comps:[],ops:[]};
-  mdl(i?'تعديل '+x.code:'قائمة مواد جديدة',fld('اسم القائمة','name',x.name,'text','full')+sel('المنتج التام','item',itemOpts0(x.item),x.item||'')+fld('الكمية المرجعية (تُنتَج بالمكونات أدناه)','qty',x.qty,'number')
-   +'<div class="full"><label>المكونات (الكمية لإنتاج الكمية المرجعية) — نسبة الهالك % اختيارية</label></div>'+linesTbl('bct',['الخامة','الكمية','هالك %'],(x.comps.length?x.comps:[{}]).map(bcrow),'maddC()','+ مكوّن')
-   +'<div class="full"><label>العمليات (زمن كل عملية بالدقيقة للكمية المرجعية) — اختيارية</label></div>'+linesTbl('bot',['العملية','مركز العمل','الدقائق'],x.ops.map(borow),'maddO()','+ عملية')
-   +fld('ملاحظات','note',x.note,'ta','full')+(i?sel('الحالة','active',[['true','نشطة'],['false','موقوفة']],x.active?'true':'false'):''),
-  ()=>{const o=rd();
-    const comps=$$('#bct tbody tr').map(r=>({item:r.querySelector('select').value,q:r.querySelector('.bq').value,scrap:r.querySelector('.bs').value})).filter(c=>c.item||+c.q);
-    const ops=$$('#bot tbody tr').map(r=>({name:r.querySelector('.on').value,wc:r.querySelector('.ow').value,min:r.querySelector('.om').value})).filter(c=>c.name||c.wc||+c.min);
-    return run('saveBom',{...o,comps,ops,id:i||undefined,ver:x.ver},'تم حفظ قائمة المواد').then(r=>r!==false)})};
-const itemOpts0=cur=>[['','— اختر المنتج —']].concat(CAT().map(i=>[i.id,i.code+' · '+i.name+' ('+i.unit+')']));
-A.vbm=i=>{const b=bomO(i);mdl(b.code+' · '+b.name,kv('المنتج',itN(b.item))+kv('الكمية المرجعية',q3(b.qty)+' '+itU(b.item))+`<div class="full" style="overflow-x:auto"><h4>المكونات</h4>${tbl(['الخامة','الكمية','هالك %'],b.comps.map(c=>[esc(itN(c.item)),q3(c.q)+' '+esc(itU(c.item)),q3(c.scrap||0)]))}</div>`+(b.ops.length?`<div class="full" style="overflow-x:auto"><h4>العمليات</h4>${tbl(['العملية','مركز العمل','دقائق'],b.ops.map(o=>[esc(o.name),esc(wcN(o.wc)),q3(o.min)]))}</div>`:'')+(b.note?`<div class="full">${esc(b.note)}</div>`:''),null)};
-A.dbm=i=>{const b=bomO(i);if(confirm('حذف القائمة '+b.code+'؟'))run('delBom',{id:i,ver:b.ver},'تم الحذف')};
-A.bmc=async i=>{try{const j=await api('bomCost',{id:i}),b=bomO(i);
-  mdl('التكلفة المعيارية التقديرية — '+b.code,`<div class="full mu">الخامات بمتوسط التكلفة الحالي في المخازن، والعمليات بمعدلات مراكز العمل. تقدير لا قيد.</div><div class="full" style="overflow-x:auto">${tbl(['الخامة','الكمية (بالهالك)','متوسط التكلفة','القيمة'],j.rows.map(r=>[esc(r.name),q3(r.q),f(r.avg),f(r.v)]))}</div><div class="cards full">${[['خامات',j.mat],['أجور',j.lab],['أعباء',j.oh],['الإجمالي لـ '+q3(j.qty),j.total],['تكلفة الوحدة',j.unit]].concat(j.allocRun?[['نصيب الوحدة من المصروفات المحمّلة ('+j.allocRun.no+')',j.ind],['التكلفة الكاملة للوحدة',j.full]]:[]).map(k=>`<div class="card"><small>${k[0]}</small><h3>${f(k[1])}</h3></div>`).join('')}</div>`,null)}catch(e){toast(e.message,1)}};
-
-/* ---------- مراكز العمل ---------- */
-V.m_wc=()=>head('مراكز العمل',isM()?'nwc':'','+ مركز عمل')+`<div class="box">${tbl(['الكود','المركز'].concat(cst()?['أجر الساعة','أعباء الساعة']:[]).concat(['ملاحظات','الحالة','إجراءات']),sortCodesInactiveLast(MF().wcs).map(w=>[`<b>${esc(w.code)}</b>`,esc(w.name)].concat(cst()?[f(w.rate),f(w.ohRate)]:[]).concat([esc(w.note)||'—',st(w.active?'نشط':'موقوف'),isM()?btn('nwc',w.id,'تعديل','o')+btn('dwc',w.id,'حذف','r'):''])))}</div><p class="mu">مركز العمل (ماكينة / ورشة / خط إنتاج) له تكلفة ساعة للأجور وأخرى للأعباء؛ تُحمَّل على أمر التصنيع عند تسجيل الساعات.</p>`;
-A.nwc=i=>{const x=i?Object.assign({},wcO(i)):{active:true};
-  mdl(i?'تعديل '+x.name:'مركز عمل جديد',fld('اسم المركز','name',x.name,'text','full')+fld('تكلفة ساعة الأجور (ج.م)','rate',x.rate||'','number')+fld('تكلفة ساعة الأعباء (ج.م)','ohRate',x.ohRate||'','number')+fld('ملاحظات','note',x.note,'ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
-  ()=>run('saveWC',{...rd(),id:i||undefined},'تم الحفظ').then(r=>r!==false))};
-A.dwc=i=>{const w=wcO(i);if(confirm('حذف مركز العمل '+w.name+'؟'))run('delWC',{id:i},'تم الحذف')};
-
-/* ---------- التقارير ---------- */
-const repTbl=r=>{if(!r)return '<p class="mu">اختر الفترة واضغط «عرض».</p>';
-  return tbl(['الأمر','المنتج','الحالة','المخطط','المنتَج','التالف','خامات','أجور','أعباء','التكلفة','تحت التشغيل','فروقات','تكلفة الوحدة','زيادة صرف الخامات %'],r.rows.map(x=>[esc(x.no),esc(x.item),sb(x.st),q3(x.plan),q3(x.done),q3(x.scrap),f(x.mat),f(x.lab),f(x.oh),f(x.cost),f(x.wip),f(x.variance),x.done>0?f(x.unit):'—',x.overUse+'%']).concat([['<b>الإجمالي</b>','','','','','',`<b>${f(r.sum.mat)}</b>`,`<b>${f(r.sum.lab)}</b>`,`<b>${f(r.sum.oh)}</b>`,'',`<b>${f(r.sum.wip)}</b>`,`<b>${f(r.sum.variance)}</b>`,'','']]))};
-V.m_rep=()=>{const s=ST.rep;
-  return `<div class="tb"><h2>تقارير التصنيع</h2></div><div class="box"><div class="db" id="mrf">${fld('من (تاريخ بدء الأمر)','from',s.from,'date')}${fld('إلى','to',s.to,'date')}</div><button class="b" data-a="mrRun">عرض</button> <button class="b o" data-a="mrPr">طباعة</button> <button class="b g" data-a="xl">تصدير Excel</button></div><div class="box" id="mrr">${repTbl(s.res)}</div><p class="mu">«زيادة صرف الخامات» = ما صُرف فوق المطلوب بالقائمة نسبةً للمطلوب. «فروقات» = ما رُحِّل عند الإقفال إلى حساب فروقات التصنيع.</p>`};
-A.mrRun=async()=>{const o=rd('#mrf');Object.assign(ST.rep,{from:o.from,to:o.to});try{const j=await api('mfgRep',{from:o.from,to:o.to});ST.rep.res=j;$('#mrr').innerHTML=repTbl(j)}catch(e){toast(e.message,1)}};
-A.mrPr=()=>{const s=ST.rep;if(!s.res){toast('اعرض التقرير أولًا',1);return}docOut(printHead('تقرير التصنيع')+`<p>الفترة: ${esc(s.from)} إلى ${esc(s.to)}</p>`+repTbl(s.res)+printFoot())};
+/* ---------- التقارير والتخطيط ---------- */
+const REPS=[['need','خطة الاحتياجات والشراء','ماذا نشتري لتغطية المناسبات المؤكدة والأوامر المفتوحة؟',0],['ready','جاهزية التنفيذ','هل الخامات والطاقة تكفي لعدد معيّن من الوجبات؟',0],['meals','مقارنة تكلفة الوجبات','أي وجبة أوفر، وما الذي يرفع تكلفتها؟',1],['vari','انحرافات الإنتاج','لماذا اختلفت التكلفة الفعلية عن المعيارية؟',1],['ohd','المحمّل مقابل الفعلي','هل ما نحمّله على الوجبة يغطي المصروف الحقيقي؟',1],['cons','استهلاك الخامات','ماذا نستهلك، والرصيد يكفي كم يوم؟',1],['orders','ملخص الأوامر','تكلفة كل أمر ومكوناتها في الفترة',1]];
+const perF=()=>`<div class="pc-fb" id="mrf">${fld('من','from',ST.rep.from,'date')}${fld('إلى','to',ST.rep.to,'date')}<div><button class="b" data-a="mrRun">عرض</button></div></div>`;
+const RV={
+  need:()=>{const j=ST.rr.need,s=`<div class="pc-fb"><div><label>العمليات خلال</label><select onchange="mrDays(this.value)">${[[7,'أسبوع'],[14,'أسبوعين'],[30,'شهر'],[60,'شهرين']].map(x=>`<option value="${x[0]}"${(ST.days||14)==x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>${j&&j.rows.some(r=>r.short>0)&&D.user.mods.proc?`<div><button class="b g" data-a="mpr" data-i="need">طلب شراء بالمقترح</button></div>`:''}</div>`;if(!j)return s+wait0();
+    return s+note(Object.keys(j.dem).length?'المطلوب إنتاجه لمناسبات مؤكدة بلا أوامر إنتاج: '+Object.keys(j.dem).map(k=>q3(j.dem[k])+' '+esc(k)).join('، '):'لا توجد مناسبات مؤكدة في هذه المدة تنتظر أوامر إنتاج.')+(see()&&j.rows.some(r=>r.v)?panel('تكلفة الشراء المقترحة',hbars({rows:j.rows.filter(r=>r.v).sort((a,b)=>b.v-a.v).slice(0,7).map(r=>({l:r.name,v:r.v,t:q3(r.short)+' '+r.unit})),fmt:x=>f0(x)+' ج.م'})):'')+panel('',tbl(['الصنف','احتياج العمليات','حد الطلب','المتاح','تحت التوريد','المقترح شراؤه'].concat(see()?['التكلفة التقديرية']:[],['مطلوب لـ']),j.rows.map(r=>[esc(r.name)+' <small class="mu">'+esc(r.unit)+'</small>',q3(r.need),q3(r.min),q3(r.avail),q3(r.po),r.short?`<b class="pc-up">${q3(r.short)}</b>`:'—'].concat(see()?[f(r.v||0)]:[],[esc(r.orders.join('، '))||'حد الطلب']))))},
+  ready:()=>{const q=ST.rq||(ST.rq={recipe:(recs()[0]||{}).id,n:500,date:addD(today(),7)}),j=ST.rr.ready;if(!recs().length)return note('أضف وجبة أولًا.');
+    const s=`<div class="pc-fb" id="mrq">${sel('الوجبة','recipe',recOpts(),q.recipe)}${fld('عدد الوجبات','n',q.n,'number')}${fld('تاريخ التنفيذ','date',q.date,'date')}<div><button class="b" data-a="mrRun">احسب</button></div></div>`;if(!j)return s+(ST.busy==='ready'?wait0():'<p class="mu">اختر الوجبة والعدد ثم اضغط «احسب».</p>');
+    const sh=j.rows.filter(r=>r.short>0),okC=!j.cap||j.busy+j.n<=j.cap,ck=(ok,t,d)=>`<li><span class="${ok?'pc-dn':'pc-up'}">${ok?'✓':'✕'} ${t}</span><br><small class="mu">${d}</small></li>`,all=!sh.length&&okC;
+    return s+note(`<b style="font-size:17px">${all?'جاهزون لإنتاج '+f0(j.n)+' وجبة':'إنتاج '+f0(j.n)+' وجبة يحتاج استكمال '+[sh.length&&'الخامات',!okC&&'الطاقة'].filter(Boolean).join(' و')}</b><ul style="list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px">${ck(!sh.length,sh.length?`ينقص ${sh.length} صنف`+(see()?` بتكلفة شراء تقديرية ${f(j.buy)} ج.م`:''):'الخامات متوفرة',j.fg?`${f0(j.fg)} وجبة جاهزة بالمخزن، والباقي ${f0(j.make)} للإنتاج`:'محسوب بالفاقد وهالك الإنتاج')}${ck(okC,okC?'الطاقة تسمح':'تتجاوز الطاقة الشهرية بـ '+f0(j.busy+j.n-j.cap)+' وجبة',j.cap?`المخطط والمنفّذ هذا الشهر ${f0(j.busy)} من طاقة ${f0(j.cap)}`:'لم تُحدد طاقة شهرية')}${see()?ck(true,`التكلفة المتوقعة ${f(j.cost)} ج.م`,f(j.unit)+' للوجبة'):''}</ul>${canW()&&j.make>0?`<div style="margin-top:10px"><button class="b g" data-a="mrmo">إنشاء أمر إنتاج</button> ${sh.length&&D.user.mods.proc?'<button class="b o" data-a="mpr" data-i="ready">طلب شراء بالناقص</button>':''}</div>`:''}`,all?'good':'warn')+panel('الخامات',tbl(['الصنف','المطلوب','المتاح','تحت التوريد','الناقص'].concat(see()?['تكلفة شراء الناقص']:[]),j.rows.map(r=>[esc(r.name),q3(r.q)+' '+esc(r.unit),q3(r.avail),q3(r.po),r.short?`<b class="pc-up">${q3(r.short)}</b>`:'—'].concat(see()?[f(r.v||0)]:[]))))},
+  meals:()=>{const R=recs().map(r=>({r,c:PC.cost(r)}));if(!R.length)return noData('أضف وجبة أولًا.');const a=addD(today(),-90),act=r=>{const L=MF().orders.filter(o=>o.recipe===r.id&&o.st==='مكتمل'&&o.doneDate>=a),g=sum(L,o=>o.good);return g?sum(L,o=>o.fgV)/g:0};
+    return panel('مكونات التكلفة لكل وجبة',hstack({rows:R.slice(0,10).map(x=>({l:x.r.name,v:[x.c.mat,x.c.pack,x.c.ohT]})),series:['خامات','تغليف','مصروفات تشغيلية']}))+panel('',tbl(['الوجبة','خامات للوجبة','تغليف للوجبة','مصروفات للوجبة','تكلفة الوجبة','أعلى مكوّن','فعلي الوجبة (90 يوم)','سعر البيع','هامش الوجبة'],R.map(({r,c})=>{const t=c.ings.slice().sort((p,q)=>q.per-p.per)[0],pr=it(r.item).price,v=act(r);return[ddl('rec1',r.id,esc(r.name),'بطاقة التكلفة'),f(c.mat),f(c.pack),f(c.ohT),`<b>${f(c.total)}</b>`,t?esc(itN(t.item))+' ('+pct(t.per,c.total)+')':'—',v?f(v):'—',pr?f(pr):'—',pr?pct(pr-c.total,pr,1):'—']})))},
+  vari:()=>{const j=ST.rr.vari;if(!j)return perF()+wait0();const R=j.rows,s=k=>sum(R,r=>r[k]),pts=R.slice().reverse().map(r=>({x:diffD(ST.rep.from,r.date),y:r.stdU?r.actU/r.stdU*100:100,l:r.no+' '+r.name}));
+    return perF()+`<div class="cards pc-k6">${kpi('المعياري للإنتاج الفعلي',f(s('std')))}${kpi('الفعلي',f(s('act')))}${kpi('إجمالي الانحراف',sg(s('tot')),pct(Math.abs(s('tot')),s('std'),1)+(s('tot')>0?' زيادة':' وفر'))}${kpi('بسبب الكميات',sg(s('vq')))}${kpi('بسبب الأسعار',sg(s('vp')))}${kpi('بسبب المصروفات',sg(s('voh')))}</div>`+panel('الفعلي كنسبة من المعياري (فوق 100% زيادة)',lines({series:[{n:'فعلي',pts}],x0:0,x1:Math.max(1,diffD(ST.rep.from,ST.rep.to)),xt:xTicks(ST.rep.from,ST.rep.to,4),fmt:x=>x.toFixed(1)+'%',ref:{y:100}}))+panel('',tbl(['الأمر','التاريخ','الوجبة','الصالح','الهالك','معياري الوجبة','فعلي الوجبة','فرق كميات','فرق أسعار','فرق مصروفات','الانحراف'],R.map(r=>[ddl('vmo',r.id,esc(r.no),'فتح الأمر'),esc(r.date),esc(r.name),q3(r.good),q3(r.bad),f(r.stdU),f(r.actU),sg(r.vq),sg(r.vp),sg(r.voh),`<b>${sg(r.tot)}</b>`])))},
+  ohd:()=>{const j=ST.rr.ohd;if(!j)return perF()+wait0();const R=j.rows,a=sum(R,r=>r.ap),c=sum(R,r=>r.ac),g=j.good,un=R.filter(r=>!r.linked);
+    return perF()+`<div class="cards">${kpi('المحمّل على الوجبات',f(a))}${kpi('المصروف الفعلي',f(c),'من دفتر الأستاذ')}${kpi(c>a?'غير محمّل (عجز)':'محمّل بالزيادة',`<span class="${c>a?'pc-up':'pc-dn'}">${f(Math.abs(c-a))}</span>`,g?f(Math.abs(c-a)/g)+' لكل وجبة':'')}${kpi('المصروف الفعلي للوجبة',g?f(c/g):'—',g?'المحمّل '+f(a/g):'')}</div>`+(c>a*1.05&&g?note(`المصروف الفعلي أعلى من المحمّل. لو الوضع مستمر، ارفع قيم البنود أو خفّض الطاقة الشهرية لتقترب من الإنتاج الفعلي (${f0(g/Math.max(1,(diffD(ST.rep.from,ST.rep.to)+1)/30))} وجبة شهريًا).`,'warn'):'')+(un.length?note('بنود غير مربوطة بحسابات، فلا يظهر لها مصروف فعلي: '+esc(un.map(r=>r.name).join('، '))+'. اربطها من «المصروفات التشغيلية».'):'')+panel('المحمّل والفعلي لكل بند',cols({rows:R.slice(0,8).map(r=>({l:r.name,v:[r.ap,r.ac]})),series:['محمّل على الوجبات','مصروف فعلي'],fmt:x=>f0(x)+' ج.م'}))+panel('',tbl(['البند','النوع','المحمّل','الفعلي','الفرق','نسبة التغطية'],R.map(r=>[esc(r.name),esc(r.kind),f(r.ap),r.linked?f(r.ac):'—',r.linked?sg(r.ac-r.ap):'—',r.ac?pct(r.ap,r.ac):'—'])))},
+  cons:()=>{const j=ST.rr.cons;if(!j)return perF()+wait0();const R=j.rows,t=sum(R,r=>r.v);return perF()+(R.length?panel('أعلى الأصناف قيمة',hbars({rows:R.slice(0,8).map(r=>({l:r.name,v:r.v,t:q3(r.q)+' '+r.unit})),fmt:x=>f0(x)+' ج.م'})):'')+panel('',tbl(['الصنف','الكمية','القيمة','النسبة من الإجمالي %','متوسط الاستهلاك الشهري','الرصيد يكفي (أيام)'],R.map(r=>[esc(r.name),q3(r.q)+' '+esc(r.unit),f(r.v),pct(r.v,t,1),q3(r.q/j.days*30),r.cover===null?'—':r.cover<7?`<b class="pc-up">${r.cover}</b>`:String(r.cover)])))},
+  orders:()=>{const j=ST.rr.orders;if(!j)return perF()+wait0();return perF()+panel('',tbl(['الأمر','التاريخ','الوجبة','الحالة','المخطط','الصالح','الهالك','خامات','تغليف','مصروفات','الإجمالي','تكلفة الوجبة'],j.rows.map(r=>[ddl('vmo',r.id,esc(r.no),'فتح الأمر'),esc(r.date),esc(r.name),chip(r.st),q3(r.plan),q3(r.good),q3(r.bad),f(r.mat),f(r.pack),f(r.oh),f(r.total),r.unit?f(r.unit):'—'])))}
+};
+const wait0=()=>'<p class="mu">جارٍ الحساب…</p>';
+const repL=()=>REPS.filter(r=>see()||!r[3]);
+V.m_rep=()=>{const L=repL();if(!L.some(r=>r[0]===ST.rk))ST.rk=L[0][0];const c=L.find(r=>r[0]===ST.rk);
+  if(ST.rk!=='meals'&&ST.rk!=='ready'&&!ST.rr[ST.rk]&&ST.busy!==ST.rk)setTimeout(repGo,0);
+  return `<div class="tb"><h2>التقارير والتخطيط</h2></div><div class="itabs2">${L.map(r=>`<button type="button" class="b s ${r[0]===ST.rk?'':'o'}" data-a="mrk" data-i="${r[0]}">${r[1]}</button>`).join(' ')}</div><p class="mu" style="margin:10px 0">${c[2]}</p>`+RV[ST.rk]()};
+async function repGo(){const k=ST.rk;ST.busy=k;try{
+  const j=k==='need'?await api('mfgShort',{days:ST.days||14}):k==='ready'?await api('mfgReady',ST.rq):await api('mfgRep',{kind:k,from:ST.rep.from,to:ST.rep.to});ST.rr[k]=j}catch(e){ST.rr[k]=undefined;toast(e.message,1);ST.busy=k+'!';if(view==='m_rep')render();return}ST.busy='';if(view==='m_rep'&&ST.rk===k)render()}
+A.mrk=k=>{ST.rk=k;if(k!=='ready')ST.rr[k]=null;ST.busy='';render()};
+A.mrRun=()=>{if(ST.rk==='ready'){Object.assign(ST.rq,rd('#mrq'));ST.rr.ready=null;ST.busy='ready';render();repGo();return}const o=rd('#mrf');if(!o.from||!o.to||o.to<o.from){toast('راجع تواريخ الفترة',1);return}Object.assign(ST.rep,{from:o.from,to:o.to});ST.rr[ST.rk]=null;ST.busy='';render()};
+window.mrDays=v=>{ST.days=+v;ST.rr.need=null;ST.busy='';render()};
+A.mrmo=()=>{const q=ST.rq,j=ST.rr.ready;window.__moPre={recipe:q.recipe,plan:Math.ceil(j.make),date:q.date};A.nmo('')};
+A.mpr=k=>{const rows=(ST.rr[k]||{rows:[]}).rows.filter(r=>r.short>0);if(!rows.length)return;mdl('طلب شراء بالناقص',dsl('الإدارة الطالبة','')+psl('الفرع','')+`<div class="full" style="overflow-x:auto">${tbl(['الصنف','الكمية'],rows.map(r=>[esc(r.name),`<input class="mq" data-i="${esc(r.item)}" type="number" min="0" step="any" value="${r.short}" style="width:120px" aria-label="كمية ${esc(r.name)}"> ${esc(r.unit)}`]))}</div>`+fld('ملاحظات','note','احتياج إنتاج','text','full'),()=>{const o=rd(),items=$$('#mb input.mq').map(e=>({item:e.dataset.i,q:e.value})).filter(x=>+x.q>0);return run('mfgPR',{dept:o.dept,proj:o.proj,note:o.note,items},'').then(r=>{if(r===false)return false;toast('أُنشئ طلب الشراء '+(r.no||'')+' وينتظر الاعتماد');return true})},'إنشاء الطلب')};
+if(window.GHB)window.GHB.push({on:()=>view==='m_rep',get:()=>Object.keys(ST.rr).length?ST.rr:null,fetch:async()=>null,clear:()=>{ST.rr={}},set:()=>{}});
 })();

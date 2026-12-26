@@ -1,7 +1,7 @@
 /* =====================================================================
    mod-dash.js — داشبورد الشاشة الرئيسية (أسفل اختيار التطبيقات)
    - يُبنى من البيانات المحمّلة أصلًا في الواجهة (لا طلبات جديدة للخادم).
-   - يظهر لكل مستخدم ما تتيحه صلاحياته فقط (محاسبة / مبيعات / مشتريات / تصنيع / موارد بشرية).
+   - يظهر لكل مستخدم ما تتيحه صلاحياته فقط (محاسبة / مبيعات / مشتريات / إنتاج / موارد بشرية).
    - الرسوم بـ SVG/CSS بلا مكتبات خارجية، وبألوان الهوية (--p / --a) ويدعم الوضع الداكن.
    - الأرقام المرتبطة (أرصدة الخزائن، أكبر المدينين) هايبر لينك يفتح جدول الحركات.
    يُستدعى من launcher() في mod-ux.js عبر window.homeDash().
@@ -135,9 +135,9 @@ button.hd-kc:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var
 /* ---------- بطاقات المؤشرات ---------- */
 const kpi=(i,o)=>{
   const go=o.go&&canGo(o.go.split('|')[0],o.go.split('|')[1]);
-  const body=`<span class="hd-ki">${ic(o.icon)}</span>${o.spark||''}<div class="hd-kl">${esc(o.label)}</div><div class="hd-kv"${o.valStyle?` style="${o.valStyle}"`:''}>${o.val}</div>${o.sub?`<div class="hd-ks">${o.sub}</div>`:''}`;
+  const body=`<span class="hd-ki">${ic(o.icon)}</span>${o.spark||''}<div class="hd-kl">${esc(o.label)}</div>${o.html||`<div class="hd-kv" style="--len:${String(o.val).length}"><bdi dir="ltr">${o.val}</bdi></div>`}${o.sub?`<div class="hd-ks">${o.sub}</div>`:''}`;
   const st=`--tone:${o.tone};--i:${i}`;
-  return go?`<button type="button" class="hd-kc" data-a="dhgo" data-i="${esc(o.go)}" style="${st}">${body}</button>`:`<div class="hd-kc" style="${st}">${body}</div>`;
+  return go?`<button type="button" class="hd-kc" data-k="${o.k}" data-a="dhgo" data-i="${esc(o.go)}" style="${st}">${body}</button>`:`<div class="hd-kc" data-k="${o.k}" style="${st}">${body}</div>`;
 };
 const chip=(p,inv)=>{if(!isFinite(p))return '';const up=inv?p<=0:p>=0;return `<span class="hd-chip ${up?'hd-up':'hd-dn'}">${p>=0?'▲':'▼'} ${Math.abs(Math.round(p))}%</span>`};
 
@@ -181,9 +181,23 @@ const kpiList=()=>{
     out.push({k:'ap',label:'مستحق للموردين',val:money(s.ap),icon:'truck',tone:'#b3261e',go:'acc|c_ap',
       sub:`<span>التزامات قائمة</span>`});
     const pr=nz(s.profit);
-    out.push({k:'profit',label:pr<0?'صافي الخسارة':'صافي الربح',val:money(pr),icon:'coins',tone:pr<0?'#b3261e':'var(--ok)',go:'acc|c_rep',
-      valStyle:pr<0?'color:#b3261e':'',
+    out.push({k:pr<0?'loss':'profit',label:pr<0?'صافي الخسارة':'صافي الربح',val:money(Math.abs(pr)),icon:'coins',tone:'var(--ink)',go:'acc|c_rep',
       sub:`<span>إيرادات ${short(nz(s.rev))}</span><span>مصروفات ${short(nz(s.exp))}</span>`});
+  }
+  /* إنتاج اليوم: المنفَّذ من المخطط، ولو لا أوامر اليوم يظهر إنتاج الشهر */
+  if(has('mfg')&&D.mfg&&Array.isArray(D.mfg.orders)&&canGo('mfg','m_mo')){
+    const t=today(),L=D.mfg.orders.filter(o=>o.st!=='ملغي'),T=L.filter(o=>(o.doneDate||o.date)===t),sm=(a,k)=>a.reduce((s,o)=>s+nz(o[k]),0);
+    if(T.length){const pl=sm(T,'plan'),gd=sm(T.filter(o=>o.st==='مكتمل'),'good'),pc=pl>0?Math.min(100,Math.round(gd/pl*100)):0,C=2*Math.PI*39;
+      out.splice(Math.min(1,out.length),0,{k:'prod',label:'إنتاج اليوم',val:'',go:'mfg|m_mo',tone:'var(--ink)',
+        html:`<div class="hd-pr"><div><div class="hd-kv">${f(gd).replace(/\.00$/,'')}</div><div class="hd-ks">من ${f(pl).replace(/\.00$/,'')} وجبة</div></div><svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="اكتمل ${pc}% من إنتاج اليوم"><circle cx="52" cy="52" r="39" fill="none" stroke="#fff" stroke-width="16"/>${pc?`<circle cx="52" cy="52" r="39" fill="none" stroke="var(--ink)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(C*pc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 52 52)"/>`:''}<text x="52" y="58" text-anchor="middle" font-size="17" font-weight="600" fill="var(--ink)">${pc}%</text></svg></div>`})}
+    else{const M=L.filter(o=>o.st==='مكتمل'&&String(o.doneDate||o.date).slice(0,7)===t.slice(0,7));if(L.length)out.splice(Math.min(1,out.length),0,{k:'prod',label:'إنتاج الشهر',val:f(sm(M,'good')).replace(/\.00$/,''),go:'mfg|m_mo',tone:'var(--ink)',sub:'<span>لا توجد أوامر إنتاج اليوم</span>'})}
+  }
+  /* خامات تحت الحد الأدنى */
+  if(has('inv')&&D.inv&&Array.isArray(D.inv.items)&&Array.isArray(D.inv.stock)&&canGo('inv','i_stock')){
+    const q={};D.inv.stock.forEach(s=>{q[s.item]=nz(q[s.item])+nz(s.q)});
+    const W=D.inv.items.filter(i=>i.active&&nz(i.min)>0&&nz(q[i.id])<nz(i.min)).sort((a,b)=>nz(q[a.id])/a.min-nz(q[b.id])/b.min);
+    if(W.length)out.push({k:'low',label:'خامات تحت الحد الأدنى',val:'',go:'inv|i_stock',tone:'var(--ink)',
+      html:`<div class="hd-lw">${W.slice(0,3).map(i=>`<span>${esc(i.name)}<b>${q3(nz(q[i.id]))} ${esc(i.unit||'')}</b></span>`).join('')}</div>`,sub:`<span>${W.length>3?'و'+(W.length-3)+' أصناف أخرى':'الرصيد أقل من الحد المحدد للصنف'}</span>`});
   }
   return {list:out,ser};
 };
@@ -209,7 +223,7 @@ const actionsPanel=()=>{
     add('طلبات مناسبات مسودة',(D.sal.ords||[]).filter(dr).length,'sal|s_ord');
   }
   if(has('proc')&&AC().linked&&Array.isArray(AC().pinv))add('فواتير مشتريات مسودة',AC().pinv.filter(dr).length,'proc|p_inv');
-  if(has('mfg')&&D.mfg&&Array.isArray(D.mfg.orders)&&['admin','manager'].includes(D.mfg.role))add('أوامر تصنيع مسودة',D.mfg.orders.filter(dr).length,'mfg|m_mo');
+  if(has('mfg')&&D.mfg&&Array.isArray(D.mfg.orders)&&['admin','manager'].includes(D.mfg.role))add('أوامر إنتاج بانتظار الاعتماد',D.mfg.orders.filter(x=>x.st==='مخطط').length,'mfg|m_mo');
   if(accOK()&&Array.isArray(AC().je)){
     add('قيود يومية مسودة',AC().je.filter(j=>dr(j)&&!vt(j.type)).length,'acc|c_je');
     add('سندات قبض وصرف مسودة',AC().je.filter(j=>dr(j)&&vt(j.type)).length,'acc|c_vch');
@@ -219,7 +233,7 @@ const actionsPanel=()=>{
   if(!it.length)return '';
   it.sort((a,b)=>b.n-a.n);
   const pend=it.reduce((s,x)=>s+x.n,0);
-  const rows=it.slice(0,8).map(x=>`<button type="button" class="hd-a${x.n?' on':''}" data-a="dhgo" data-i="${esc(x.go)}"><span class="hd-ad">${ic('doc',18)}</span><span class="hd-al">${esc(x.label)}</span><b class="hd-an">${x.n}</b>${ic('chev',16)}</button>`).join('');
+  const rows=it.slice(0,Math.min(8,Math.max(5,it.filter(x=>x.n).length))).map(x=>`<button type="button" class="hd-a${x.n?' on':''}" data-a="dhgo" data-i="${esc(x.go)}"><span class="hd-ad">${ic('doc',18)}</span><span class="hd-al">${esc(x.label)}</span><b class="hd-an">${x.n}</b>${ic('chev',16)}</button>`).join('');
   return `<h3>${ic('clock',18)} بانتظار الإجراء <small>${pend?pend+' مستند':'لا شيء معلّق'}</small></h3>${pend?'':`<div class="hd-ok">${ic('check',20)} لا توجد مستندات مسودة أو معلّقة.</div>`}<div class="hd-acts">${rows}</div>`;
 };
 
@@ -258,7 +272,7 @@ const recentPanel=()=>{
 /* ---------- التجميع ---------- */
 const anim=()=>{const n=Date.now(),ok=n-(window.__hdT||0)>20000;if(ok)window.__hdT=n;return ok};
 /* md = عدد أعمدة اللوحة (من 12) على الشاشات المتوسطة، lg = على الشاشات العريضة (≥1600px)؛ أقل من 980px كل لوحة بعرض كامل */
-const wrap=(html,md,lg,i)=>html?`<div class="hd-p" style="--i:${i+4};--md:${md};--lg:${lg}">${html}</div>`:'';
+const wrap=(html,md,lg,i,p='')=>html?`<div class="hd-p" data-p="${p}" style="--i:${i+4};--md:${md};--lg:${lg}">${html}</div>`:'';
 
 window.homeDash=()=>{
   if(!D.user)return '';
@@ -268,13 +282,13 @@ window.homeDash=()=>{
   const sales=safe(()=>salesPanel(K.ser)),acts=safe(actionsPanel),cash=safe(cashPanel),debt=safe(debtorsPanel),rec=safe(recentPanel);
   /* الصف الأول: الرسم + بانتظار الإجراء */
   const r1=[sales,acts].filter(Boolean),a2=r1.length===2;
-  let panels=r1.map((h,i)=>wrap(h,a2?(i?5:7):12,a2?(i?5:7):12,i)).join('');
+  let panels=r1.map((h,i)=>wrap(h,a2?(i?5:7):12,a2?(i?5:7):12,i,h===sales?'sales':'acts')).join('');
   /* الصف الثاني: الخزائن + أكبر المدينين + آخر الحركات (ثلاث لوحات متجاورة على الشاشات العريضة) */
   const r2=[['c',cash],['d',debt],['r',rec]].filter(x=>x[1]),n2=r2.length;
   panels+=r2.map((x,i)=>wrap(x[1],n2===3?(x[0]==='r'?12:6):n2===2?6:12,n2===3?4:n2===2?6:12,i+2)).join('');
   if(!kp&&!panels)return '';
   const d=new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-  return `<section class="hd${anim()?' hd-an-on':''}" aria-label="لوحة المؤشرات"><div class="hd-top"><h2>لوحة المؤشرات</h2><span class="d">${esc(d)}</span><button type="button" class="hd-rf" data-a="dhref" title="تحديث البيانات" aria-label="تحديث البيانات">${ic('refresh',17)}</button></div>${kp?`<div class="hd-k" style="--n:${K.list.length};--n1:${K.list.length>=5?3:Math.min(K.list.length,K.list.length===4?2:3)}">${kp}</div>`:''}<div class="hd-g">${panels}</div></section>`;
+  return `<section class="hd${anim()?' hd-an-on':''}" aria-label="لوحة المؤشرات"><div class="hd-top"><h2>أهلًا، ${esc(D.user.name)}</h2><span class="d">${esc(d)}</span><button type="button" class="hd-rf" data-a="dhref" title="تحديث البيانات" aria-label="تحديث البيانات">${ic('refresh',17)}</button></div>${kp?`<div class="hd-k" style="--n:${K.list.length};--n1:${K.list.length>=5?3:Math.min(K.list.length,K.list.length===4?2:3)}">${kp}</div>`:''}<div class="hd-g">${panels}</div></section>`;
 };
 
 /* التنقل من الداشبورد: مديول|شاشة */

@@ -179,7 +179,7 @@ const pending=k=>{try{
   if(k==='proc'&&['admin','approver'].includes(D.user.role))return D.pr.filter(p=>p.st==='جديد').length;
   if(k==='acc'&&D.acc&&D.acc.je)return D.acc.je.filter(j=>j.st==='مسودة').length;
   if(k==='hr'&&D.hr)return D.hr.leaves.filter(l=>l.st==='معلقة').length;
-  if(k==='mfg'&&D.mfg&&D.mfg.orders&&['admin','manager'].includes(D.mfg.role))return D.mfg.orders.filter(x=>x.st==='مسودة').length;
+  if(k==='mfg'&&D.mfg&&D.mfg.orders&&['admin','manager'].includes(D.mfg.role))return D.mfg.orders.filter(x=>x.st==='مخطط').length;
 }catch(e){}return 0};
 
 /* ---------- الرئيسية: شاشة التطبيقات ---------- */
@@ -187,7 +187,8 @@ A.home=()=>{UX.home=true;render()};
 /* الداشبورد (mod-dash.js) أسفل اختيار التطبيقات؛ أي خطأ فيه لا يمنع ظهور شبكة التطبيقات */
 const homeDashHtml=()=>{try{return window.homeDash?window.homeDash():''}catch(e){try{console.error('homeDash',e)}catch(_){}return ''}};
 const launcher=()=>{const ks=avMods();
-  return `<div class="hello">${esc(D.user.name)} — اختر التطبيق</div><div class="apps">${ks.map(k=>{const n=pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,30)}</i><b>${esc(modTitle(k))}${n?`<em>${n}</em>`:''}</b></button>`}).join('')}</div>`+homeDashHtml()};
+  const dash=homeDashHtml(); /* القائمة الجانبية تغني عن بلاطات المديولات على الشاشات الكبيرة؛ تظهر على الموبايل، أو عند إخفاء القائمة، أو لمن ليس له مؤشرات */
+  return `<div class="${dash?'hm-apps':''}"><div class="hello">أهلًا، ${esc(D.user.name)}</div><div class="apps">${ks.map(k=>{const n=pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,30)}</i><b>${esc(modTitle(k))}${n?`<em>${n}</em>`:''}</b></button>`}).join('')}</div></div>`+dash};
 
 {const o=A.mod;A.mod=k=>{if(!UX.home&&k===mod&&view)UX.fold=!UX.fold;else UX.fold=false;UX.home=false;o(k)}}
 {const o=A.go;A.go=i=>{UX.home=false;UX.fold=false;o(i)}}
@@ -286,14 +287,14 @@ const side=document.createElement('aside');side.id='side';side.hidden=true;
 const shell=document.createElement('div');shell.id='shell';
 const mainEl=$('#v');mainEl.parentNode.insertBefore(shell,mainEl);shell.append(side,mainEl);
 const holder=document.createElement('div');holder.id='navh';holder.hidden=true;document.body.appendChild(holder);
-side.innerHTML='<button class="mi hm" data-a="home">'+svg('home')+'الرئيسية</button>';
+side.innerHTML='<div class="sbr" id="sbr"></div><button class="mi hm" data-a="home">'+svg('home')+'الرئيسية</button>';
 side.appendChild($('#mods'));holder.appendChild($('#nav'));
 const sbKey='gh_sb';const sbOff=()=>{try{const v=localStorage.getItem(sbKey);return v==null?innerWidth<900:v==='1'}catch(e){return innerWidth<900}};
 const applySb=()=>document.body.classList.toggle('sb-off',sbOff());
 A.sbt=()=>{const v=!sbOff();try{localStorage.setItem(sbKey,v?'1':'0')}catch(e){}applySb()};
 {const o=render;window.render=function(){const nv=$('#nav');if(nv&&nv.parentNode!==holder)holder.appendChild(nv);o();
   if(!D.user||!API_URL){side.hidden=true;return}
-  side.hidden=false;applySb();
+  side.hidden=false;applySb();$('#sbr').innerHTML=brandMark()+'<span>'+esc(S().org)+'</span>';
   const hb=$('#hb');
   if(hb&&!hb.querySelector('[data-a=sbt]')){hb.insertAdjacentHTML('afterbegin','<button class="b s h ib" data-a="sbt" title="القائمة الجانبية">'+svg('menu')+'</button>');
     const sp=hb.querySelector('span[style*="flex:1"]');if(sp){sp.style.flex='0';sp.insertAdjacentHTML('afterend','<div class="gsb"><span class="gsi">'+svg('search',16)+'</span><input id="gsq" type="search" placeholder="ابحث عن أي شاشة أو إجراء… (Ctrl+K)" autocomplete="off" aria-label="بحث سريع"><div id="gsr" class="gsr" hidden></div></div>')}}
@@ -304,11 +305,15 @@ A.sbt=()=>{const v=!sbOff();try{localStorage.setItem(sbKey,v?'1':'0')}catch(e){}
   if(UX.home){nv&&(nv.innerHTML='');$('#v').innerHTML=launcher();return}
   const on=$('#mods button.on');if(on&&nv){nv.hidden=!!UX.fold;on.after(nv);on.classList.toggle('fold',!!UX.fold)}
   const v=$('#v');if(!v.querySelector('.bc'))v.insertAdjacentHTML('afterbegin',crumb());
-  viewSwitch(v);sortable(v);try{if(window.drList)window.drList()}catch(e){console.error('drl',e)}
-  if(innerWidth<900&&!document.body.classList.contains('sb-off')&&window.__sbc)document.body.classList.add('sb-off')}}
-document.addEventListener('click',e=>{if(innerWidth<900&&e.target.closest('#side button[data-a=go],#side button[data-a=home]')){try{localStorage.setItem(sbKey,'1')}catch(x){}applySb()}},true);
+  viewSwitch(v);sortable(v);stPaint(v);try{if(window.drList)window.drList()}catch(e){console.error('drl',e)}
+}}
+document.addEventListener('click',e=>{if(innerWidth<900&&!document.body.classList.contains('sb-off')&&(e.target.closest('#side button[data-a=go],#side button[data-a=home]')||!e.target.closest('#side,[data-a=sbt]'))){try{localStorage.setItem(sbKey,'1')}catch(x){}applySb()}},true);
 
 /* ---------- شريط الحالة في المستندات ---------- */
+/* لون شارة الحالة حسب معناها */
+const STC={ok:/^(مرحّل|مقبوض|مدفوع|معتمد|مكتمل|مستلم|منفّذ|منفذ|نشط|سارٍ|سارية|سارى|مؤكد|محصّل|مغلق|مقفل|عامل)$/,wt:/^(مسودة|مخطط|جديد|معلقة|معلّقة|بانتظار.*|مفتوح|قيد الاعتماد|مقدَّم|مقدم)$/,go:/(جزئي|تحت التشغيل|قيد التنفيذ|مرسل|مُرسى|محوّل|تحت التحصيل)/,no:/^(ملغي|ملغى|مرفوض|معكوس|موقوف|موقوفة|مرتد|منتهي|مستبعد)$/};
+const stPaint=r=>{(r||document).querySelectorAll('.st:not([data-c])').forEach(e=>{e.dataset.c=1;const x=e.textContent.trim();for(const k in STC)if(STC[k].test(x)){e.classList.add(k);break}})};
+{const _h=mdlHook;mdlHook=function(){if(_h)_h.apply(this,arguments);stPaint(document.getElementById('mb'))}}
 const sbar=(flow,cur,bad)=>`<div class="sbar">${flow.map(s=>`<span class="${s===cur?'on':''}">${s}</span>`).join('')}${bad?`<span class="bad">${esc(bad)}</span>`:''}</div>`;
 const wrapView=(name,key,flow,badSt)=>{const o=A[name];if(!o)return;A[name]=i=>{o(i);const x=(D[key]||[]).find(r=>r.id==i);if(!x)return;const bad=badSt.includes(x.st)?x.st:'';
   const flow2=flow.includes(x.st)||bad?flow:flow.concat([x.st]);$('#mb').insertAdjacentHTML('afterbegin',sbar(flow2,x.st,bad))}};
@@ -517,7 +522,7 @@ const drInit=(my,t,fn,forced)=>{
    عند وصول تكويد جديد (صنف، مورد، عميل، حساب، مشروع...) من شاشة أو مستخدم آخر أثناء فتح نموذج، يُعاد تشغيل الإجراء الذي فتحه
    (نفس منطق «متابعة المسودة») فتُبنى القوائم من أحدث البيانات، ثم تُعاد كل القيم والبنود وموضع المؤشر والتمرير كما كانت.
    لا يُطبَّق على نوافذ التأكيد (عكس/إلغاء/ترحيل...) ولا على ما فُتح بعد عملية كتابة (لئلا تتكرر). */
-const RO_RX=/^(bootstrap|ping|pub|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card|Dims|Inbox|Runs|Cats|Dash|Plan|Preview|Short|Check|Log)|tb|gl|ie|bs|apAging|arAging|exportJE|exportAll|stockCard|reconcile|acctCheck|rfqCmp|bomCost|ordPlan|allocPreview|ctTick|budRep|empStmt|custStmt|supStmt|bankRep|dimRep|attList|noteList|getFile)$/;
+const RO_RX=/^(bootstrap|ping|pub|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card|Dims|Inbox|Runs|Cats|Dash|Plan|Preview|Short|Check|Log)|tb|gl|ie|bs|apAging|arAging|exportJE|exportAll|stockCard|reconcile|acctCheck|rfqCmp|ordPlan|ctTick|budRep|empStmt|custStmt|supStmt|bankRep|dimRep|attList|noteList|getFile)$/;
 let WRT=0,DOP=null,REF=null,LIVE=0,ACT=null;
 {const _oc=document.onclick;
  document.onclick=function(e){
@@ -526,7 +531,7 @@ let WRT=0,DOP=null,REF=null,LIVE=0,ACT=null;
    const me={a:b.dataset.a,i:b.dataset.i,t:Date.now()};ACT=me;let r;
    try{r=A[me.a](me.i)}finally{if(!(r&&r.then))ACT=null}
    if(r&&r.then)r.finally(()=>{if(ACT===me)ACT=null})}}
-{const _a=window.api;if(typeof _a==='function'){window.api=function(a){if(!RO_RX.test(String(a)))WRT=Date.now();return _a.apply(this,arguments)}}}
+{const _a=window.api;if(typeof _a==='function'){window.api=function(a){if(!RO_RX.test(String(a))&&!RO_ACT.test(String(a)))WRT=Date.now();return _a.apply(this,arguments)}}}
 window.dlgOp=()=>DOP?{a:DOP.a,i:DOP.i,edit:DOP.edit}:null;
 const focusInfo=()=>{const a=document.activeElement;if(!a||!dlg.contains(a))return null;
   let e=a;const w=a.closest&&a.closest('.ss');if(w&&a.tagName==='INPUT'&&!a.name){const s=w.querySelector('select');if(s)e=s}
