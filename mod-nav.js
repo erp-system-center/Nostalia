@@ -12,14 +12,12 @@ const GR={
  mfg:[['',['m_dash']],['العمليات',['m_mo']],['التكاليف',['m_bom','m_pool','m_sim']],['التقارير',['m_alloc','m_rep']]],
  hr:[['الأفراد',['h_emp']],['العمليات',['h_lv','h_pay']]],
  acc:[['',['c_dash']],['اليومية',['c_je']],['المقبوضات والمدفوعات',['c_vch']],['الذمم',['c_ap','c_adv']],['الخزينة والبنوك',['c_bk','c_trn','c_chq','c_bnk']],['الأصول الثابتة',['c_fa']],['الموازنات',['c_bud','c_bvr','c_bct']],['القوائم المالية',['c_rep','c_bs','c_age']],['التقارير والتحليل',['c_gl','c_tb','c_dim','c_prj','c_accrual_report']],['الإعداد والإقفال',['c_coa','c_icat','c_map','c_cc','c_per','c_chk']]],
- ap:[['العمليات',['ap_in','ap_dl']],['التقارير',['ap_hist']],['الإعداد',['ap_cfg']]],
- adm:[['المستخدمون والأمان',['a_users','a_prof','a_guide','a_dept']],['البيانات الأساسية (التكويد)',['a_proj']],['النظام',['a_set','a_je','a_sec','a_bak','a_log']]]
+ ap:[['',['ap_in','ap_dl','ap_cfg','ap_hist']]]
 };
-const REN={a_je:'قيود اليومية (الأبعاد الإلزامية)',c_trn:'تحويلات الخزينة',i_trf:'تحويلات المخازن',c_ap:'ذمم الموردين والسداد',a_sec:'الحماية والجلسات',a_bak:'النسخ الاحتياطي والتصدير',a_guide:'دليل الصلاحيات',c_prj:'أداء الفروع المالي',a_set:'الإعدادات العامة'};
-const DROP={adm:['a_wf']}; // سلاسل الاعتماد صارت في وحدة «الاعتمادات»
+const REN={c_trn:'تحويلات الخزينة',i_trf:'تحويلات المخازن',c_ap:'ذمم الموردين والسداد',c_prj:'أداء الفروع المالي'};
+const DROP={};
 const ORDER=['sal','proc','inv','mfg','hr','acc','ap','imp','adm'];
 MOD_ORDER.splice(0,MOD_ORDER.length,...ORDER);
-if(MODS.adm)MODS.adm.title='الإعدادات';
 if(MODS.ap)Object.defineProperty(MODS.ap,'title',{value:'الاعتمادات',writable:true,configurable:true});
 Object.keys(GR).forEach(k=>{const m=MODS[k];if(!m)return;const o=m.nav;
  m.nav=()=>{const map=new Map();o().forEach(n=>{if(!(DROP[k]||[]).includes(n[0]))map.set(n[0],n)});const out=[];

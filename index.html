@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>نظام إدارة الكيترينج المتكامل</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -11,8 +11,37 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f5c4a">
 <meta name="color-scheme" content="light dark">
-<script>try{var __g=localStorage.getItem('gh_theme');if(__g&&__g.charAt(0)==='{'){localStorage.setItem('gh_brand',__g);localStorage.removeItem('gh_theme')}var __md=localStorage.getItem('gh_theme');if(__md==='light'||__md==='dark')document.documentElement.setAttribute('data-theme',__md)}catch(e){}</script>
-<script>try{var __t=JSON.parse(localStorage.getItem('gh_brand')||'null');if(__t&&/^#1f4e79$/i.test(__t.p)&&/^#d9a441$/i.test(__t.a)){__t.p='#0f5c4a';__t.a='#ffd95a'}var __x=/^#[0-9a-fA-F]{6}$/,__d=document.documentElement;if(__t&&__x.test(__t.p)){__d.style.setProperty('--p',__t.p);if(__x.test(__t.a))__d.style.setProperty('--a',__t.a);var __m=document.querySelector('meta[name=theme-color]');if(__m)__m.content=__t.p}else{__d.classList.add('thw');setTimeout(function(){__d.classList.remove('thw')},1200)}}catch(e){}</script>
+<script>
+/* المظهر: يُطبَّق قبل أول رسم من آخر إعدادات محفوظة على الجهاز، ثم من إعدادات الخادم (applyTheme) */
+(function(){
+var d=document.documentElement,X=/^#[0-9a-fA-F]{6}$/;
+var PAL={classic:['#bfe6d4','#c7dbff','#ff9e85'],cool:['#c9e4f5','#d8d6fb','#9fd8d2'],warm:['#f6dcb0','#f3cdd0','#f0a878'],mono:['#dde4e2','#d3dbe0','#c3ced0']};
+var FN={readex:["'Readex Pro'",'Readex+Pro:wght@400;500;600;700'],cairo:['Cairo','Cairo:wght@400;500;600;700'],tajawal:['Tajawal','Tajawal:wght@400;500;700'],plex:["'IBM Plex Sans Arabic'",'IBM+Plex+Sans+Arabic:wght@400;500;600;700'],almarai:['Almarai','Almarai:wght@400;700'],noto:["'Noto Kufi Arabic'",'Noto+Kufi+Arabic:wght@400;500;600;700']};
+/* هل اللون غامق؟ (نص أبيض فوقه) */
+var dark=function(h){var n=parseInt(h.slice(1),16),f=function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)<.36};
+window.GHPAL=PAL;window.GHFN=FN;window.GHDARK=dark;
+window.GHMODE=function(){var u='';try{u=localStorage.getItem('gh_theme')}catch(e){}if(u!=='light'&&u!=='dark')u=(window.__uim==='light'||window.__uim==='dark')?window.__uim:'';if(u)d.setAttribute('data-theme',u);else d.removeAttribute('data-theme')};
+/* o={p,a,ui} — root: عنصر آخر لتطبيق المعاينة عليه */
+window.GHUI=function(o,root,win){
+  var r=root||d,s=r.style,u=o.ui||{};if(typeof u==='string'){try{u=JSON.parse(u||'{}')||{}}catch(e){u={}}}
+  var set=function(k,v){if(v)s.setProperty(k,v);else s.removeProperty(k)};
+  if(X.test(o.p)){set('--p',o.p);set('--pk',dark(o.p)?'#fff':'#15201d')}
+  if(X.test(o.a)){set('--a',o.a);set('--ak',dark(o.a)?'#fff':'')}
+  var c=u.pal==='custom'?[u.c1,u.c2,u.c3]:(PAL[u.pal]||PAL.classic);['--mint','--sky','--coral'].forEach(function(k,i){var h=X.test(c[i])?c[i]:PAL.classic[i];set(k,h);set(k+'k',dark(h)?'#fff':'')});
+  var sc=X.test(u.sc)?u.sc:'';set('--sbg',sc);if(sc)r.setAttribute('data-sfg',dark(sc)?'light':'dark');else r.removeAttribute('data-sfg');
+  set('--ubg',X.test(u.bg)?u.bg:'');
+  [['size','m'],['dens','normal'],['rad','round'],['side','dark'],['nav','full'],['tiles','color'],['tbl','lines'],['head','plain']].forEach(function(x){r.setAttribute('data-'+x[0],u[x[0]]||x[1])});
+  var f=FN[u.font]||FN.readex;set('--ff',f[0]);
+  var doc=(win||window).document;if(f!==FN.readex&&!doc.getElementById('gf-'+u.font)){var l=doc.createElement('link');l.id='gf-'+u.font;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[1]+'&display=swap';doc.head.appendChild(l)}
+  if(!root){window.__uim=u.mode||'auto';window.GHMODE()}
+};
+try{var g=localStorage.getItem('gh_theme');if(g&&g.charAt(0)==='{'){localStorage.setItem('gh_brand',g);localStorage.removeItem('gh_theme')}}catch(e){}
+var t=null;try{t=JSON.parse(localStorage.getItem('gh_brand')||'null')}catch(e){}
+if(t&&/^#1f4e79$/i.test(t.p)&&/^#d9a441$/i.test(t.a)){t.p='#0f5c4a';t.a='#ffd95a'}
+if(t&&X.test(t.p)){window.GHUI(t);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.p}
+else{window.GHUI({});d.classList.add('thw');setTimeout(function(){d.classList.remove('thw')},1200)}
+})();
+</script>
 <script>try{var __i=localStorage.getItem('gh_icon');if(__i){document.querySelectorAll('link[rel~=icon]').forEach(function(l){l.remove()});var __l=document.createElement('link');__l.rel='icon';__l.href=__i;document.head.appendChild(__l)}}catch(e){}</script>
 <meta name="apple-mobile-web-app-title" content="الكيترينج">
 <meta name="application-name" content="الكيترينج">
@@ -222,7 +251,7 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20261227"></script>
+<script src="config.js?v=20261230"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
@@ -259,7 +288,7 @@ const MROLES={none:'بدون وصول',operator:'مشغّل / مسؤول إنت�
 const SROLES={none:'بدون وصول',officer:'مسؤول مبيعات (عملاء وفواتير وتحصيل)',manager:'مدير المبيعات (إلغاء وعكس)',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const IMROLES={none:'بدون وصول',importer:'مستورد بيانات (حسب صلاحياته في المديولات)',admin:'مدير النظام'};
 const IROLES={none:'بدون وصول',requester:'طالب صرف',storekeeper:'أمين مخزن',manager:'مدير مخازن',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
-const __th=(()=>{try{const t=JSON.parse(localStorage.getItem('gh_brand')||'null');if(!t||!/^#[0-9a-fA-F]{6}$/.test(t.p))return{};const o={p:t.p};if(/^#[0-9a-fA-F]{6}$/.test(t.a))o.a=t.a;if(t.org)o.org=t.org;if(t.tag)o.tag=t.tag;if(typeof t.logo==='string'&&t.logo.length<60000)o.logo=t.logo;if(typeof t.loginImg==='string'&&t.loginImg.length<60000)o.loginImg=t.loginImg;return o}catch(e){return{}}})();
+const __th=(()=>{try{const t=JSON.parse(localStorage.getItem('gh_brand')||'null');if(!t||!/^#[0-9a-fA-F]{6}$/.test(t.p))return{};const o={p:t.p};if(/^#[0-9a-fA-F]{6}$/.test(t.a))o.a=t.a;if(t.org)o.org=t.org;if(t.tag)o.tag=t.tag;if(typeof t.logo==='string'&&t.logo.length<60000)o.logo=t.logo;if(typeof t.loginImg==='string'&&t.loginImg.length<60000)o.loginImg=t.loginImg;if(typeof t.ui==='string')o.ui=t.ui;if(typeof t.lgn==='string')o.lgn=t.lgn;return o}catch(e){return{}}})();
 let D={user:null,settings:{org:'شركة الكيترينج',tag:'',vat:14,allowNegativeStock:false,p:'#0f5c4a',a:'#ffd95a',logo:'',invLink:true,tol:0,...__th},pr:[],po:[],sup:[],users:[],log:[],notifs:[],unread:0,extra:{budCtl:'off',notifMail:false},bud:{list:[]},projects:[],projUse:{},projLegacy:[],profiles:[],depts:[],deptUse:{},deptLegacy:[],catalog:[],avail:{},inv:null,acc:{linked:false,role:'none',accounts:[],projects:[],projNames:[],je:[],pays:[],ap:[],payAccts:[],bal:{},sum:null}};
 let mod='proc',view='',H,force=false,A={},V={};
 /* ===== ترحيل جماعي: تشيك بوكس لكل مستند + «ترحيل المحدد» =====
@@ -338,7 +367,7 @@ const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
    - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
 const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta)$/;
+const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta)$/;
 let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
 function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
 function ldrOn(a){if(LD_SKIP.test(a))return 0;ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
@@ -374,7 +403,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    - عند انقطاع الرد: نعيد المحاولة تلقائيًا، ثم نسأل الخادم «هل وصلت؟» قبل أن نقول للمستخدم إنها لم تُحفظ.
    - ما لم يتأكد حفظه يبقى على الجهاز في شريط «عمليات لم يتأكد حفظها» مع زر إعادة الإرسال، ولا يضيع بإغلاق الصفحة. */
 const NET={st:'ok',rtt:0,saved:0};
-const RO_ACT=/^(jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube)$/;
+const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube)$/;
 const FREE_ACT=['bootstrap','login','pub','ping','ridState','forgotPw','resetPw'];
 const NO_RETRY=['forgotPw','resetPw','ping','ctTick'];
 const NO_BOX=/^(changePw|saveUser|saveSecurity|revokeSessions|attach|saveMyProfile|saveSettings|impRun|impBegin|impEnd|readNotif|backup)$/; // لا تُحفظ على الجهاز: كلمات مرور أو ملفات كبيرة
@@ -422,7 +451,7 @@ async function api(a,d={},rid0){
   $('#busy').hidden=false;nb++;const ldk=ldrOn(a);
   const free=FREE_ACT.includes(a),ro=free||RO_ACT.test(a),imp=/^imp/.test(a),usesRID=!free&&!rid0&&dlg.open&&!!RID;
   let rid=free?undefined:(rid0||(usesRID?RID:newRid()));
-  const lb=usesRID?(($('#mt').textContent||'').trim().slice(0,80)):'';
+  const lb=usesRID?((($('#mt .bct')||$('#mt')).textContent||'').trim().slice(0,80)):'';
   try{
     // تعديل البيانات بعد محاولة لم يصل ردها: نتأكد أولًا أن المحاولة السابقة لم تُحفظ، حتى لا يتكرر المستند
     const sig=a+JSON.stringify(d);
@@ -478,7 +507,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20261227'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20261230'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -636,34 +665,40 @@ const printFoot=()=>{const c=S();return `<div class="ft">${[c.addr,c.tel,c.mail]
 /* ---------- الدخول والخروج ---------- */
 function setIcon(u){try{document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]').forEach(l=>l.remove());
   ['icon','apple-touch-icon'].forEach(r=>{const l=document.createElement('link');l.rel=r;l.href=u;document.head.appendChild(l)});
-  const m=document.querySelector('link[rel=manifest]');if(m){const a=new URL(u,location.href).href,mf={name:'نظام إدارة الكيترينج',short_name:'الكيترينج',lang:'ar',dir:'rtl',start_url:location.href.split('#')[0],display:'standalone',background_color:'#f4f4f4',theme_color:S().p||'#1f4e79',icons:[{src:a,sizes:'192x192',purpose:'any'},{src:a,sizes:'512x512',purpose:'any'}]};m.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}))}
+  const m=document.querySelector('link[rel=manifest]');if(m){const a=new URL(u,location.href).href,mf={name:'نظام إدارة الكيترينج',short_name:'الكيترينج',lang:'ar',dir:'rtl',start_url:location.href.split('#')[0],display:'standalone',background_color:'#f4f4f4',theme_color:S().p||'#0f5c4a',icons:[{src:a,sizes:'192x192',purpose:'any'},{src:a,sizes:'512x512',purpose:'any'}]};m.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}))}
   localStorage.setItem('gh_icon',u)}catch(e){}}
-function applyTheme(){const r=document.documentElement.style,o=S();if(/^#1f4e79$/i.test(o.p)&&/^#d9a441$/i.test(o.a)){o.p='#0f5c4a';o.a='#ffd95a'} /* ألوان الشكل السابق الافتراضية تتحول لألوان البلاطات؛ أي ألوان اخترتها بنفسك تبقى كما هي */
-  r.setProperty('--p',S().p);r.setProperty('--a',S().a);
-  if(window.__thReal){document.documentElement.classList.remove('thw');try{const lg0=S().logo;localStorage.setItem('gh_brand',JSON.stringify({p:S().p,a:S().a,org:S().org,tag:S().tag,logo:(typeof lg0==='string'&&lg0.length<60000)?lg0:'',loginImg:(typeof S().loginImg==='string'&&S().loginImg.length<60000)?S().loginImg:''}))}catch(e){}}
+function applyTheme(){const o=S();if(/^#1f4e79$/i.test(o.p)&&/^#d9a441$/i.test(o.a)){o.p='#0f5c4a';o.a='#ffd95a'} /* ألوان الشكل السابق الافتراضية تتحول لألوان البلاطات؛ أي ألوان اخترتها بنفسك تبقى كما هي */
+  if(!window.__uiHold)GHUI(S());
+  if(window.__thReal){document.documentElement.classList.remove('thw');try{const lg0=S().logo;localStorage.setItem('gh_brand',JSON.stringify({p:S().p,a:S().a,org:S().org,tag:S().tag,logo:(typeof lg0==='string'&&lg0.length<60000)?lg0:'',loginImg:(typeof S().loginImg==='string'&&S().loginImg.length<60000)?S().loginImg:'',ui:S().ui||'',lgn:S().lgn||''}))}catch(e){}}
   try{const tc=document.querySelector('meta[name=theme-color]');if(tc&&/^#[0-9a-fA-F]{6}$/.test(S().p))tc.content=S().p;
    const lg=S().logo;if(lg&&lg!==window.__fav){window.__fav=lg;const im=new Image();im.onload=()=>setIcon(lg);im.src=lg}}catch(e){}}
 /* علامة النظام عند عدم وجود لوجو في الإعدادات */
 const MARK_='<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="var(--p)"/><path d="M12 21h20v5a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7z" fill="var(--a)"/><rect x="9" y="18" width="26" height="3.5" rx="1.75" fill="#fff"/><path d="M18 13.5V10M26 13.5V10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',brandMark=()=>S().logo?`<img src="${esc(S().logo)}" alt="">`:MARK_;
 /* بلاطات شاشة الدخول (تظهر عند عدم اختيار صورة لشاشة الدخول من الإعدادات) */
-const MOSAIC='<div class="mz"><div style="grid-column:1 / span 3;grid-row:1 / span 2;background:var(--p)"><svg viewBox="0 -110 760 530" preserveAspectRatio="xMinYMax slice"><path d="M40 262h300v96a86 86 0 0 1-86 86H126a86 86 0 0 1-86-86z" fill="var(--a)"/><rect x="8" y="230" width="364" height="34" rx="17" fill="#FFFFFF"/><path d="M130 196c0-26 22-26 22-52M190 196c0-26 22-26 22-52M250 196c0-26 22-26 22-52" fill="none" stroke="#7FC4AE" stroke-width="13" stroke-linecap="round"/></svg></div><div style="grid-column:4;grid-row:1;background:var(--a)"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><circle cx="100" cy="100" r="68" fill="#FFFFFF"/><circle cx="100" cy="100" r="42" fill="#FF9E85"/><path d="M100 58a42 42 0 0 1 42 42h-42z" fill="var(--p)"/></svg></div><div style="grid-column:4;grid-row:2;background:#C7DBFF"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><rect x="66" y="98" width="68" height="62" rx="8" fill="#2F5FC4"/><rect x="28" y="98" width="34" height="62" rx="8" fill="#FFFFFF"/><rect x="138" y="98" width="34" height="62" rx="8" fill="#FFFFFF"/><rect x="47" y="42" width="50" height="52" rx="8" fill="#FFFFFF"/><rect x="103" y="42" width="50" height="52" rx="8" fill="#FF9E85"/></svg></div><div style="grid-column:1 / span 2;grid-row:3 / span 2;background:#FF9E85"><svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="292" width="400" height="108" fill="#15201D"/><path d="M20 342h60M130 342h60M240 342h60M350 342h50" stroke="var(--a)" stroke-width="8" stroke-linecap="round"/><rect x="128" y="132" width="222" height="132" rx="14" fill="#FFFFFF"/><path d="M122 264V176H78a20 20 0 0 0-17 9l-22 34a20 20 0 0 0-3 11v34z" fill="var(--p)"/><path d="M108 190v32H56l17-26a12 12 0 0 1 10-6z" fill="#C7DBFF"/><circle cx="92" cy="268" r="27" fill="#15201D"/><circle cx="92" cy="268" r="11" fill="#FFFFFF"/><circle cx="288" cy="268" r="27" fill="#15201D"/><circle cx="288" cy="268" r="11" fill="#FFFFFF"/><path d="M205 196h68v14a24 24 0 0 1-24 24h-20a24 24 0 0 1-24-24z" fill="var(--a)"/><rect x="196" y="184" width="86" height="12" rx="6" fill="var(--p)"/></svg></div><div style="grid-column:3 / span 2;grid-row:3;background:#BFE6D4"><svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice"><rect x="64" y="112" width="34" height="90" rx="9" fill="var(--p)"/><rect x="118" y="82" width="34" height="120" rx="9" fill="var(--p)"/><rect x="172" y="98" width="34" height="104" rx="9" fill="var(--p)"/><rect x="226" y="58" width="34" height="144" rx="9" fill="var(--p)"/><rect x="280" y="36" width="34" height="166" rx="9" fill="#FFFFFF"/></svg></div><div style="grid-column:3;grid-row:4;background:#FFFFFF"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><circle cx="100" cy="100" r="54" fill="var(--p)"/><path d="M76 101l17 17 33-35" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="grid-column:4;grid-row:4;background:#15201D"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><path d="M58 38h84v124l-21-13-21 13-21-13-21 13z" fill="#FFFFFF"/><path d="M78 70h44M78 94h44M78 118h24" stroke="#15201D" stroke-width="9" stroke-linecap="round"/></svg></div></div>';
-/* غلاف شاشات الدخول: نموذج + بلاطات، أو صورة من الإعدادات (loginImg) */
-function authWrap(){const v=$('#v'),b=v&&v.querySelector('.box.lg');if(!b)return;const c=S(),im=String(c.loginImg||''),ok=!!im&&/^(https?:\/\/|data:image\/|[\w.\/-]+$)/.test(im);
-  const w=document.createElement('div'),f=document.createElement('div'),h=document.createElement('aside');
-  w.className='auth';f.className='auth-f';h.className='auth-h'+(ok?' has':'');h.setAttribute('aria-hidden','true');
-  if(ok)h.style.backgroundImage='url("'+im.replace(/["\\\n\r]/g,'')+'")';
-  if(!ok)h.innerHTML=MOSAIC;
-  b.replaceWith(w);f.append(b);w.append(f,h)}
+const MOSAIC='<div class="mz"><div style="grid-column:1 / span 3;grid-row:1 / span 2;background:var(--p)"><svg viewBox="0 -110 760 530" preserveAspectRatio="xMinYMax slice"><path d="M40 262h300v96a86 86 0 0 1-86 86H126a86 86 0 0 1-86-86z" fill="var(--a)"/><rect x="8" y="230" width="364" height="34" rx="17" fill="#FFFFFF"/><path d="M130 196c0-26 22-26 22-52M190 196c0-26 22-26 22-52M250 196c0-26 22-26 22-52" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="13" stroke-linecap="round"/></svg></div><div style="grid-column:4;grid-row:1;background:var(--a)"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><circle cx="100" cy="100" r="68" fill="#FFFFFF"/><circle cx="100" cy="100" r="42" fill="var(--coral)"/><path d="M100 58a42 42 0 0 1 42 42h-42z" fill="var(--p)"/></svg></div><div style="grid-column:4;grid-row:2;background:var(--sky)"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><rect x="66" y="98" width="68" height="62" rx="8" fill="color-mix(in srgb,var(--sky) 45%,#10204a)"/><rect x="28" y="98" width="34" height="62" rx="8" fill="#FFFFFF"/><rect x="138" y="98" width="34" height="62" rx="8" fill="#FFFFFF"/><rect x="47" y="42" width="50" height="52" rx="8" fill="#FFFFFF"/><rect x="103" y="42" width="50" height="52" rx="8" fill="var(--coral)"/></svg></div><div style="grid-column:1 / span 2;grid-row:3 / span 2;background:var(--coral)"><svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="292" width="400" height="108" fill="var(--ink)"/><path d="M20 342h60M130 342h60M240 342h60M350 342h50" stroke="var(--a)" stroke-width="8" stroke-linecap="round"/><rect x="128" y="132" width="222" height="132" rx="14" fill="#FFFFFF"/><path d="M122 264V176H78a20 20 0 0 0-17 9l-22 34a20 20 0 0 0-3 11v34z" fill="var(--p)"/><path d="M108 190v32H56l17-26a12 12 0 0 1 10-6z" fill="var(--sky)"/><circle cx="92" cy="268" r="27" fill="var(--ink)"/><circle cx="92" cy="268" r="11" fill="#FFFFFF"/><circle cx="288" cy="268" r="27" fill="var(--ink)"/><circle cx="288" cy="268" r="11" fill="#FFFFFF"/><path d="M205 196h68v14a24 24 0 0 1-24 24h-20a24 24 0 0 1-24-24z" fill="var(--a)"/><rect x="196" y="184" width="86" height="12" rx="6" fill="var(--p)"/></svg></div><div style="grid-column:3 / span 2;grid-row:3;background:var(--mint)"><svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice"><rect x="64" y="112" width="34" height="90" rx="9" fill="var(--p)"/><rect x="118" y="82" width="34" height="120" rx="9" fill="var(--p)"/><rect x="172" y="98" width="34" height="104" rx="9" fill="var(--p)"/><rect x="226" y="58" width="34" height="144" rx="9" fill="var(--p)"/><rect x="280" y="36" width="34" height="166" rx="9" fill="#FFFFFF"/></svg></div><div style="grid-column:3;grid-row:4;background:#FFFFFF"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><circle cx="100" cy="100" r="54" fill="var(--p)"/><path d="M76 101l17 17 33-35" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="grid-column:4;grid-row:4;background:var(--ink)"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><path d="M58 38h84v124l-21-13-21 13-21-13-21 13z" fill="#FFFFFF"/><path d="M78 70h44M78 94h44M78 118h24" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/></svg></div></div>';
+/* واجهة الدخول: الإعدادات في settings.lgn (JSON) وتُضبط من الإعدادات ← واجهة الدخول؛ نفس الدوال ترسم المعاينة هناك */
+const LG=v=>{let o={};try{o=typeof v==='string'?JSON.parse(v||'{}')||{}:v||{}}catch(e){}return Object.assign({lay:'split',pos:'start',art:'',ttl:'أهلًا بعودتك',sub:'',btn:'دخول',hl:'',hs:'',note:'',ntp:'info',foot:'',lsz:'m',fit:'center',dim:35,c1:'',c2:''},o)};
+const okImg=im=>!!im&&/^(https?:\/\/|data:image\/|[\w.\/-]+$)/.test(im);
+const authArt=(c,L)=>{const im=String(c.loginImg||''),has=okImg(im),art=L.art==='image'&&!has?'tiles':L.art||(has?'image':'tiles'),tx=L.hl||L.hs?`<div class="ah-t">${L.hl?`<b>${esc(L.hl)}</b>`:''}${L.hs?`<span>${esc(L.hs)}</span>`:''}</div>`:'';
+  if(art==='tiles')return{art,html:MOSAIC,css:''};
+  if(art==='image')return{art,html:`<i class="ah-d" style="opacity:${(+L.dim||0)/100}"></i>`+tx,css:`background-image:url("${im.replace(/["\\\n\r()]/g,x=>encodeURIComponent(x))}");background-position:${L.fit}`};
+  const c1=L.c1||c.p,c2=L.c2||(art==='panel'?`color-mix(in srgb,${c1} 62%,#06110d)`:c1);
+  return{art,html:(art==='panel'?`<div class="ah-m">${brandMark()}</div>`:'')+tx,css:`background:${art==='panel'?`linear-gradient(140deg,${c1},${c2})`:c1};color:${GHDARK(c1)?'#fff':'#15201d'}`}};
+const authShell=(inner,c,L)=>{const h=authArt(c,L);
+  return `<div class="auth" data-lay="${L.lay}" data-pos="${L.pos}" data-art="${h.art}" data-lsz="${L.lsz}"><div class="auth-f"><div class="box lg">${inner}</div></div><aside class="auth-h" aria-hidden="true" style="${esc(h.css)}">${h.html}</aside></div>`};
+const lgHead=(c,L)=>L.hideLogo&&L.hideTag?'<span></span>':`<div class="lgb">${L.hideLogo?'':brandMark()}<div>${esc(c.org)}${c.tag&&!L.hideTag?`<small>${esc(c.tag)}</small>`:''}</div></div>`;
+const lgFoot=L=>{const off=navigator.onLine===false;return `<div class="lgf">${L.hideNet?'':`<p class="lgs${off?' off':''}" id="lgs"><i></i><span>${off?'لا يوجد اتصال بالإنترنت':'متصل'}</span></p>`}${L.foot?`<p class="lgc">${esc(L.foot)}</p>`:''}</div>`};
+const EYE='<svg class="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.7 17.7 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const loginForm=(c,L)=>lgHead(c,L)+`<div><h2>${esc(L.ttl||'أهلًا بعودتك')}</h2>${L.sub?`<p class="mu lgu">${esc(L.sub)}</p>`:''}${L.note?`<p class="lgn ${L.ntp==='warn'?'w':''}">${esc(L.note)}</p>`:''}<label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور">${EYE}</button></div><div class="lga"><button class="b" id="lb">${esc(L.btn||'دخول')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>${L.hideFg?'':'<a href="#" id="lfg">نسيت كلمة المرور؟</a>'}</div></div>`+lgFoot(L);
 function setupView(){$('header').hidden=true;$('#v').innerHTML=`<div class="box lg"><h2>إعداد الاتصال</h2><p class="mu">الصق رابط الـ Web App (ينتهي بـ /exec)، أو ضعه في ملف config.js</p><input id="au" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"><button class="b" id="ab" style="width:100%">حفظ</button></div>`;$('#ab').onclick=()=>{const v=$('#au').value.trim();if(!/^https:\/\/script\.google\.com\//.test(v)){toast('الرابط غير صحيح',1);return}localStorage.setItem('gh_api',v);location.reload()}}
 function loginView(){
   $('header').hidden=true;applyTheme();const c=S();
-  $('#v').innerHTML=`<div class="box lg"><div class="lgb">${brandMark()}<div>${esc(c.org)}${c.tag?`<small>${esc(c.tag)}</small>`:''}</div></div><div><h2>أهلًا بعودتك</h2><label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><svg class="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.7 17.7 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div><div class="lga"><button class="b" id="lb">دخول<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><a href="#" id="lfg">نسيت كلمة المرور؟</a></div></div><p class="lgs${navigator.onLine===false?' off':''}" id="lgs"><i></i><span>${navigator.onLine===false?'لا يوجد اتصال بالإنترنت':'متصل'}</span></p></div>`;
-  authWrap();
+  const L=LG(c.lgn);$('#v').innerHTML=authShell(loginForm(c,L),c,L);
   const go=async()=>{const b=$('#lb');if(b.disabled)return;if(!$('#lu').value.trim()||!$('#lp').value){toast('اكتب اسم المستخدم وكلمة المرور',1);return}b.disabled=true;const b0=b.innerHTML;b.textContent='جارٍ الدخول…';BH={};
     try{const j=await api('login',{username:$('#lu').value.trim(),password:$('#lp').value,boot:1});tok=j.token;tokSet(tok);secTouch(1);D.user=j.user;mod='';view='';
       if(j.boot){const o=bootMerge(j.boot);applyBoot(o);bootStore();secBootCheck();fbStart();boxCheck()}else if(!await load()){D.user=null;out();toast('تم التحقق من حسابك لكن تعذر تحميل البيانات. اضغط دخول مرة أخرى',1)}
     }catch(e){toast(e.message,1)}finally{b.disabled=false;b.innerHTML=b0}};
-  $('#lfg').onclick=e=>{e.preventDefault();fgView($('#lu').value)};
+  if($('#lfg'))$('#lfg').onclick=e=>{e.preventDefault();fgView($('#lu').value)};
   $('#lb').onclick=go;$('#lp').onkeydown=e=>{if(e.key=='Enter')go()};
   $('#lpe').onclick=()=>{const i=$('#lp'),b=$('#lpe'),sh=i.type==='password';i.type=sh?'text':'password';b.classList.toggle('on',sh);b.setAttribute('aria-label',sh?'إخفاء كلمة المرور':'إظهار كلمة المرور');i.focus()};
 }
@@ -671,11 +706,10 @@ function loginView(){
 function fgView(u0){
   $('header').hidden=true;const c=S();
   const back=()=>loginView();
-  $('#v').innerHTML=`<div class="box lg">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}<h2>${esc(c.org)}</h2><p class="mu">استعادة كلمة المرور</p>
+  const L=LG(c.lgn);$('#v').innerHTML=authShell(lgHead(c,L)+`<div><h2>استعادة كلمة المرور</h2>
    <div id="fg1"><p class="mu">اكتب اسم المستخدم أو بريدك المسجل، وسنرسل كود التحقق على البريد الإلكتروني المسجل في حسابك.</p><label>اسم المستخدم أو البريد</label><input id="fgu" dir="ltr" autocapitalize="off" value="${esc(u0||'')}"><button class="b" id="fgs" style="width:100%;margin-top:10px">إرسال الكود</button></div>
    <div id="fg2" hidden><p class="mu" id="fgm"></p><label>كود التحقق (6 أرقام)</label><input id="fgc" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><label>كلمة المرور الجديدة</label><input id="fgp" type="password" dir="ltr" autocomplete="new-password"><label>تأكيد كلمة المرور</label><input id="fgp2" type="password" dir="ltr" autocomplete="new-password"><button class="b" id="fgr" style="width:100%;margin-top:10px">تغيير كلمة المرور</button><p style="text-align:center;margin:8px 0 0"><a href="#" id="fgagain" style="font-size:13px">إعادة إرسال الكود</a></p></div>
-   <p style="text-align:center;margin:12px 0 0"><a href="#" id="fgb" style="font-size:13px">رجوع لتسجيل الدخول</a></p></div>`;
-  authWrap();
+   <p style="text-align:center;margin:12px 0 0"><a href="#" id="fgb" style="font-size:13px">رجوع لتسجيل الدخول</a></p></div>`+lgFoot(L),c,L);
   const send=async()=>{const b=$('#fgs');b.disabled=true;try{const j=await api('forgotPw',{username:$('#fgu').value});$('#fgm').textContent=j.msg;$('#fg1').hidden=true;$('#fg2').hidden=false;$('#fgc').focus()}catch(e){toast(e.message,1)}finally{b.disabled=false}};
   $('#fgs').onclick=send;$('#fgu').onkeydown=e=>{if(e.key==='Enter')send()};
   $('#fgagain').onclick=e=>{e.preventDefault();send()};
@@ -727,13 +761,13 @@ function render(){
 /* =====================================================================
    مديول الإدارة (للمدير فقط): المستخدمون والصلاحيات، السجل، الإعدادات
    ===================================================================== */
-MODS.adm={title:'الإدارة',has:()=>D.user.role==='admin',nav:()=>[['a_users','المستخدمون'],['a_prof','الأدوار والصلاحيات'],['a_guide','دليل الصلاحيات'],['a_dept','الإدارات'],['a_proj','الفروع'],['a_log','السجل'],['a_set','الإعدادات العامة'],['a_sec','الحماية والجلسات'],['a_je','قيود اليومية'],['a_bak','النسخ الاحتياطي والتصدير']]};
+MODS.adm={title:'الإعدادات',has:()=>D.user.role==='admin',nav:()=>[]}; /* الشاشات والترتيب في mod-settings.js */
 V.a_dept=()=>{const L=sortCodesInactiveLast(DP()),leg=D.deptLegacy||[];
-  return head('دليل الإدارات (التكويد)','ndp','+ إدارة جديدة')+`<div class="box">${tbl(['الكود','اسم الإدارة','المسؤول','مستخدمون/مستندات','الحالة','إجراءات'],L.map(p=>[`<b>${esc(p.code)}</b>`,esc(p.name),esc(p.head),(D.deptUse||{})[p.id]||0,st(p.active?'نشط':'موقوف'),btn('ndp',p.id,'تعديل','o')]))}</div>
+  return head('دليل الإدارات (التكويد)','ndp','+ إدارة جديدة')+`<div class="box">${tbl(['الكود','اسم الإدارة','المسؤول','مستخدمون/مستندات','الحالة','إجراءات'],L.map(p=>[`<b>${esc(p.code)}</b>`,esc(p.name),esc(((D.users||[]).find(u=>u.username===p.head)||{}).name||p.head||'—'),(D.deptUse||{})[p.id]||0,st(p.active?'نشط':'موقوف'),btn('ndp',p.id,'تعديل','o')]))}</div>
 <div class="box"><p class="mu">الإدارة المُكوَّدة تظهر كقائمة في بيانات المستخدم وفي طلب الشراء وطلب الصرف، ويُحفظ كودها في المستند، ويُفترض اختيار إدارة المستخدم تلقائيًا في الطلبات الجديدة. الإدارة الموقوفة لا تظهر للاختيار الجديد وتبقى مستنداتها. لا يتغير كود الإدارة بعد استخدامه. ملاحظة: الإدارة هنا للتنظيم والتقارير وليست بُعدًا محاسبيًا في القيود (الأبعاد المحاسبية هي الفرع).</p></div>`+
 (leg.length?`<div class="box"><h3>جهات مكتوبة يدويًا قبل التكويد</h3><p class="mu">أسماء كُتبت نصًا في طلبات قديمة ولا تطابق أي إدارة في الدليل. أنشئ لها إدارة بنفس الاسم لتُربط تلقائيًا.</p>${tbl(['الاسم المكتوب','عدد الطلبات',''],leg.map(x=>[esc(x.name),x.n,btn('ndpn',x.name,'إنشاء إدارة بهذا الاسم','o')]))}</div>`:'')};
 A.ndp=i=>{const x=i?DP().find(p=>p.id==i):{active:true};
-  mdl(i?'تعديل إدارة':'إدارة جديدة',fld(i&&(D.deptUse||{})[i]?'كود الإدارة (مقفل: مستخدم)':'كود الإدارة (اتركه فارغًا للترقيم التلقائي DEP-001)','code',x.code||'','text')+fld('اسم الإدارة','name',x.name,'text','full')+fld('مسؤول الإدارة','head',x.head||'','text','full')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
+  mdl(i?'تعديل إدارة':'إدارة جديدة',fld(i&&(D.deptUse||{})[i]?'كود الإدارة (مقفل: مستخدم)':'كود الإدارة (اتركه فارغًا للترقيم التلقائي DEP-001)','code',x.code||'','text')+fld('اسم الإدارة','name',x.name,'text','full')+sel('مسؤول الإدارة (يعتمد طلبات إدارته في سلاسل الاعتماد)','head',[['','— غير محدد —']].concat((D.users||[]).filter(u=>u.active!==false).map(u=>[u.username,u.name])).concat(x.head&&!(D.users||[]).some(u=>u.username===x.head)?[[x.head,x.head+' (اسم مكتوب)']]:[]),x.head||'','full')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
   ()=>run('saveDept',{...rd(),id:i||undefined},'تم حفظ الإدارة'));
   if(i&&(D.deptUse||{})[i])$('#m [name=code]').readOnly=true;
 };
@@ -748,7 +782,6 @@ A.nprj=i=>{const x=i?(D.projects||[]).find(p=>p.id==i):{active:true};if(!x){toas
   if(i&&(D.projUse||{})[i])$('#m [name=code]').readOnly=true;
 };
 A.nprjn=n=>{A.nprj('');setTimeout(()=>{const e=$('#m [name=name]');if(e)e.value=n},0)};
-A.spj=()=>run('saveSettings',rd('#pjs'),'تم حفظ إعدادات الفروع');
 const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_pr','طلبات الشراء'],['p_po','أوامر التوريد'],['p_sup','الموردون'],['p_svc','دليل الخدمات'],['p_rfq','عروض الأسعار'],['p_ct','العقود'],['p_inv','فواتير المشتريات']]],
  inv:['المخازن',[['i_dash','لوحة التحكم'],['i_stock','الأرصدة'],['i_req','طلبات الصرف'],['i_grn','الاستلام'],['i_iss','الصرف'],['i_trf','التحويلات'],['i_cnt','الجرد'],['i_items','الأصناف'],['i_wh','المخازن']]],
  acc:['الحسابات',[['c_dash','لوحة التحكم'],['c_je','القيود اليومية'],['c_vch','المقبوضات والمدفوعات'],['c_ap','الموردون والسداد'],['c_gl','دفتر الأستاذ'],['c_tb','ميزان المراجعة'],['c_rep','قائمة الدخل'],['c_bs','المركز المالي'],['c_age','تقادم أرصدة الموردين'],['c_accrual_report','تقرير الاستحقاقات'],['c_coa','دليل الحسابات'],['c_icat','تصنيفات الأصناف'],['c_prj','الفروع ومراكز الربح'],['c_map','ربط الحسابات'],['c_bud','الموازنات'],['c_trn','التحويلات'],['c_chq','الشيكات'],['c_bnk','التسوية البنكية'],['c_adv','العهد والسلف'],['c_fa','الأصول الثابتة'],['c_per','الفترات والفحص'],['c_dim','التحليل متعدد الأبعاد'],['c_cc','مراكز التكلفة'],['c_bk','البنوك والخزينة'],['c_chk','فحص سلامة الدفاتر'],['c_bvr','تقرير الموازنة'],['c_bct','رقابة الموازنة']]],
@@ -756,7 +789,7 @@ const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_p
  sal:['المبيعات',[['s_dash','لوحة التحكم'],['s_cus','العملاء'],['s_svc','دليل الخدمات'],['s_ord','طلبات المناسبات'],['s_pkg','باقات المنيو'],['s_inv','فواتير المبيعات'],['s_rep','التقارير']]],
  mfg:['الإنتاج والتكاليف',[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','الوجبات وبطاقة التكلفة'],['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة'],['m_alloc','المصروفات الفعلية'],['m_rep','التقارير والتخطيط']]],
  imp:['الاستيراد',[['i_imp','استيراد من Excel'],['i_log','سجل الاستيراد']]],
- ap:['الاعتمادات',[['ap_in','اعتماداتي'],['ap_dl','التفويض'],['ap_cfg','سلاسل الاعتماد'],['ap_hist','سجل السلاسل']]]};
+ ap:['الاعتمادات',[['ap_in','صندوق الاعتمادات'],['ap_dl','التفويض'],['ap_cfg','سلاسل الاعتماد'],['ap_hist','سجل القرارات']]]};
 const VB=[['v','عرض'],['c','إنشاء/تعديل'],['a','اعتماد/ترحيل'],['d','حذف/إلغاء'],['x','تقارير']];
 const MODN={proc:'المشتريات',inv:'المخازن',acc:'الحسابات',hr:'الموارد البشرية',mfg:'الإنتاج والتكاليف',sal:'المبيعات',imp:'الاستيراد'};
 const MODR={proc:ROLES,inv:IROLES,acc:AROLES,hr:HROLES,mfg:MROLES,sal:SROLES,imp:IMROLES};
@@ -823,64 +856,37 @@ A.nu=i=>{
   const sync=()=>{sync0();const p=(D.profiles||[]).find(z=>z.id==$('#m [name=prof]').value),b=$('#prinfo'),ad=$('#m [name=prof]').value==='@admin';$('#scbox').hidden=ad;if(b)b.innerHTML=ad?'<span class="mu">مدير النظام يملك كل الصلاحيات على كل المديولات والبيانات.</span>':p?`<span class="mu">${esc(modTxt(p.mods))}${(p.scope&&scopeTxt(p.scope)!=='—')?' — نطاق الدور: '+esc(scopeTxt(p.scope)):''}</span>`:''};
   $('#m [name=prof]').onchange=sync;$('#uso').onchange=()=>{$('#usb').hidden=!$('#uso').checked};sync();
 };
-V.a_log=()=>head('سجل العمليات')+`<div class="box">${tbl(['الوقت','المستخدم','الإجراء','المرجع','تفاصيل'],D.log.map(l=>[new Date(l.time).toLocaleString('en-GB'),esc(l.user),esc(l.action),esc(l.ref),esc(l.details)]))}</div>`;
-V.a_set=()=>{const c=S();return head('الإعدادات العامة')+`<div class="box"><h3>إعدادات الفروع</h3><div class="db" id="pjs">${sel('إلزام اختيار فرع في طلبات الشراء وأوامر التوريد وطلبات الصرف','projReq',[['false','اختياري (يمكن تركه فارغًا)'],['true','إلزامي']],String(S().projReq))}</div><button class="b" data-a="spj">حفظ</button>
-<p class="mu">الفرع المُكوَّد يظهر كقائمة منسدلة في طلب الشراء وأمر التوريد وطلب الصرف والصرف المباشر، ويُحفظ كوده في المستند، وتُوزَّع عليه القيود المحاسبية تلقائيًا. الفرع الموقوف لا يظهر للاختيار الجديد وتبقى مستنداته. لا يتغير كود الفرع بعد استخدامه.</p></div>
-<div class="box"><h3>الهوية والبيانات</h3><div class="db settings-grid" id="sf"><div class="full"><h4>بيانات المنشأة</h4></div>${fld('اسم الشركة','org',c.org,'text','full')}${fld('الشعار الفرعي','tag',c.tag,'text','full')}<div class="full"><h4>المظهر</h4></div>${fld('اللون الأساسي','p',c.p,'color')}${fld('اللون الثانوي','a',c.a,'color')}<div class="full"><h4>الضرائب والبيانات القانونية</h4></div>${fld('نسبة الضريبة الافتراضية %','vat',c.vat,'number')}${fld('الرقم الضريبي','taxNo',c.taxNo)}${fld('السجل التجاري','crNo',c.crNo)}<div class="full"><h4>بيانات التواصل</h4></div>${fld('الهاتف','tel',c.tel)}${fld('البريد الإلكتروني','mail',c.mail)}${fld('العنوان','addr',c.addr,'text','full')}<div class="full"><h4>الشعار</h4></div>${fld('رابط الشعار (مثال: logo.png إذا رفعته مع الملفات على GitHub)','logo',c.logo,'text','full')}<div class="full"><label>أو ارفع صورة (تُصغَّر تلقائيًا)</label><input type="file" accept="image/*" onchange="lg(this.files[0])"> <button type="button" class="b s o" data-a="lgbg">إزالة الخلفية البيضاء من الشعار الحالي</button> <span class="mu">يُحفظ الشعار PNG شفافًا ويظهر بلا مربع أبيض في الشاشات والطباعة وأيقونة الرابط.</span>${c.logo?'<img src="'+esc(c.logo)+'" height="60" alt="">':''}</div><div class="full"><h4>شاشة تسجيل الدخول</h4></div>${fld('رابط صورة شاشة الدخول (مثال: login.jpg إذا رفعتها مع ملفات النظام على GitHub)','loginImg',c.loginImg||'','text','full')}<div class="full"><label>أو ارفع صورة (تُضغط تلقائيًا لتناسب حدّ الحفظ)</label><input type="file" accept="image/*" onchange="lgi(this.files[0])"> <button type="button" class="b s o" data-a="lgix">إزالة الصورة</button> <span class="mu">صورة أفقية احترافية (مطبخ، قاعة ضيافة، منتجات). الأفضل رفعها مع الملفات واستخدام الرابط لأعلى جودة. تظهر بجانب نموذج الدخول بطبقة بلون الهوية.</span><img id="lip" alt="" style="display:${c.loginImg?'block':'none'};margin-top:8px;height:90px;max-width:100%;border-radius:10px;object-fit:cover" ${c.loginImg?'src="'+esc(c.loginImg)+'"':''}></div>
-${sel('ربط المشتريات بالمخازن (الاستلام من المخازن فقط)','invLink',[['true','مفعّل (موصى به)'],['false','معطّل: تأكيد استلام يدوي من المشتريات']],String(c.invLink))}${sel('السماح بالبيع/الصرف بالسالب','allowNegativeStock',[[ 'false','غير مفعّل (منع عند عدم كفاية الرصيد)'],['true','مفعّل (السماح بالسالب بالتكلفة التقديرية ثم التسوية عند الاستلام)']],String(c.allowNegativeStock === true || String(c.allowNegativeStock).toLowerCase() === 'true'))}<p class="mu full">عند التفعيل يسمح فقط بفواتير المبيعات وأذون الصرف بتجاوز الرصيد. تُحتسب الكمية الناقصة بآخر تكلفة معروفة، وتُسوّى فروق التكلفة تلقائيًا عند أول استلام لاحق للصنف في المخزن نفسه. لا يسري ذلك على التحويلات أو الجرد.</p>${fld('نسبة السماح بالزيادة عند الاستلام %','tol',c.tol,'number')}${fld('نسبة سماح فرق سعر فاتورة المورد % (فوقها يرحّل المدير فقط)','pinvTol',c.pinvTol??0,'number')}</div><button class="b" data-a="sset">حفظ الإعدادات</button></div>`};
-const JEDIMS=[['proj','الفرع'],['cc','مركز التكلفة'],['emp','الموظف'],['sup','المورد']];
-V.a_je=()=>{const on=String(S().jeReq||'').split(',');return head('إعدادات قيود اليومية')+`<div class="box"><h3>الأبعاد التحليلية الإلزامية في القيود اليدوية</h3><p class="mu">كل سطر في القيد اليدوي وسندات القبض والصرف يحمل: الحساب (إلزامي دائمًا) + الأبعاد التالية. علِّم البعد الذي تريد جعله إلزاميًا على كل سطر؛ يفرضه الخادم ولا يمكن حفظ قيد ناقص. القيود التلقائية من المستندات (مشتريات، مبيعات...) لا تتأثر بهذا الإعداد.</p><div class="db" id="jrq">${JEDIMS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-k="${k}"${on.includes(k)?' checked':''}> ${l} إلزامي</label>`).join('')}<label class="chk full"><input type="checkbox" data-k="party"${on.includes('party')?' checked':''}> الطرف إلزامي (عميل / مورد / مخزن / موظف / أصل مكوَّد)</label></div><p class="mu">«الطرف»: عند اختيار حساب مرتبط بمديول (الموردون، العملاء، المخزون، عهد العاملين، رواتب وأجور العاملين المستحقة، الأصول الثابتة) يظهر بجانب السطر اختيار الطرف. هو <b>اختياري افتراضيًا</b>؛ علِّم الخانة لجعله إلزاميًا في القيد اليدوي وسندات القبض والصرف.</p><button class="b" data-a="sjr">حفظ</button></div>`};
-A.sjr=()=>run('saveSettings',{jeReq:[...document.querySelectorAll('#jrq input:checked')].map(x=>x.dataset.k).join(',')},'تم حفظ إعدادات قيود اليومية');
-V.a_sec=()=>{const c=S();return head('الحماية والجلسات')+`<div class="box"><h3>الحماية والجلسات</h3><p class="mu">تسري على كل المستخدمين فورًا، ويفرضها الخادم (وليس المتصفح فقط).</p><div class="db" id="sec">${fld('مدة الجلسة (ساعات) — يُسجَّل الخروج تلقائيًا بعدها','hours',SE().hours,'number')}${fld('الخروج عند الخمول (دقائق، 0 = معطّل)','idle',SE().idle,'number')}${fld('عدد محاولات الدخول الخاطئة قبل القفل','maxFails',SE().maxFails,'number')}${fld('مدة القفل (دقائق)','lockMin',SE().lockMin,'number')}${fld('الحد الأدنى لطول كلمة المرور','pwMin',SE().pwMin,'number')}${sel('كلمة المرور يجب أن تحتوي على','pwMix',[['false','أي أحرف'],['true','حروف وأرقام معًا']],String(!!SE().pwMix))}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" data-a="ssec">حفظ إعدادات الحماية</button><button class="b r" data-a="srev">إنهاء كل الجلسات الآن</button></div></div>`};
-V.a_bak=()=>head('النسخ الاحتياطي والتصدير')+`<div class="box"><h3>النسخ الاحتياطي على GitHub</h3><p class="mu">البيانات محفوظة أصلًا في Google Sheet. هذا الزر يرسل نسخة JSON (المشتريات والمخازن) إلى مستودع GitHub خاص (بعد ضبط GH_REPO و GH_TOKEN في Apps Script). النسخ اليومي التلقائي يُفعَّل من دالة installDailyBackup.</p><button class="b o" data-a="bk">نسخ احتياطي الآن</button></div>
-<div class="box"><h3>تصدير كل البيانات إلى Excel</h3><p class="mu">ملف واحد بأوراق منفصلة: طلبات الشراء وبنودها، أوامر التوريد وبنودها، الموردون، الأصناف، المخازن، مستندات المخازن وبنودها، دفتر المخزون، دليل الحسابات، الفروع، القيود وسطورها، دفعات الموردين، العملاء وفواتير المبيعات، المستخدمون، وسجل العمليات.</p><button class="b o" data-a="xall">تصدير كل البيانات</button></div>`;
-A.sset=()=>run('saveSettings',rd('#sf'),'تم حفظ الإعدادات');
-A.ssec=async()=>{try{const o=rd('#sec');const j=await api('saveSecurity',o);tok=j.token;tokSet(tok);toast('تم حفظ إعدادات الحماية');await load(1)}catch(e){toast(e.message,1)}};
-A.srev=async()=>{if(!confirm('سيُطلب من كل المستخدمين (ما عداك) تسجيل الدخول من جديد. متابعة؟'))return;try{const j=await api('revokeSessions');tok=j.token;tokSet(tok);toast('تم إنهاء كل الجلسات الأخرى');await load(1)}catch(e){toast(e.message,1)}};
-A.bk=async()=>{try{const j=await api('backup');toast('تم النسخ إلى '+j.path)}catch(e){toast(e.message,1)}};
-// تجهيز الشعار: PNG بخلفية شفافة (تُزال الخلفية البيضاء المتصلة بالحواف) ويُصغَّر حتى يناسب حد التخزين
-function logoPng(im,keepBg){let w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;let k=Math.min(1,256/Math.max(w,h));
-  for(let t=0;t<8;t++){const W=Math.max(16,Math.round(w*k)),H=Math.max(16,Math.round(h*k)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
-    if(!keepBg){const d=x.getImageData(0,0,W,H),p=d.data,seen=new Uint8Array(W*H),st=[];const wh=i=>p[i*4+3]>0&&p[i*4]>232&&p[i*4+1]>232&&p[i*4+2]>232;
-      const push=i=>{if(!seen[i]&&wh(i)){seen[i]=1;st.push(i)}};for(let a=0;a<W;a++){push(a);push((H-1)*W+a)}for(let b=0;b<H;b++){push(b*W);push(b*W+W-1)}
-      while(st.length){const i=st.pop(),a=i%W,b=(i-a)/W;p[i*4+3]=0;if(a>0)push(i-1);if(a<W-1)push(i+1);if(b>0)push(i-W);if(b<H-1)push(i+W)}
-      x.putImageData(d,0,0)}
-    const u=c.toDataURL('image/png');if(u.length<=44000)return u;k*=.8}return null}
-function lg(fl){if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const u=logoPng(im);if(!u){toast('الصورة كبيرة، استخدم رابط الشعار بدلًا منها',1);return}$('#sf [name=logo]').value=u;toast('تم تجهيز الشعار بخلفية شفافة، اضغط حفظ الإعدادات')};im.src=r.result};r.readAsDataURL(fl)}
-function lgi(fl){if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{let u='';for(const[w,q]of [[1100,.72],[960,.62],[820,.55],[700,.48],[600,.42],[500,.36],[420,.3]]){const k=Math.min(1,w/Math.max(im.naturalWidth,1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',q);if(u.length<=44000)break}
-  if(u.length>44000){toast('الصورة كبيرة على حدّ الحفظ؛ ارفعها مع الملفات واكتب اسمها في خانة الرابط',1);return}
-  $('#sf [name=loginImg]').value=u;const p=$('#lip');if(p){p.src=u;p.style.display='block'}toast('تم تجهيز الصورة، اضغط حفظ الإعدادات')};im.src=r.result};r.readAsDataURL(fl)}
-A.lgix=()=>{const i=$('#sf [name=loginImg]');if(i)i.value='';const p=$('#lip');if(p){p.removeAttribute('src');p.style.display='none'}toast('أُزيلت الصورة، اضغط حفظ الإعدادات')};
-A.lgbg=()=>{const v=($('#sf [name=logo]')||{}).value||S().logo;if(!v){toast('لا يوجد شعار',1);return}const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const u=logoPng(im);if(!u){toast('الصورة كبيرة',1);return}$('#sf [name=logo]').value=u;toast('أُزيلت الخلفية البيضاء، اضغط حفظ الإعدادات')}catch(e){toast('تعذّر معالجة هذا الرابط؛ ارفع الصورة من جهازك',1)}};im.onerror=()=>toast('تعذّر قراءة الشعار',1);im.src=v}
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20261227"></script>
-<script src="mod-procurement.js?v=20261227"></script>
-<script src="mod-inventory.js?v=20261227"></script>
-<script src="mod-accounting.js?v=20261227"></script>
-<script src="mod-extras.js?v=20261227"></script>
-<script src="mod-finance2.js?v=20261227"></script>
-<script src="mod-hr.js?v=20261227"></script>
-<script src="mod-mfg.js?v=20261227"></script>
-<script src="mod-costing.js?v=20261227"></script>
-<script src="mod-import.js?v=20261227"></script>
-<script src="mod-dim.js?v=20261227"></script>
-<script src="mod-bank.js?v=20261227"></script>
-<script src="mod-contracts.js?v=20261227"></script>
-<script src="mod-procure2.js?v=20261227"></script>
-<script src="mod-approvals.js?v=20261227"></script>
-<script src="mod-pinv.js?v=20261227"></script>
-<script src="mod-sales.js?v=20261227"></script>
-<script src="mod-catering.js?v=20261227"></script>
-<script src="mod-svc.js?v=20261227"></script>
-<script src="mod-nav.js?v=20261227"></script>
-<script src="mod-profile.js?v=20261227"></script>
-<script src="mod-tabs.js?v=20261227"></script>
-<script src="mod-ux.js?v=20261228"></script>
-<script src="mod-tbl.js?v=20261227"></script>
-<script src="mod-mvx.js?v=20261227"></script>
-<script src="mod-dash.js?v=20261228"></script>
-<script src="mod-ui.js?v=20261227"></script>
+<script src="export.js?v=20261230"></script>
+<script src="mod-procurement.js?v=20261230"></script>
+<script src="mod-inventory.js?v=20261230"></script>
+<script src="mod-accounting.js?v=20261230"></script>
+<script src="mod-extras.js?v=20261230"></script>
+<script src="mod-finance2.js?v=20261230"></script>
+<script src="mod-hr.js?v=20261230"></script>
+<script src="mod-mfg.js?v=20261230"></script>
+<script src="mod-costing.js?v=20261230"></script>
+<script src="mod-import.js?v=20261230"></script>
+<script src="mod-dim.js?v=20261230"></script>
+<script src="mod-bank.js?v=20261230"></script>
+<script src="mod-contracts.js?v=20261230"></script>
+<script src="mod-procure2.js?v=20261230"></script>
+<script src="mod-approvals.js?v=20261230"></script>
+<script src="mod-pinv.js?v=20261230"></script>
+<script src="mod-sales.js?v=20261230"></script>
+<script src="mod-catering.js?v=20261230"></script>
+<script src="mod-svc.js?v=20261230"></script>
+<script src="mod-nav.js?v=20261230"></script>
+<script src="mod-profile.js?v=20261230"></script>
+<script src="mod-tabs.js?v=20261230"></script>
+<script src="mod-ux.js?v=20261230"></script>
+<script src="mod-tbl.js?v=20261230"></script>
+<script src="mod-mobile.js?v=20261230"></script>
+<script src="mod-settings.js?v=20261230"></script>
+<script src="mod-mvx.js?v=20261230"></script>
+<script src="mod-dash.js?v=20261230"></script>
+<script src="mod-ui.js?v=20261230"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
@@ -916,7 +922,7 @@ function ssEnhance(sel){
   /* داخل جداول البنود يتبع الخانة عرض عمودها (100%) بدل عرض مُقاس لحظة الإضافة، فلا تختلف عروض الصفوف المضافة لاحقًا */
   if(sel.closest('td,th')){w.style.width=sel.style.width||'100%';w.style.minWidth=sel.style.minWidth||'0'}
   else{const width=sel.offsetWidth||0;if(width)w.style.width=width+'px';else w.style.minWidth='180px'}
-  const inp=document.createElement('input');inp.type='text';inp.autocomplete='off';inp.placeholder='اكتب للبحث...';inp.disabled=sel.disabled;
+  const inp=document.createElement('input');inp.type='text';inp.autocomplete='off';inp.placeholder='اكتب للبحث...';inp.disabled=sel.disabled;if(window.isT&&isT()){inp.readOnly=true;inp.placeholder='اضغط للاختيار'}
   sel.parentNode.insertBefore(w,sel);w.appendChild(inp);w.appendChild(sel);sel.style.display='none';
   const lab=()=>{const o=sel.options[sel.selectedIndex];return o?o.textContent.trim():''};
   const sync=()=>{inp.value=lab();inp.disabled=sel.disabled};
@@ -925,6 +931,7 @@ function ssEnhance(sel){
   let act=-1,list=null,items=[];
   const pick=i=>{const o=items[i];if(!o)return;sel.selectedIndex=o.index;sync();ssClose();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))};
   const show=()=>{
+    if(window.ssSheet&&isT()){ssClose();ssSheet(sel,o=>{sel.selectedIndex=o.index;sync();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))});return}
     const q=nz(inp.dataset.q||'');
     items=[...sel.options].filter(o=>!o.disabled&&(!q||nz(o.textContent).includes(q)));
     ssClose();list=document.createElement('div');list.className='ssl';
@@ -1159,6 +1166,6 @@ addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20261228">
+<link rel="stylesheet" href="theme-tiles.css?v=20261230">
 </body>
 </html>

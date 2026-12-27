@@ -74,8 +74,7 @@ function buildXlsx(sheets){
 }
 function download(name,bytes){
   const b=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name.replace(/[\\\/:*?"<>|]+/g,' ').trim()+'.xlsx';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  saveFile(name.replace(/[\\\/:*?"<>|]+/g,' ').trim()+'.xlsx',b);
 }
 window.XL={build:buildXlsx,download:download};
 

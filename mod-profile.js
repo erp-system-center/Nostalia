@@ -5,7 +5,7 @@
 (()=>{
 const TK='gh_theme';
 const getTheme=()=>{try{const v=localStorage.getItem(TK);return v==='light'||v==='dark'?v:'auto'}catch(e){return 'auto'}};
-const applyTheme2=()=>{const t=getTheme(),r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)};
+const applyTheme2=()=>GHMODE();
 applyTheme2();
 const st=document.createElement('style');st.textContent=`
 #hb .pv{display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 4px;border-radius:99px}
@@ -37,7 +37,7 @@ const menu=()=>{const u=D.user;
   <button class="pi" data-a="myacc">${ic(IC.shield)}صلاحياتي</button>
   <button class="pi" data-a="bell">${ic(IC.bell)}الإشعارات${D.unread?`<b class="bn">${D.unread}</b>`:''}</button>
   <button class="pi" data-a="cmd">${ic(IC.search)}بحث وأوامر <small class="mu" style="margin-inline-start:auto">Ctrl+K</small></button>
-  <hr><div class="pt"><span>المظهر</span>${[['auto','تلقائي'],['light','فاتح'],['dark','داكن']].map(([k,t])=>`<button data-a="thm" data-i="${k}" class="${getTheme()===k?'on':''}">${t}</button>`).join('')}</div>
+  <hr><div class="pt"><span>المظهر</span>${[['auto','حسب النظام'],['light','فاتح'],['dark','داكن']].map(([k,t])=>`<button data-a="thm" data-i="${k}" class="${getTheme()===k?'on':''}">${t}</button>`).join('')}</div>
   <hr><button class="pi out" data-a="out">${ic(IC.out)}تسجيل الخروج</button>`};
 A.prof=()=>{if(!pm){pm=document.createElement('div');pm.id='pm';pm.hidden=true;document.body.appendChild(pm)}
   if(!pm.hidden){pm.hidden=true;return}pm.innerHTML=menu();pm.hidden=false};
@@ -54,7 +54,8 @@ A.myp=()=>{const u=D.user;
    async()=>{const o=rd();if(!o.name.trim()){toast('أدخل اسمك',1);return false}try{await api('saveMyProfile',o);await load(1);toast('تم حفظ الملف الشخصي');return true}catch(e){toast(e.message,1);return false}})};
 A.myacc=()=>{const u=D.user,N=(typeof MODN!=='undefined'?MODN:{});
   const mods=u.role==='admin'?Object.values(N).concat(['الاعتمادات','الإعدادات']):Object.keys(N).filter(k=>u.mods&&u.mods[k]).map(k=>N[k]);
-  const tabs=(u.tabs&&Object.keys(u.tabs).length)?Object.entries(u.tabs).map(([k,v])=>k+': '+({x:'مخفي',r:'عرض فقط'}[v]||v)).join('، '):'';
-  const deny=Object.entries(u.deny||{}).filter(([k,v])=>v).map(([k,v])=>k+' ('+v+')').join('، ');
-  mdl('صلاحياتي',kv('المستخدم',u.name+' ('+u.username+')')+kv('الدور',roleTxt(u))+kv('الإدارة',u.deptName||'—')+kv('المديولات المتاحة',mods.join('، ')||'—')+(tabs?kv('قيود التابات',tabs):'')+(deny?kv('أفعال محظورة',deny):'')+`<div class="full mu">للتعديل على صلاحياتك تواصل مع مدير النظام.</div>`,null)};
+  const TB={},VN={v:'عرض',c:'إنشاء وتعديل',a:'اعتماد وترحيل',d:'حذف وإلغاء',x:'تصدير وتقارير'};if(typeof TABL!=='undefined')Object.values(TABL).forEach(([m,L])=>L.forEach(([k,t])=>{TB[k]=m+' ← '+t}));
+  const tabs=(u.tabs&&Object.keys(u.tabs).length)?Object.entries(u.tabs).map(([k,v])=>(TB[k]||k)+': '+({x:'مخفي',r:'عرض فقط'}[v]||v)).join('، '):'';
+  const deny=Object.entries(u.deny||{}).filter(([k,v])=>v).map(([k,v])=>(TB[k]||k)+' ('+[...String(v)].map(z=>VN[z]||z).join('، ')+')').join('، ');
+  mdl('صلاحياتي',kv('المستخدم',u.name+' ('+u.username+')')+kv('الدور',roleTxt(u))+kv('الإدارة',u.deptName||'—')+kv('المديولات المتاحة',mods.join('، ')||'—')+(tabs?kv('شاشات مقيّدة',tabs):'')+(deny?kv('أفعال محظورة',deny):'')+`<div class="full mu">للتعديل على صلاحياتك تواصل مع مدير النظام.</div>`,null)};
 })();

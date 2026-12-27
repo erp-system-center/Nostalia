@@ -4,7 +4,7 @@
    • index.html و config.js: من الشبكة أولًا (حتى 4 ثوانٍ)، وعند التعذر من الجهاز.
    • بيانات النظام (Apps Script / Firebase) لا تمر من هنا أبدًا ولا تُخزَّن.
    ===================================================================== */
-const V='ghe-20261228';
+const V='ghe-20261230';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.add('./')).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const save=(rq,rs)=>{if(rs&&(rs.ok||rs.type==='opaque')){const c=rs.clone();caches.open(V).then(x=>x.put(rq,c)).catch(()=>{})}return rs};

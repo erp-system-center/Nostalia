@@ -35,7 +35,7 @@ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 hg:'<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/>',
 undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
-gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
+building:'<path d="M4 21V5l8-3v19M12 8l8 3v10M3 21h18"/><path d="M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/>',door:'<path d="M6 21V4h9v17M3 21h18M15 8h3v13"/><path d="M12 12h0"/>',shield:'<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',branch:'<path d="M4 21V9l8-5 8 5v12z"/><path d="M9 21v-6h6v6"/>',db:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',ret:'<path d="M4 9h11a5 5 0 010 10h-4"/><path d="M8 5L4 9l4 4"/>',flow:'<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h4a3 3 0 013 3v4"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.6 3-6 7-6s7 2.4 7 6M16 4.5a3.5 3.5 0 010 7M22 20c0-2.8-1.6-4.8-4-5.6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
 const svg=(k,n=20)=>`<svg class="ic" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]||P.grid}</svg>`;
 window.svg=svg;
 const st=document.createElement('style');st.textContent=`
@@ -44,8 +44,6 @@ header{border-bottom:0;box-shadow:0 1px 4px #0002}
 #nav{background:rgba(0,0,0,.14)}
 #nav button{border-radius:0;font-weight:600}
 #mods button{border-radius:6px}
-.bc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--m);margin:-4px 0 10px}
-.bc a{color:var(--p);cursor:pointer;font-weight:700}.bc a:hover{text-decoration:underline}.bc b{color:var(--t)}
 .box{border-radius:8px;box-shadow:0 1px 2px #0001}
 th{background:var(--s);color:var(--t);border-bottom:2px solid var(--l);font-weight:700}
 th.sq,td.sq,td.sqx{width:42px;min-width:42px;text-align:center;color:var(--m);font-variant-numeric:tabular-nums}tbody{counter-reset:rn}tbody tr:not([hidden]) td.sq::before{counter-increment:rn;content:counter(rn)}th.sr{cursor:pointer;user-select:none}th.sr:hover{background:var(--l)}th.sr::after{content:' ⇅';opacity:.35;font-size:11px}th.sr.asc::after{content:' ▲';opacity:1}th.sr.dsc::after{content:' ▼';opacity:1}
@@ -194,17 +192,28 @@ const launcher=()=>{const ks=avMods();
 {const o=A.go;A.go=i=>{UX.home=false;UX.fold=false;o(i)}}
 
 /* ---------- تغليف render ---------- */
-const crumb=()=>{const nav=navOf(mod),cur=(nav.find(n=>n[0]==view)||[])[1];
-  return `<div class="bc"><a data-a="home">الرئيسية</a>›<a data-a="mod" data-i="${mod}">${esc(modTitle(mod))}</a>${cur?`›<b>${esc(cur)}</b>`:''}</div>`};
+/* المسار تفاعلي: كل جزء يفتح شاشته، وسهم كل جزء يعرض باقي المديولات أو باقي شاشات المديول، وزر الساعة يعرض آخر الشاشات */
+const BSEP='<i class="bs" aria-hidden="true">'+svg('chev',13)+'</i>',DN='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const crumbs=(tail,inDlg)=>{const nav=navOf(mod),cur=(nav.find(n=>n[0]==view)||[])[1],M=!UX.home;
+  return `<button type="button" class="bcb bch" data-a="bcHome" title="الرئيسية">${svg('home',15)}<span>الرئيسية</span></button>`
+   +(M?`${BSEP}<span class="bcg"><button type="button" class="bcb" data-a="bcMod" title="فتح ${esc(modTitle(mod))}">${esc(modTitle(mod))}</button><button type="button" class="bcv" data-a="bcMods" aria-label="الانتقال لمديول آخر" title="الانتقال لمديول آخر">${DN}</button></span>`:'')
+   +(M&&cur?`${BSEP}<span class="bcg${tail?'':' cur'}"><button type="button" class="bcb" data-a="${inDlg?'bcTab':'bcTabs'}"${tail?'':' aria-current="page"'} title="${inDlg?'الرجوع إلى ':'شاشات '}${esc(inDlg?cur:modTitle(mod))}">${esc(cur)}</button><button type="button" class="bcv" data-a="bcTabs" aria-label="شاشات ${esc(modTitle(mod))}" title="شاشات ${esc(modTitle(mod))}">${DN}</button></span>`:'')
+   +(tail||'')};
+const crumb=()=>`<nav class="bc" aria-label="مسار الشاشة">${crumbs('')}<button type="button" class="bcv bcr" data-a="bcRec" aria-label="آخر الشاشات" title="آخر الشاشات التي فتحتها">${svg('clock',16)}</button></nav>`;
+const evBtn=()=>{const e=window.event;return (e&&e.target&&e.target.closest&&e.target.closest('button'))||document.querySelector('.bc .bcv')};
+const goBc=(k,v)=>{if(dlg.open){dlg.close();if(dlg.open)return}window.navTo?navTo(k,v):(A.mod(k),A.go(v))};
+A.bcMods=()=>menuAt(evBtn(),'المديولات',[['',[{t:'الرئيسية',ic:'home',on:UX.home,go:()=>{if(dlg.open)dlg.close();A.home()}}].concat(avMods().map(k=>({t:modTitle(k),ic:k,n:pending(k)||'',on:!UX.home&&k===mod,go:()=>{const f=navOf(k)[0];goBc(k,LASTV[k]&&navOf(k).some(n=>n[0]===LASTV[k])?LASTV[k]:f&&f[0])}})))]]);
+A.bcTabs=()=>{const G=[];navOf(mod).forEach(n=>{const g=n[2]||'';let x=G.find(z=>z[0]===g);if(!x)G.push(x=[g,[]]);x[1].push({t:n[1],on:n[0]===view,go:()=>goBc(mod,n[0])})});menuAt(evBtn(),modTitle(mod),G)};
+A.bcRec=()=>{const L=(window.recentViews?recentViews():[]).filter(x=>!(x.k===mod&&x.v===view&&!UX.home));if(!L.length){toast('ستظهر هنا الشاشات التي تفتحها في هذه الجلسة');return}menuAt(evBtn(),'آخر الشاشات',[['آخر الشاشات',L.map(x=>({t:x.t,s:x.m,ic:x.k,go:()=>goBc(x.k,x.v)}))]])};
 /* ===== النوافذ كشاشات رئيسية: تُعرض أسفل الشريط العلوي (يبقى الشريط ظاهرًا) وفي أعلاها المسار: الرئيسية ‹ المديول ‹ الشاشة ‹ العملية ===== */
 const dlgHH=()=>{const h=document.querySelector('header');return h&&!h.hidden?Math.max(0,Math.round(h.getBoundingClientRect().bottom)):0};
 const dlgPos=()=>{dlg.style.setProperty('--hh',dlgHH()+'px')};
 /* خطوات وسيطة قابلة للنقر بين الشاشة والعملية: يضبط المستدعي window.MDL_TRAIL=[{t:'كشف حساب الموظف',a:'estback'}] قبل mdl() فيظهر المسار: ... ‹ الموظفون ‹ كشف حساب الموظف ‹ القيد */
-const dlgCrumb=t=>{const nav=navOf(mod),cur=(nav.find(n=>n[0]==view)||[])[1],tr=Array.isArray(window.MDL_TRAIL)?window.MDL_TRAIL:[];
-  return `<span class="bc2"><a data-a="bcHome">الرئيسية</a><i>‹</i><a data-a="bcMod">${esc(modTitle(mod))}</a>${cur?`<i>‹</i><a data-a="bcTab">${esc(cur)}</a>`:''}${tr.map(x=>`<i>‹</i><a data-a="${esc(x.a)}"${x.i!=null?` data-i="${esc(x.i)}"`:''}>${esc(x.t)}</a>`).join('')}<i>‹</i><b>${esc(t)}</b></span>`};
-A.bcHome=()=>{dlg.close();A.home()};
-A.bcMod=()=>{dlg.close();const was=UX.home,f=navOf(mod)[0],nv=f?f[0]:view;UX.home=false;if(was||nv!==view){view=nv;render()}};
-A.bcTab=()=>{dlg.close();if(UX.home){UX.home=false;render()}};
+const dlgCrumb=t=>{const tr=Array.isArray(window.MDL_TRAIL)?window.MDL_TRAIL:[];
+  return `<nav class="bc bc2" aria-label="مسار الشاشة">${crumbs(tr.map(x=>`${BSEP}<button type="button" class="bcb" data-a="${esc(x.a)}"${x.i!=null?` data-i="${esc(x.i)}"`:''}>${esc(x.t)}</button>`).join('')+`${BSEP}<b class="bct">${esc(t)}</b>`,1)}</nav>`};
+A.bcHome=()=>{if(dlg.open)dlg.close();A.home()};
+A.bcMod=()=>{if(dlg.open)dlg.close();const f=navOf(mod)[0],nv=f?f[0]:view;UX.home=false;UX.fold=false;view=nv;LASTV[mod]=nv;render()};
+A.bcTab=()=>{if(dlg.open)dlg.close();if(UX.home){UX.home=false;render()}};
 {const _mdl=window.mdl;window.mdl=function(t,body,fn,ok,forced){_mdl.apply(this,arguments);if(!forced){const mt=document.getElementById('mt');if(mt)mt.innerHTML=dlgCrumb(t);const mc=document.getElementById('mc');if(mc)mc.textContent='رجوع'}window.MDL_TRAIL=null;dlgPos()};addEventListener('resize',()=>{if(dlg.open)dlgPos()})}
 const num=s=>{const x=String(s).replace(/[,\s%]/g,'');return x!==''&&!isNaN(x)?+x:NaN};
 /* عمود تسلسل «م»: يُضاف تلقائيًا لكل جدول قائمة. الترقيم بعدّاد CSS فيتحدّث وحده مع البحث والفرز */
@@ -287,12 +296,21 @@ const side=document.createElement('aside');side.id='side';side.hidden=true;
 const shell=document.createElement('div');shell.id='shell';
 const mainEl=$('#v');mainEl.parentNode.insertBefore(shell,mainEl);shell.append(side,mainEl);
 const holder=document.createElement('div');holder.id='navh';holder.hidden=true;document.body.appendChild(holder);
-side.innerHTML='<div class="sbr" id="sbr"></div><button class="mi hm" data-a="home">'+svg('home')+'الرئيسية</button>';
-side.appendChild($('#mods'));holder.appendChild($('#nav'));
+/* رأس ثابت (الشعار) ثم منطقة التمرير #sbs: شريط التمرير داخل حدود القائمة وليس على حافتها */
+side.innerHTML='<div class="sbr" id="sbr"></div><div class="sbs" id="sbs"><button class="mi hm" data-a="home">'+svg('home')+'<span>الرئيسية</span></button></div>';
+const sbs=$('#sbs');sbs.appendChild($('#mods'));holder.appendChild($('#nav'));
+const sbsFade=()=>{const m=sbs.scrollHeight-sbs.clientHeight;sbs.classList.toggle('ft',sbs.scrollTop>4);sbs.classList.toggle('fb',m-sbs.scrollTop>4)};
+sbs.addEventListener('scroll',sbsFade,{passive:true});addEventListener('resize',sbsFade);
+let sbKey0='';
+/* إعادة رسم القائمة لا تغيّر مكان التمرير؛ وعند فتح مجموعة أو شاشة أخرى يُظهر العنصر النشط ومجموعته داخل القائمة */
+const sbsKeep=y=>{sbs.scrollTop=y;const k=(UX.home?'home':mod+'/'+view)+'|'+((window.NGO1||{})[mod]||'')+'|'+!!UX.fold;
+  if(k!==sbKey0){sbKey0=k;const nv=$('#nav'),a=UX.home?side.querySelector('.hm'):(!UX.fold&&nv&&(nv.querySelector('button.on')||nv.querySelector('.nvg.op')))||side.querySelector('#mods .mi.on');
+    if(a){const b=sbs.getBoundingClientRect(),r=a.getBoundingClientRect();if(r.top<b.top+8)sbs.scrollTop-=b.top+8-r.top;else if(r.bottom>b.bottom-34)sbs.scrollTop+=r.bottom-b.bottom+34}}
+  sbsFade()};
 const sbKey='gh_sb';const sbOff=()=>{try{const v=localStorage.getItem(sbKey);return v==null?innerWidth<900:v==='1'}catch(e){return innerWidth<900}};
 const applySb=()=>document.body.classList.toggle('sb-off',sbOff());
 A.sbt=()=>{const v=!sbOff();try{localStorage.setItem(sbKey,v?'1':'0')}catch(e){}applySb()};
-{const o=render;window.render=function(){const nv=$('#nav');if(nv&&nv.parentNode!==holder)holder.appendChild(nv);o();
+{const o=render;window.render=function(){const nv=$('#nav'),sy0=sbs.scrollTop;if(nv&&nv.parentNode!==holder)holder.appendChild(nv);o();
   if(!D.user||!API_URL){side.hidden=true;return}
   side.hidden=false;applySb();$('#sbr').innerHTML=brandMark()+'<span>'+esc(S().org)+'</span>';
   const hb=$('#hb');
@@ -300,10 +318,11 @@ A.sbt=()=>{const v=!sbOff();try{localStorage.setItem(sbKey,v?'1':'0')}catch(e){}
     const sp=hb.querySelector('span[style*="flex:1"]');if(sp){sp.style.flex='0';sp.insertAdjacentHTML('afterend','<div class="gsb"><span class="gsi">'+svg('search',16)+'</span><input id="gsq" type="search" placeholder="ابحث عن أي شاشة أو إجراء… (Ctrl+K)" autocomplete="off" aria-label="بحث سريع"><div id="gsr" class="gsr" hidden></div></div>')}}
   const bl=hb&&hb.querySelector('[data-a=bell]');if(bl&&!bl.querySelector('svg'))bl.innerHTML=svg('bell',18)+(D.unread?' <b class="bn">'+D.unread+'</b>':'');if(bl)bl.classList.add('ib');
   const ks=avMods(),nav=$('#nav');
-  $('#mods').innerHTML=ks.map(k=>{const on=!UX.home&&k==mod;return `<button class="mi ${on?'on':''}" data-a="mod" data-i="${k}">${svg(k)}${esc(modTitle(k))}${svg('chev',14)}</button>`}).join('');
+  $('#mods').innerHTML=ks.map(k=>{const on=!UX.home&&k==mod;return `<button class="mi ${on?'on':''}" data-a="mod" data-i="${k}">${svg(k)}<span>${esc(modTitle(k))}</span>${pending(k)?`<em>${pending(k)}</em>`:''}${svg('chev',14)}</button>`}).join('');
   side.querySelector('.hm').classList.toggle('on',UX.home);
-  if(UX.home){nv&&(nv.innerHTML='');$('#v').innerHTML=launcher();return}
+  if(UX.home){nv&&(nv.innerHTML='');$('#v').innerHTML=launcher();sbsKeep(sy0);return}
   const on=$('#mods button.on');if(on&&nv){nv.hidden=!!UX.fold;on.after(nv);on.classList.toggle('fold',!!UX.fold)}
+  sbsKeep(sy0);
   const v=$('#v');if(!v.querySelector('.bc'))v.insertAdjacentHTML('afterbegin',crumb());
   viewSwitch(v);sortable(v);stPaint(v);try{if(window.drList)window.drList()}catch(e){console.error('drl',e)}
 }}
@@ -374,7 +393,11 @@ const a11y=(root)=>{if(!root)return;if(root.nodeType===3)root=root.parentNode;if
   const l=e.placeholder||(pt&&pt.length<=40?pt:'')||(e.tagName==='SELECT'&&e.options[0]?e.options[0].text.replace(/^[\s—–-]+|[\s—–-]+$/g,''):'')||e.getAttribute('name')||'';
   if(l)e.setAttribute('aria-label',l)})};
 let pend=new Set(),tm=0;
-new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>pend.add(n)));if(!tm)tm=requestAnimationFrame(()=>{tm=0;const a=[...pend];pend=new Set();a.forEach(n=>{deco(n);try{a11y(n)}catch(e){}})})}).observe(document.body,{childList:true,subtree:true});
+/* الأرقام السالبة داخل النص العربي: علامة السالب تظهر قبل الرقم لا بعده */
+const NEG=/^\s*-\d[\d,.]*\s*%?\s*$/;
+const negFix=n=>{if(n.nodeType===3?!NEG.test(n.data):n.nodeType!==1)return;const L=[];if(n.nodeType===3)L.push(n);else{const w=document.createTreeWalker(n,4);while(w.nextNode())if(NEG.test(w.currentNode.data))L.push(w.currentNode)}
+  L.forEach(x=>{const p=x.parentElement;if(!p||p.dir==='ltr'||p.closest('option,textarea,script,style,svg'))return;const b=document.createElement('bdi');b.dir='ltr';p.replaceChild(b,x);b.appendChild(x)})};
+new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>pend.add(n)));if(!tm)tm=requestAnimationFrame(()=>{tm=0;const a=[...pend];pend=new Set();a.forEach(n=>{deco(n);negFix(n);try{a11y(n)}catch(e){}})})}).observe(document.body,{childList:true,subtree:true});
 deco(document.body);a11y(document.body);
 
 /* =====================================================================

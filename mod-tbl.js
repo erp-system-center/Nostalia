@@ -247,7 +247,7 @@ document.addEventListener('click',e=>{
   const c=x.closest('.tfcl');if(c){const t=c.closest('.lst').previousElementSibling;const tb=t&&t.tagName==='TABLE'?t:(c.closest('.lst').parentElement.querySelector('table'));if(tb&&tb._tf){tb._st.q={};apply(tb)}}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&POP){e.preventDefault();e.stopPropagation();closePop()}},true);
-const place=init=>{if(!POP)return;const{el,th}=POP;if(!th.isConnected){closePop();return}
+const place=init=>{if(!POP)return;if(window.isM&&isM()){el0();return}const{el,th}=POP;if(!th.isConnected){closePop();return}
   const r=th.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,hh=((document.querySelector('header')||{}).offsetHeight||56)+4;
   if(!init&&(r.bottom<hh||r.top>innerHeight)){closePop();return}
   let top=r.top-h-9,pos='t';if(top<hh){top=r.bottom+9;pos='b'}
@@ -255,6 +255,9 @@ const place=init=>{if(!POP)return;const{el,th}=POP;if(!th.isConnected){closePop(
   el.style.top=Math.max(4,top)+'px';el.style.left=left+'px';el.dataset.pos=pos;el.style.setProperty('--ax',Math.max(14,Math.min(w-14,r.left+r.width/2-left))+'px')};
 window.addEventListener('resize',place);
 document.addEventListener('scroll',e=>{if(POP&&!(e.target.closest&&e.target.closest('.tfp')))place()},true);
+
+/* على الهاتف النافذة لوحة سفلية ثابتة (التنسيق في theme-tiles.css) */
+function el0(){const e=POP&&POP.el;if(e){e.style.top=e.style.left='';e.dataset.pos='m'}}
 
 /* ---------- المراقبة: جداول جديدة، استبدال الصفوف، تغيّر الإخفاء ---------- */
 let tmS=0,tmR=0;const dirty=new Set();
