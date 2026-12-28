@@ -1,0 +1,96 @@
+/* =====================================================================
+   theme-cubes.css — شكل «المكعبات»: مكعبات متساوية القياس، زوايا هادئة، وقائمة جانبية كاملة الارتفاع بلون الشركة
+   • يعمل فقط عندما يكون <html data-look="cubes"> (الإعدادات ← المظهر ← الشكل العام)؛ «البلاطات» تبقى كما هي.
+   • كل الألوان مشتقة من لوني الشركة --p و--a، فتغيير اللون في الإعدادات يغيّر المكعبات والرسوم وشاشة الدخول معًا.
+   ===================================================================== */
+
+/* ---------- المقاسات والألوان ---------- */
+:root[data-look=cubes]:not([data-rad=soft]):not([data-rad=sharp]){--r:16px;--rt:12px;--ri:10px;--rb:10px;--rs:0px}
+:root[data-look=cubes][data-rad=soft]{--r:10px;--rt:8px;--ri:7px;--rb:7px}
+:root[data-look=cubes]{--sw:252px;--h1:var(--p);--h2:var(--a);--h3:var(--coral);--kg:var(--mint2);--ky:var(--sun2);--kc:var(--coral2);--ks:var(--sky2)}
+@media(prefers-color-scheme:light){:root[data-look=cubes]:not([data-theme]){--bg:var(--ubg,color-mix(in srgb,var(--p) 5%,#fff));--s:color-mix(in srgb,var(--p) 8%,#fff);--l:color-mix(in srgb,var(--p) 16%,#fff);--btn:var(--p);--btt:var(--pk,#fff);--kg:color-mix(in srgb,var(--mint) 76%,#fff);--ky:color-mix(in srgb,var(--a) 52%,#fff);--kc:color-mix(in srgb,var(--coral) 38%,#fff);--ks:color-mix(in srgb,var(--sky) 68%,#fff)}}
+:root[data-look=cubes][data-theme=light]{--bg:var(--ubg,color-mix(in srgb,var(--p) 5%,#fff));--s:color-mix(in srgb,var(--p) 8%,#fff);--l:color-mix(in srgb,var(--p) 16%,#fff);--btn:var(--p);--btt:var(--pk,#fff);--kg:color-mix(in srgb,var(--mint) 76%,#fff);--ky:color-mix(in srgb,var(--a) 52%,#fff);--kc:color-mix(in srgb,var(--coral) 38%,#fff);--ks:color-mix(in srgb,var(--sky) 68%,#fff)}
+@media(prefers-color-scheme:dark){:root[data-look=cubes]:not([data-theme=light]){--h1:color-mix(in srgb,var(--p) 62%,#d9fff2);--sbg0:color-mix(in srgb,var(--p) 52%,#0a120f)}
+ :root[data-look=cubes]:not([data-theme=light]) .cu.g{--cu:color-mix(in srgb,var(--p) 74%,#c9f5e6)}:root[data-look=cubes]:not([data-theme=light]) .cu.w{--cu:color-mix(in srgb,var(--mint) 30%,#2a3a34)}}
+:root[data-look=cubes][data-theme=dark]{--h1:color-mix(in srgb,var(--p) 62%,#d9fff2);--sbg0:color-mix(in srgb,var(--p) 52%,#0a120f)}
+:root[data-look=cubes][data-theme=dark] .cu.g{--cu:color-mix(in srgb,var(--p) 74%,#c9f5e6)}:root[data-look=cubes][data-theme=dark] .cu.w{--cu:color-mix(in srgb,var(--mint) 30%,#2a3a34)}
+:root[data-look=cubes][data-side=dark]{--sbg0:var(--side)}:root[data-look=cubes][data-side=light]{--sbg0:var(--c)}
+
+/* ---------- القائمة الجانبية ---------- */
+:root[data-look=cubes]{--son:#fff;--sok:color-mix(in srgb,var(--p) 80%,#000)}
+:root[data-look=cubes][data-side=light]:not([data-sfg]),:root[data-look=cubes][data-sfg=dark]{--son:var(--p);--sok:var(--pk,#fff)}
+:root[data-look=cubes] #side{padding-top:18px}
+/* نقش المكعبات أسفل القائمة */
+:root[data-look=cubes] #side::after{content:"";position:absolute;inset-inline:0;bottom:0;height:300px;z-index:0;pointer-events:none;background:var(--sdt);opacity:.09;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='108' viewBox='0 0 62 108'%3E%3Cpath d='M31 0L62 18L31 36L0 18ZM0 18V54L31 72L62 54V18M31 36V72M31 72V108M0 54V90M62 54V90' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center bottom/62px 108px,linear-gradient(transparent,#000);-webkit-mask-composite:source-in;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='108' viewBox='0 0 62 108'%3E%3Cpath d='M31 0L62 18L31 36L0 18ZM0 18V54L31 72L62 54V18M31 36V72M31 72V108M0 54V90M62 54V90' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center bottom/62px 108px,linear-gradient(transparent,#000);mask-composite:intersect}
+:root[data-look=cubes] #side>*{position:relative;z-index:1}
+:root[data-look=cubes] #side .mi{transition:background .15s,color .15s}
+:root[data-look=cubes] #side :is(.mi.hm.on,.mi.hm.on .ic),:root[data-look=cubes] #side #nav button.on{background:var(--son);color:var(--sok)}
+:root[data-look=cubes] #side #nav button.on{position:relative;padding-inline-start:28px}
+:root[data-look=cubes] #side #nav button.on::before{display:block;content:"";position:absolute;inset-inline-start:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:2px;background:var(--a);transform:rotate(45deg)}
+:root[data-look=cubes] #side #nav{margin-inline-start:20px;padding-inline-start:8px;border-inline-start:1px solid color-mix(in srgb,var(--sdt) 22%,transparent)}
+:root[data-look=cubes] #side .mi em{background:var(--a);color:var(--ak,var(--ink));border-radius:6px}
+@media(min-width:900px){
+ :root[data-look=cubes] #side{top:0;bottom:0;inset-inline-start:0;border-radius:0}
+ :root[data-look=cubes] body:not(.sb-off):has(#side:not([hidden])) header,:root[data-look=cubes] body:not(.sb-off) #side:not([hidden])+main{margin-inline-start:var(--sw)}
+}
+@media(min-width:900px) and (max-width:1439px){:root[data-look=cubes]{--sw:240px}}
+@media(min-width:900px){:root[data-look=cubes][data-nav=mini]{--sw:78px}}
+
+/* ---------- الشريط العلوي والعناصر العامة ---------- */
+:root[data-look=cubes] :is(#hb .pv .av,.av2){border-radius:8px}
+:root[data-look=cubes] .st,:root[data-look=cubes] .pc-chip,:root[data-look=cubes] .hd-pill{border-radius:8px}
+:root[data-look=cubes] .st.ok{background:var(--kg)!important}
+:root[data-look=cubes] .st.wt{background:var(--ky)!important}
+:root[data-look=cubes] .st.no{background:var(--kc)!important}
+:root[data-look=cubes] .st.go{background:var(--ks)!important}
+:root[data-look=cubes] .st:is(.ok,.wt,.no,.go){color:var(--t)!important;font-weight:500}
+:root[data-look=cubes] .box{padding:20px 22px}
+:root[data-look=cubes][data-dens=compact] .box{padding:var(--bxp)}
+:root[data-look=cubes] .tb h2{font-size:calc(27px*var(--fz));letter-spacing:-.01em}
+:root[data-look=cubes] .b{transition:background .15s,transform .08s}
+:root[data-look=cubes] .b.g{font-weight:600}
+:root[data-look=cubes] :is(.itabs button,.fchips button){font-weight:500}
+/* الجداول: رأس متصل وأسطر دقيقة وأرقام متراصفة */
+:root[data-look=cubes] th{font-weight:500;color:color-mix(in srgb,var(--t) 74%,var(--p))}
+:root[data-look=cubes] td{font-variant-numeric:tabular-nums}
+@media(hover:hover){:root[data-look=cubes] tbody tr:hover td{background:color-mix(in srgb,var(--p) 5%,transparent)}}
+/* مؤشرات الشاشات: لون مسطّح */
+:root[data-look=cubes]:not([data-tiles=soft]):not([data-tiles=plain]) .cards .card:nth-child(5n+1){background:var(--kg)}
+:root[data-look=cubes]:not([data-tiles=soft]):not([data-tiles=plain]) .cards .card:nth-child(5n+2){background:var(--ky)}
+:root[data-look=cubes]:not([data-tiles=soft]):not([data-tiles=plain]) .cards .card:nth-child(5n+3){background:var(--ks)}
+:root[data-look=cubes] .ldc{padding:30px 34px 24px;border-radius:var(--r)}
+:root[data-look=cubes] .ldb,:root[data-look=cubes] .ldb span{border-radius:4px}
+:root[data-look=cubes] .ldb span{background:var(--h1)}
+/* شريط التحميل أعلى الشاشة */
+:root[data-look=cubes] #busy{height:3px;background:linear-gradient(90deg,var(--a),var(--h1))}
+.b .ldq{margin-inline-end:8px}
+
+/* ---------- الدخول: مشهد المكعبات (يعمل مع أي شكل عام) ---------- */
+.auth[data-art=cubes]{position:relative;overflow:hidden;padding:clamp(14px,2vw,28px);background:color-mix(in srgb,var(--mint) 64%,#fff)}
+.auth[data-art=cubes] .auth-h{position:absolute;inset:0;min-height:0;border-radius:0;z-index:0}
+.auth[data-art=cubes] .auth-f{position:relative;z-index:1;flex:0 1 500px;border-radius:20px;padding:clamp(26px,3vw,48px)}
+.auth[data-art=cubes] .box.lg{max-width:none!important}
+.auth[data-art=cubes]:not([data-lay=center])[data-pos=end]{justify-content:flex-end}
+.auth[data-art=cubes][data-pos=end]:not([data-lay=center]) .scn{transform:scaleX(-1)}
+.scn{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scn .cp{animation:cup 10s ease-in-out infinite alternate}
+@keyframes cup{from{transform:translateY(0)}to{transform:translateY(var(--up))}}
+:root[data-look=cubes] #v .auth .lg input{border-radius:12px;height:56px;padding-inline:18px}
+:root[data-look=cubes] #v .auth .pwf input{padding-left:60px}
+:root[data-look=cubes] .auth .pwe{border-radius:9px;top:6px;left:6px;background:transparent}
+:root[data-look=cubes] #v .auth .lg .b{border-radius:12px}
+:root[data-look=cubes] #v .auth .lg h2{font-size:clamp(32px,3.2vw,44px)}
+:root[data-look=cubes] #v .auth .lga{flex-direction:column;align-items:stretch;gap:6px}
+:root[data-look=cubes] #v .auth .lga a{align-self:flex-start}
+:root[data-look=cubes] #v .auth .lga .b{width:100%}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .auth[data-art=cubes]{background:color-mix(in srgb,var(--p) 34%,#0a120f)}}
+:root[data-theme=dark] .auth[data-art=cubes]{background:color-mix(in srgb,var(--p) 34%,#0a120f)}
+/* بطاقة في منتصف الشاشة (الافتراضي) */
+.auth[data-art=cubes][data-lay=center]{align-items:center;justify-content:center}
+.auth[data-art=cubes][data-lay=center] .auth-f{flex:0 1 460px;box-shadow:0 24px 70px rgba(8,24,18,.22);padding:clamp(24px,3vw,42px)}
+.auth[data-art=cubes][data-lay=center] .box.lg{justify-content:flex-start!important;gap:30px!important}
+@media(max-width:820px){.auth[data-art=cubes]{align-content:center;padding:16px}.auth[data-art=cubes] .auth-h{order:0!important;min-height:0!important}.auth[data-art=cubes]:not([data-lay=center]) .auth-f{flex:0 0 100%;min-height:min(600px,calc(100dvh - 120px))}.auth[data-art=cubes][data-lay=center] .auth-f{flex:0 1 460px}}
+@media(prefers-reduced-motion:reduce){.scn .cp{animation:none!important}}
+:root[data-look=cubes] #side .mi{gap:10px;padding-inline:14px 10px}

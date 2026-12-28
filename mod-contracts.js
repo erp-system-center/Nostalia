@@ -26,7 +26,7 @@ const left=c=>c.state==='ملغي'?'—':(c.left<0?`<b style="color:#b3261e">م�
 V.p_ct=()=>{
   const T=load(),ttl='العقود';
   if(ST.err)return `<div class="tb"><h2>${ttl}</h2></div><div class="box" style="color:#c0392b">${esc(ST.err)} <button class="b s" data-a="ctRe">إعادة المحاولة</button></div>`;
-  if(!T)return `<div class="tb"><h2>${ttl}</h2></div><div class="box mu">جارٍ التحميل…</div>`;
+  if(!T)return `<div class="tb"><h2>${ttl}</h2></div><div class="box ldbx"><span>جارٍ التحميل…</span></div>`;
   const L=T.list.filter(c=>(!ST.state||c.state===ST.state)&&(!ST.q||(c.code+c.title+c.supName+c.kind).includes(ST.q)));
   const n=s=>T.list.filter(c=>c.state===s).length;
   const val=T.list.filter(c=>c.state==='ساري'||c.state==='قارب على الانتهاء').reduce((s,c)=>s+(+c.value||0),0);

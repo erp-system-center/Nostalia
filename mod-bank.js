@@ -20,7 +20,7 @@ const find=i=>((ST.T||{}).list||[]).find(b=>b.id==i);
 V.c_bk=()=>{
   const T=load();
   if(ST.err)return `<div class="tb"><h2>البنوك والخزينة</h2></div><div class="box" style="color:#c0392b">${esc(ST.err)} <button class="b s" data-a="bkRe">إعادة المحاولة</button></div>`;
-  if(!T)return '<div class="tb"><h2>البنوك والخزينة</h2></div><div class="box mu">جارٍ التحميل…</div>';
+  if(!T)return '<div class="tb"><h2>البنوك والخزينة</h2></div><div class="box ldbx"><span>جارٍ التحميل…</span></div>';
   const L=sortCodesInactiveLast(T.list).filter(b=>(!ST.kind||b.kind===ST.kind)&&(!ST.q||(b.name+b.code+b.accName+b.bankName+b.accNo).includes(ST.q)));
   const act=T.list.filter(b=>b.active);
   const sum=k=>act.filter(b=>k?b.kind===k:true).reduce((s,b)=>s+b.bal,0);

@@ -22,7 +22,7 @@ const need=(k,act,data)=>{
     await Promise.all(ks.map(async k=>{try{out[k]=await api(LQ[k].act,LQ[k].data||{})}catch(e){}}));return out},
   set:o=>{let any=false;Object.keys(TS).forEach(k=>{if(LQ[k]&&LQ[k].view===view){if(o[k]){TS[k]=o[k];any=true}}else if(!TS[k]||!TS[k].err)delete TS[k]});if(any)render()},
   clear:()=>{TS={}}});
-const loading=k=>'<div class="box mu">جارٍ التحميل…</div>';
+const loading=k=>'<div class="box ldbx"><span>جارٍ التحميل…</span></div>';
 const bad=T=>T&&T.err?`<div class="box" style="color:#c0392b">${esc(T.err)} <button class="b s" data-a="f2r">إعادة المحاولة</button></div>`:'';
 A.f2r=()=>{TS={};LD={};render()};
 const mut=async(a,d,msg)=>{TS={};const j=await run(a,d,msg);TS={};render();return j};

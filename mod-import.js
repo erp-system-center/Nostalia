@@ -220,7 +220,7 @@ V.i_imp=()=>{useV('i_imp');return wiz()};V.i_upd=()=>{useV('i_upd');return wiz()
 const wiz=()=>{
   if(!META&&!mLoad){mLoad=1;meta().then(()=>{mLoad=0;rr()}).catch(e=>{mLoad=0;toast(e.message,1)})}
   const e=ent();if(ST.step>1&&META&&!e)ST=NEW();
-  return `<div class="tb"><h2>${ST.step>1&&e?(UPV()?'تعديل ':'استيراد ')+esc(inf(e.key)[1]):UPV()?'تعديل التكويدات من Excel':'استيراد من Excel'}</h2>${ST.step>1?'<button type="button" class="b o" data-a="impNew">بدء من جديد</button>':''}</div>${stepper()}${!META&&ST.step>1?'<div class="box mu">جارٍ التحميل…</div>':[S1,S2,S3,S4,S5][ST.step-1]()}`};
+  return `<div class="tb"><h2>${ST.step>1&&e?(UPV()?'تعديل ':'استيراد ')+esc(inf(e.key)[1]):UPV()?'تعديل التكويدات من Excel':'استيراد من Excel'}</h2>${ST.step>1?'<button type="button" class="b o" data-a="impNew">بدء من جديد</button>':''}</div>${stepper()}${!META&&ST.step>1?'<div class="box ldbx"><span>جارٍ التحميل…</span></div>':[S1,S2,S3,S4,S5][ST.step-1]()}`};
 /* 1 */
 const S1=()=>{const ks=ents();return (UPV()?CATU:CAT).map(([g,L])=>{const K=L.filter(k=>ks.includes(k));return K.length?`<section class="hb-g"><h3>${g}</h3><div class="hb-c">${K.map(k=>{const f=inf(k);return `<button type="button" class="hbi" data-a="impPick" data-i="${k}"><i>${svg(f[0],22)}</i><span><b>${esc(f[1])}</b><small>${esc(f[2])}</small></span></button>`}).join('')}</div></section>`:''}).join('')+(UPV()?'<p class="mu">نزّل الدليل ببياناته الحالية، عدّل ما تريد في إكسل، ثم ارفعه. الفواتير والحركات المسجلة تبقى مرتبطة بنفس السجلات، ويُحفظ ما تغيّر فقط.</p>':'<p class="mu">عند تشغيل النظام لأول مرة استورد بنفس هذا الترتيب: البيانات الأساسية ثم الأرصدة ثم الفواتير السابقة.</p>')};
 /* 2 */
@@ -347,7 +347,7 @@ let lLoad=0;const LF={ent:'',q:''};
 const lst=x=>x.st==='جاري'&&Date.now()-Date.parse(x.at)>18e5?'لم يكتمل':x.st;
 V.i_log=()=>{
   if(!LOG&&!lLoad){lLoad=1;api('impLog').then(j=>{LOG=j.rows;lLoad=0;rr()}).catch(e=>{lLoad=0;LOG=[];toast(e.message,1);rr()})}
-  if(!LOG)return '<div class="tb"><h2>سجل الاستيراد</h2></div><div class="box mu">جارٍ التحميل…</div>';
+  if(!LOG)return '<div class="tb"><h2>سجل الاستيراد</h2></div><div class="box ldbx"><span>جارٍ التحميل…</span></div>';
   const K=[...new Set(LOG.map(x=>x.ent))],L=LOG.filter(x=>!LF.ent||x.ent===LF.ent);
   return `<div class="tb"><h2>سجل الاستيراد</h2>${K.length>1?`<select id="ilK" aria-label="النوع"><option value="">كل الأنواع</option>${K.map(k=>`<option value="${esc(k)}"${k===LF.ent?' selected':''}>${esc(inf(k)[1])}</option>`).join('')}</select>`:''}<button type="button" class="b o" data-a="impLogRef">تحديث</button></div><div class="box">${tbl(['الملف','النوع','التاريخ','المستخدم','الصفوف','تم','مرفوض','الحالة',''],L.map(x=>[`<b>${esc(x.file)}</b>`,esc(inf(x.ent)[1]),esc(new Date(x.at).toLocaleDateString('en-GB')+' '+new Date(x.at).toTimeString().slice(0,5)),esc(x.byName),x.total,x.ok,x.fail,st(lst(x)),x.det?btn('impDet',x.id,'المرفوض','o'):'']))}</div>`};
 document.addEventListener('change',e=>{if(e.target.id==='ilK'){LF.ent=e.target.value;rr()}});

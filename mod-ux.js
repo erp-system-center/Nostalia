@@ -7,6 +7,7 @@
 const UX={home:(()=>{try{return localStorage.getItem('gh_home')!=='0'}catch(e){return true}})(),kb:{}};
 window.UX=UX;
 const P={
+sal:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 ap:'<path d="M5 12.5l4.5 4.5L19 7"/><rect x="3" y="3" width="18" height="18" rx="3"/>',
 proc:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/>',
@@ -55,12 +56,6 @@ tbody tr:nth-child(even){background:transparent}tbody tr:hover{background:var(--
 .kb{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .kc{background:var(--c);border:1px solid var(--l);border-radius:8px;padding:10px 12px;border-inline-start:4px solid var(--a);box-shadow:0 1px 2px #0001;display:flex;flex-direction:column;gap:3px}
 .kc .t{font-weight:800;color:var(--p)}.kc .s{font-weight:600}.kc .r{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.kc .r span:first-child{color:var(--m)}.kc .f{margin-top:6px;border-top:1px solid var(--l);padding-top:6px}
-.apps{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;max-width:900px;margin:30px auto}.apps .app{width:130px}
-.app{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;color:var(--t);padding:12px 6px;border-radius:12px}
-.app:hover{background:var(--c);box-shadow:0 2px 10px #0002}
-.app i{font-style:normal;font-size:34px;width:74px;height:74px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(135deg,var(--p),color-mix(in srgb,var(--p) 55%,#000));box-shadow:0 3px 8px #0003}
-.app b{font-size:13.5px;position:relative}.app em{position:absolute;top:-8px;inset-inline-end:-18px;font-style:normal;background:#c0392b;color:#fff;border-radius:99px;padding:0 6px;font-size:11px}
-.hello{text-align:center;color:var(--m);margin-top:24px}
 .sbar{grid-column:1/-1;display:flex;gap:0;border:1px solid var(--l);border-radius:6px;overflow:hidden;margin-bottom:2px}
 .sbar span{flex:1;text-align:center;padding:5px 8px;font-size:12.5px;background:var(--c);color:var(--m);border-inline-end:1px solid var(--l);white-space:nowrap}
 .sbar span.on{background:var(--p);color:#fff;font-weight:800}.sbar span.bad{background:#b3261e;color:#fff;font-weight:800}
@@ -100,8 +95,6 @@ body.sb-off #side{display:none}
 #side #nav button.on{background:var(--p);color:#fff;font-weight:700}
 #side #nav button.on::before{content:'';position:absolute;inset-inline-start:-9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--a)}
 .ic{vertical-align:middle}
-.app i{background:var(--p);box-shadow:0 2px 6px #0002;color:#fff}
-.app:hover i{background:color-mix(in srgb,var(--p) 85%,#000)}
 .vs button{display:inline-flex;align-items:center}
 @media(max-width:899px){#side{position:fixed;top:var(--hh);inset-inline-start:0;z-index:30;height:calc(100vh - var(--hh));box-shadow:0 8px 24px #0004}}
 `;st.textContent+=`
@@ -182,11 +175,9 @@ const pending=k=>{try{
 
 /* ---------- الرئيسية: شاشة التطبيقات ---------- */
 A.home=()=>{UX.home=true;render()};
-/* الداشبورد (mod-dash.js) أسفل اختيار التطبيقات؛ أي خطأ فيه لا يمنع ظهور شبكة التطبيقات */
-const homeDashHtml=()=>{try{return window.homeDash?window.homeDash():''}catch(e){try{console.error('homeDash',e)}catch(_){}return ''}};
-const launcher=()=>{const ks=avMods();
-  const dash=homeDashHtml(); /* القائمة الجانبية تغني عن بلاطات المديولات على الشاشات الكبيرة؛ تظهر على الموبايل، أو عند إخفاء القائمة، أو لمن ليس له مؤشرات */
-  return `<div class="${dash?'hm-apps':''}"><div class="hello">أهلًا، ${esc(D.user.name)}</div><div class="apps">${ks.map(k=>{const n=pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,30)}</i><b>${esc(modTitle(k))}${n?`<em>${n}</em>`:''}</b></button>`}).join('')}</div>${ks.length?'':'<div class="box mu">لا توجد شاشات مفعّلة لحسابك. اطلب من مدير النظام تفعيل صلاحيات دورك'+(D.user.profName?' «'+esc(D.user.profName)+'»':'')+' ثم اضغط «تحديث».</div>'}</div>`+dash};
+/* الرئيسية (mod-dash.js): التطبيقات ثم الرسوم؛ أي خطأ في الرسوم لا يمنع ظهور التطبيقات */
+window.modPending=pending;
+const launcher=()=>{let dash='';try{dash=homeDash()}catch(e){console.error('homeDash',e)}return homeApps()+dash};
 
 {const o=A.mod;A.mod=k=>{if(!UX.home&&k===mod&&view)UX.fold=!UX.fold;else UX.fold=false;UX.home=false;o(k)}}
 {const o=A.go;A.go=i=>{UX.home=false;UX.fold=false;o(i)}}
@@ -214,7 +205,7 @@ const dlgCrumb=t=>{const tr=Array.isArray(window.MDL_TRAIL)?window.MDL_TRAIL:[];
 A.bcHome=()=>{if(dlg.open)dlg.close();A.home()};
 A.bcMod=()=>{if(dlg.open)dlg.close();const f=navOf(mod)[0],nv=f?f[0]:view;UX.home=false;UX.fold=false;view=nv;LASTV[mod]=nv;render()};
 A.bcTab=()=>{if(dlg.open)dlg.close();if(UX.home){UX.home=false;render()}};
-{const _mdl=window.mdl;window.mdl=function(t,body,fn,ok,forced){_mdl.apply(this,arguments);if(!forced){const mt=document.getElementById('mt');if(mt)mt.innerHTML=dlgCrumb(t);const mc=document.getElementById('mc');if(mc)mc.textContent='رجوع'}window.MDL_TRAIL=null;dlgPos()};addEventListener('resize',()=>{if(dlg.open)dlgPos()})}
+{const _mdl=window.mdl;window.mdl=function(t,body,fn,ok,forced){_mdl.apply(this,arguments);ldFill(dlg);if(!forced){const mt=document.getElementById('mt');if(mt)mt.innerHTML=dlgCrumb(t);const mc=document.getElementById('mc');if(mc)mc.textContent='رجوع'}window.MDL_TRAIL=null;dlgPos()};addEventListener('resize',()=>{if(dlg.open)dlgPos()})}
 const num=s=>{const x=String(s).replace(/[,\s%]/g,'');return x!==''&&!isNaN(x)?+x:NaN};
 /* عمود تسلسل «م»: يُضاف تلقائيًا لكل جدول قائمة. الترقيم بعدّاد CSS فيتحدّث وحده مع البحث والفرز */
 const SEQ_SKIP=['#','م','الصف','التسلسل','مسلسل','ت'];
@@ -320,7 +311,8 @@ A.sbt=()=>{const v=!sbOff();try{localStorage.setItem(sbKey,v?'1':'0')}catch(e){}
   const ks=avMods(),nav=$('#nav');
   $('#mods').innerHTML=ks.map(k=>{const on=!UX.home&&k==mod;return `<button class="mi ${on?'on':''}" data-a="mod" data-i="${k}">${svg(k)}<span>${esc(modTitle(k))}</span>${pending(k)?`<em>${pending(k)}</em>`:''}${svg('chev',14)}</button>`}).join('');
   side.querySelector('.hm').classList.toggle('on',UX.home);
-  if(UX.home){nv&&(nv.innerHTML='');$('#v').innerHTML=launcher();sbsKeep(sy0);return}
+  if(UX.home){nv&&(nv.innerHTML='');$('#v').innerHTML=launcher();sbsKeep(sy0);if(window.homeDraw)homeDraw();return}
+  ldFill($('#v'));
   const on=$('#mods button.on');if(on&&nv){nv.hidden=!!UX.fold;on.after(nv);on.classList.toggle('fold',!!UX.fold)}
   sbsKeep(sy0);
   const v=$('#v');if(!v.querySelector('.bc'))v.insertAdjacentHTML('afterbegin',crumb());

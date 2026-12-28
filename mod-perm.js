@@ -176,7 +176,7 @@ window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.retu
 
 /* ---------- دليل الصلاحيات: من السجل نفسه ---------- */
 const guide=()=>`${head('دليل الصلاحيات (ما يسمح به كل مستوى)')}${Object.keys(MAP.levels).map(m=>`<div class="box"><h3>مديول ${esc(MODN[m])}</h3>${tbl(['الشاشة','الخيار','النوع'].concat(ORD[m].map(r=>LN(m,r))),(MAP.tabs[m]||[]).flatMap(t=>[[esc(TT(t)),'عرض الشاشة','عرض'].concat(ORD[m].map(r=>tabOk({[m]:r},t)?'✓':'—'))].concat(opts(t).map(o=>[esc(TT(t)),esc(o.l),esc((VB.find(x=>x[0]===o.v)||[])[1]||'')].concat(ORD[m].map(r=>o.g?(lvOk({[m]:r},o.lv)?'يُمنح':'—'):lvOk({[m]:r},o.lv)?'✓':'—'))))))}</div>`).join('')}<div class="box mu">«يُمنح» = خيار خاص مغلق افتراضيًا، يفعّله مدير النظام للدور من «صلاحيات الدور». أي خيار مسموح في المستوى يمكن إغلاقه لدور بعينه من نفس الشاشة. مدير النظام يملك كل شيء.</div>`;
-V.a_guide=()=>{if(MAP)return guide();load0().then(()=>{if(view==='a_guide')render()}).catch(e=>toast(e.message,1));return head('دليل الصلاحيات')+'<div class="box mu">جارٍ التحميل…</div>'};
+V.a_guide=()=>{if(MAP)return guide();load0().then(()=>{if(view==='a_guide')render()}).catch(e=>toast(e.message,1));return head('دليل الصلاحيات')+'<div class="box ldbx"><span>جارٍ التحميل…</span></div>'};
 
 const st=document.createElement('style');st.textContent=`
 .pm-t{display:grid;gap:10px}.pm-t1,.pm-t2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pm-t1 input{flex:1 1 260px;max-width:420px}.pm-t p{margin:0}

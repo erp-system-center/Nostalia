@@ -26,7 +26,7 @@ const nm=(k,n)=>k==='jt'&&window.JTN?window.JTN(n):n;
 V.c_dim=()=>{
   if(!ST.meta&&!ST.loading){ST.loading=1;meta().then(()=>{ST.loading=0;rr()}).catch(e=>{ST.loading=0;toast(e.message,1)})}
   const M=ST.meta;
-  if(!M)return '<div class="tb"><h2>التحليل المحاسبي متعدد الأبعاد</h2></div><div class="box mu">جارٍ التحميل...</div>';
+  if(!M)return '<div class="tb"><h2>التحليل المحاسبي متعدد الأبعاد</h2></div><div class="box ldbx"><span>جارٍ التحميل…</span></div>';
   const dimOpt=(cur)=>'<option value="">—</option>'+M.dims.map(d=>`<option value="${d.k}"${d.k===cur?' selected':''}>${esc(d.l)}</option>`).join('');
   const fl=k=>{const L=M.lists[k]||[];return `<div><label>${esc(dimL(k))}</label><select data-fk="${k}"><option value="">الكل</option><option value="__none"${ST.flt[k]==='__none'?' selected':''}>— غير محدد —</option>${L.map(x=>`<option value="${esc(x.id)}"${ST.flt[k]===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`};
   return `<div class="tb"><h2>التحليل المحاسبي متعدد الأبعاد</h2></div>

@@ -66,7 +66,7 @@ A.aph=i=>{const r=((ST.H||{}).list||[]).concat(((ST.T||{}).hist)||[]).find(x=>x.
   sheet({title:r.label+' '+r.no,html:`<p class="mu">${esc(r.name)}، قدّمه ${esc(r.byName)}</p><ol class="apf">${r.steps.map(s=>`<li class="${s.act?'bad':'ok'}"><i>${svg(s.act?(s.act==='رفض'?'x':'ret'):'check',14)}</i><div><b>${esc(s.name)}${s.act?': '+esc(s.act):''}</b><small>${esc(s.byName)}${s.via?' نيابةً عن '+esc(s.via):''}، ${esc(dt(s.at))}${s.note?'<br>«'+esc(s.note)+'»':''}</small></div></li>`).join('')||'<li><div>لا توجد خطوات بعد</div></li>'}</ol>`})};
 V.ap_in=()=>{const T=loadIn();
   if(ST.err)return `<div class="tb"><h2>صندوق الاعتمادات</h2></div><div class="box">تعذّر التحميل: ${esc(ST.err)} <button class="b s o" data-a="apre">إعادة المحاولة</button></div>`;
-  if(!T)return '<div class="tb"><h2>صندوق الاعتمادات</h2></div><div class="box mu">جارٍ التحميل…</div>';
+  if(!T)return '<div class="tb"><h2>صندوق الاعتمادات</h2></div><div class="box ldbx"><span>جارٍ التحميل…</span></div>';
   const tabs=TABS();if(!tabs.some(t=>t[0]===ST.tab))ST.tab='mine';
   let L=T.list.filter({mine:x=>x.mine&&!x.ret,sent:x=>x.sent,all:()=>true,hist:()=>false}[ST.tab]);const kinds=[...new Set(L.map(x=>x.kind))],late=L.filter(x=>x.over).length;
   if(ST.kind&&!kinds.includes(ST.kind))ST.kind='';
@@ -166,7 +166,7 @@ A.xdl=i=>{if(confirm('حذف التفويض؟'))run('delDeleg',{id:i},'تم ال
 /* ---------- سجل القرارات ---------- */
 const HF={kind:'',st:''};
 V.ap_hist=()=>{if(!ST.H&&!ST.hl){ST.hl=1;api('wfRuns').then(j=>{ST.H=j;ST.hl=0;rr()}).catch(e=>{ST.hl=0;ST.H={list:[],err:e.message};rr()})}
-  if(!ST.H)return '<div class="tb"><h2>سجل القرارات</h2></div><div class="box mu">جارٍ التحميل…</div>';
+  if(!ST.H)return '<div class="tb"><h2>سجل القرارات</h2></div><div class="box ldbx"><span>جارٍ التحميل…</span></div>';
   const A0=ST.H.list,K=[...new Set(A0.map(r=>r.kind))],S0=[...new Set(A0.map(r=>r.st))],L=A0.filter(r=>(!HF.kind||r.kind===HF.kind)&&(!HF.st||r.st===HF.st));
   const fin=A0.filter(r=>r.st==='مكتمل'&&r.steps.length),hr=fin.map(r=>(Date.parse(r.end)-Date.parse(r.at))/36e5).filter(x=>x>=0),av=hr.length?hr.reduce((a,b)=>a+b,0)/hr.length:0,rj=A0.filter(r=>r.st==='مرفوض').length,dn=fin.length+rj;
   return `<div class="tb"><h2>سجل القرارات</h2><select id="hfk" aria-label="النوع"><option value="">كل الأنواع</option>${K.map(k=>`<option value="${k}"${k===HF.kind?' selected':''}>${esc(kN(k).label)}</option>`).join('')}</select><select id="hfs" aria-label="الحالة"><option value="">كل الحالات</option>${S0.map(k=>`<option${k===HF.st?' selected':''}>${esc(k)}</option>`).join('')}</select><button type="button" class="b o" data-a="hfre">تحديث</button></div>

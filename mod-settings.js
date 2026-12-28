@@ -97,47 +97,49 @@ document.addEventListener('change',e=>{const x=e.target;if(!x||!x.files||!x.file
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.drz');if(z)z.classList.remove('on')});
 
 /* ---------- مظهر النظام ---------- */
-const UD={mode:'auto',font:'readex',size:'m',dens:'normal',rad:'round',side:'dark',nav:'full',tiles:'color',tbl:'lines',head:'plain',pal:'classic',c1:'',c2:'',c3:'',sc:'',bg:''};
+const UD={look:'cubes',mode:'auto',font:'readex',size:'m',dens:'normal',rad:'round',side:'brand',nav:'full',tiles:'color',tbl:'lines',head:'plain',pal:'classic',c1:'',c2:'',c3:'',sc:'',bg:''};
 const uiNow=()=>Object.assign({},UD,pj(S().ui),{p:S().p,a:S().a});
 const PRE=[
- {t:'البلاطات',p:'#0f5c4a',a:'#ffd95a',u:{}},
+ {t:'المكعبات',p:'#0f5c4a',a:'#ffd95a',u:{}},
+ {t:'المكعبات (قائمة داكنة)',p:'#0f5c4a',a:'#ffd95a',u:{side:'dark'}},
+ {t:'البلاطات',p:'#0f5c4a',a:'#ffd95a',u:{look:'tiles',side:'dark'}},
  {t:'بحري',p:'#1b4b8f',a:'#ffc94d',u:{pal:'cool',side:'brand'}},
- {t:'رمادي هادئ',p:'#2f3e46',a:'#84c5b1',u:{pal:'mono',tiles:'soft',rad:'soft',tbl:'stripe'}},
+ {t:'رمادي هادئ',p:'#2f3e46',a:'#84c5b1',u:{side:'dark',pal:'mono',tiles:'soft',rad:'soft',tbl:'stripe'}},
  {t:'تراكوتا',p:'#9a3b26',a:'#f3b562',u:{pal:'warm',side:'light'}},
  {t:'خمري',p:'#6d1f3a',a:'#f0c35a',u:{pal:'warm',side:'brand',rad:'soft'}},
  {t:'مؤسسي',p:'#0b4f8a',a:'#f2a53b',u:{pal:'cool',side:'light',tiles:'plain',rad:'sharp',tbl:'grid',dens:'compact',font:'cairo'}},
- {t:'ليلي',p:'#12806a',a:'#ffd166',u:{mode:'dark',tiles:'soft'}},
- {t:'زيتوني',p:'#4a5d23',a:'#e9b949',u:{pal:'custom',c1:'#d5e0b5',c2:'#e8dcc0',c3:'#e59b6a',font:'plex'}}];
+ {t:'ليلي',p:'#12806a',a:'#ffd166',u:{side:'dark',mode:'dark',tiles:'soft'}},
+ {t:'زيتوني',p:'#4a5d23',a:'#e9b949',u:{side:'dark',pal:'custom',c1:'#d5e0b5',c2:'#e8dcc0',c3:'#e59b6a',font:'plex'}}];
 const isPre=p=>{const n=uiNow();return n.p.toLowerCase()===p.p&&n.a.toLowerCase()===p.a&&Object.keys(UD).every(k=>String(n[k]||'')===String((p.u[k]!==undefined?p.u[k]:UD[k])||''))};
 const uiDraft=()=>{const o=Object.assign(uiNow(),DR.a_ui||{}),u={};Object.keys(UD).forEach(k=>{if(o[k]&&o[k]!==UD[k])u[k]=o[k]});return{p:o.p,a:o.a,ui:JSON.stringify(u)}};
-PG.a_ui={vals:uiNow,redraw:k=>['pal','side'].includes(k),live:()=>GHUI(uiDraft()),
+PG.a_ui={vals:uiNow,redraw:k=>['pal','side','look'].includes(k),live:()=>GHUI(uiDraft()),
  save:async()=>{const d=uiDraft();return SAVE({p:d.p,a:d.a,ui:d.ui},'تم حفظ المظهر لكل المستخدمين')}};
 /* المسودة تُطبَّق على النظام أمامك وأنت في هذه الشاشة فقط؛ الخروج منها يرجّع المظهر المحفوظ */
 {const o=window.applyTheme;window.applyTheme=function(){const on=mod==='adm'&&view==='a_ui'&&!(window.UX&&UX.home)&&D.user&&dirty('a_ui');window.__uiHold=!!on;o.apply(this,arguments);if(on)GHUI(uiDraft())}}
 const sws=L=>`<i class="sw3">${L.map(c=>`<u style="background:${c}"></u>`).join('')}</i>`;
 A.uiPre=i=>{const p=PRE[+i],d={};const b=uiNow();[['p',p.p],['a',p.a]].concat(Object.keys(UD).map(k=>[k,p.u[k]!==undefined?p.u[k]:UD[k]])).forEach(([k,v])=>{if(!same(b[k],v))d[k]=v});DR.a_ui=d;redraw()};
 const curPre=()=>{const o=Object.assign(uiNow(),DR.a_ui||{});return PRE.findIndex(p=>o.p.toLowerCase()===p.p&&o.a.toLowerCase()===p.a&&Object.keys(UD).every(k=>String(o[k]||'')===String((p.u[k]!==undefined?p.u[k]:UD[k])||'')))};
-const sample=()=>`<div class="smp"><div class="hd-k"><div class="hd-kc" data-k="cash" style="--len:7"><p class="hd-kl">النقدية</p><p class="hd-kv">128,450</p><p class="hd-ks">بيانات للمعاينة</p></div><div class="hd-kc" data-k="sales" style="--len:6"><p class="hd-kl">المبيعات</p><p class="hd-kv">24,240</p><p class="hd-ks">هذا الشهر</p></div><div class="hd-kc" data-k="ar" style="--len:6"><p class="hd-kl">العملاء</p><p class="hd-kv">26,156</p><p class="hd-ks">مستحق</p></div><div class="hd-kc" data-k="low" style="--len:6"><p class="hd-kl">النواقص</p><p class="hd-kv">3</p><p class="hd-ks">تحت الحد</p></div></div>
+const sample=()=>`<div class="smp"><div class="cards">${[['النقدية','128,450'],['مبيعات الشهر','24,240'],['مستحق على العملاء','26,156'],['أصناف تحت الحد','3']].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
  <div class="box"><table data-nolg data-notf data-nocard data-noseq data-ux="1"><thead><tr><th>المستند</th><th>القيمة</th><th>الحالة</th></tr></thead><tbody><tr><td>فاتورة مبيعات</td><td>4,320.00</td><td><span class="st ok" data-c="1">مرحّل</span></td></tr><tr><td>أمر توريد</td><td>1,653.00</td><td><span class="st wt" data-c="1">مسودة</span></td></tr><tr><td>طلب صرف</td><td>850.00</td><td><span class="st no" data-c="1">مرفوض</span></td></tr></tbody></table><div class="smp-b"><button type="button" class="b" tabindex="-1">حفظ</button><button type="button" class="b g" tabindex="-1">+ جديد</button><button type="button" class="b o" tabindex="-1">طباعة</button><button type="button" class="b r" tabindex="-1">حذف</button><input value="خانة إدخال" readonly tabindex="-1" aria-label="مثال خانة"></div></div></div>`;
 V.a_ui=()=>{const cp=curPre();
  return page('مظهر النظام','التغيير يظهر أمامك فورًا على النظام كله، ولا يصل لباقي المستخدمين إلا بعد الحفظ.',
- `<section class="box sgs"><div class="sgs-h"><h3>قوالب جاهزة</h3><p>ابدأ من قالب ثم عدّل ما تريد.</p></div><div class="prs">${PRE.map((p,i)=>`<button type="button" class="pre${i===cp?' on':''}" data-a="uiPre" data-i="${i}" aria-pressed="${i===cp}"><i class="pre-v" style="--x:${p.p};--y:${p.a};--z:${p.u.side==='light'?'#fff':p.u.side==='brand'?p.p:'#15201d'};--b:${p.u.mode==='dark'?'#0d1311':'#e7ebee'};--w:${p.u.mode==='dark'?'#18211e':'#fff'};--m1:${(p.u.pal==='custom'?[p.u.c1]:GHPAL[p.u.pal||'classic'])[0]};--rr:${{sharp:'2px',soft:'5px'}[p.u.rad]||'8px'}"><u></u><u></u><u></u><u></u></i><b>${p.t}</b></button>`).join('')}</div></section>
+ `<section class="box sgs"><div class="sgs-h"><h3>قوالب جاهزة</h3><p>ابدأ من قالب ثم عدّل ما تريد.</p></div><div class="prs">${PRE.map((p,i)=>`<button type="button" class="pre${i===cp?' on':''}" data-a="uiPre" data-i="${i}" aria-pressed="${i===cp}"><i class="pre-v" style="--x:${p.p};--y:${p.a};--z:${p.u.side==='light'?'#fff':p.u.side==='dark'?'#15201d':p.p};--b:${p.u.mode==='dark'?'#0d1311':'#e7ebee'};--w:${p.u.mode==='dark'?'#18211e':'#fff'};--m1:${(p.u.pal==='custom'?[p.u.c1]:GHPAL[p.u.pal||'classic'])[0]};--rr:${{sharp:'2px',soft:'5px'}[p.u.rad]||'8px'}"><u></u><u></u><u></u><u></u></i><b>${p.t}</b></button>`).join('')}</div></section>
  <section class="box sgs smp-w"><div class="sgs-h"><h3>معاينة</h3></div>${sample()}</section>`
  +sec('الألوان','',[R('اللون الأساسي','الأزرار النشطة والروابط ورؤوس المستندات المطبوعة',col('p')),R('اللون الثانوي','الأزرار المميزة والعنصر النشط في القائمة',col('a')),
-   R('ألوان البلاطات','',seg('pal',[['classic','كلاسيك',sws(GHPAL.classic)],['cool','بارد',sws(GHPAL.cool)],['warm','دافئ',sws(GHPAL.warm)],['mono','محايد',sws(GHPAL.mono)],['custom','مخصص']]))]
-   .concat(val('pal')==='custom'?[R('البلاطة الأولى','المبيعات',col('c1',GHPAL.classic[0])),R('البلاطة الثانية','مستحقات العملاء',col('c2',GHPAL.classic[1])),R('البلاطة الثالثة','النواقص والتنبيهات',col('c3',GHPAL.classic[2]))]:[])
+   R('الألوان المساعدة','للمكعبات والرسوم وبطاقات المؤشرات',seg('pal',[['classic','كلاسيك',sws(GHPAL.classic)],['cool','بارد',sws(GHPAL.cool)],['warm','دافئ',sws(GHPAL.warm)],['mono','محايد',sws(GHPAL.mono)],['custom','مخصص']]))]
+   .concat(val('pal')==='custom'?[R('اللون الأول','المكعبات الفاتحة والحالات المكتملة',col('c1',GHPAL.classic[0])),R('اللون الثاني','المؤشرات والحالات الجارية',col('c2',GHPAL.classic[1])),R('اللون الثالث','النواقص والتنبيهات',col('c3',GHPAL.classic[2]))]:[])
    .concat([R('لون الخلفية','في الوضع الفاتح',col('bg','#e7ebee'))]))
  +sec('الخط والمساحات','',[R('الخط','',seg('font',[['readex','Readex Pro'],['cairo','Cairo'],['tajawal','Tajawal'],['plex','IBM Plex'],['almarai','Almarai'],['noto','Noto Kufi']])),R('حجم الخط','',seg('size',[['s','صغير'],['m','عادي'],['l','كبير'],['xl','أكبر']])),
    R('كثافة العرض','عدد الصفوف الظاهرة في الشاشة',seg('dens',[['compact','مضغوط'],['normal','عادي'],['relaxed','مريح']])),R('الزوايا','',seg('rad',[['sharp','حادة'],['soft','ناعمة'],['round','دائرية']]))])
- +sec('القوائم والشاشات','',[R('القائمة الجانبية','«أيقونات» توفّر مساحة وتتسع عند المرور عليها',seg('nav',[['full','كاملة'],['mini','أيقونات']])),R('لون القائمة','',seg('side',[['dark','داكنة'],['brand','بلون الهوية'],['light','فاتحة']])),R('لون خاص للقائمة','يغلب على الاختيار السابق',col('sc','#15201d')),
-   R('الشريط العلوي','',seg('head',[['plain','بلون الخلفية'],['brand','بلون الهوية']])),R('بلاطات الرئيسية','',seg('tiles',[['color','ملوّنة'],['soft','هادئة'],['plain','بيضاء']])),R('الجداول','',seg('tbl',[['lines','خطوط'],['stripe','صفوف متبادلة'],['grid','شبكة']])),
+ +sec('القوائم والشاشات','',[R('الشكل العام','«المكعبات» الشكل الحديث، و«البلاطات» الشكل السابق',seg('look',[['cubes','المكعبات'],['tiles','البلاطات']])),R('القائمة الجانبية','«أيقونات» توفّر مساحة وتتسع عند المرور عليها',seg('nav',[['full','كاملة'],['mini','أيقونات']])),R('لون القائمة','',seg('side',[['dark','داكنة'],['brand','بلون الهوية'],['light','فاتحة']])),R('لون خاص للقائمة','يغلب على الاختيار السابق',col('sc','#15201d')),
+   R('الشريط العلوي','',seg('head',[['plain','بلون الخلفية'],['brand','بلون الهوية']])),R('بطاقات المؤشرات','الأرقام أعلى الشاشات',seg('tiles',[['color','ملوّنة'],['soft','هادئة'],['plain','بيضاء']])),R('الجداول','',seg('tbl',[['lines','خطوط'],['stripe','صفوف متبادلة'],['grid','شبكة']])),
    R('الوضع الافتراضي','كل مستخدم يقدر يغيّره لنفسه من قائمة حسابه',seg('mode',[['auto','حسب الجهاز'],['light','فاتح'],['dark','داكن']]))]))};
 
 /* ---------- واجهة الدخول ---------- */
-const LK=['lay','pos','art','ttl','sub','btn','hl','hs','note','ntp','foot','lsz','fit','dim','c1','c2'];
+const LK=['av','lay','pos','art','ttl','sub','btn','hl','hs','note','ntp','foot','lsz','fit','dim','c1','c2'];
 const LT=['hideLogo','hideTag','hideNet','hideFg'];
-const lgNow=()=>{const L=LG(S().lgn),o={loginImg:S().loginImg||''};LK.forEach(k=>{o[k]=L[k]});if(!L.art)o.art=okImg(S().loginImg)?'image':'tiles';LT.forEach(k=>{o['s_'+k]=!L[k]});return o};
-const lgDraft=()=>{const o=Object.assign(lgNow(),DR.a_login||{}),D0=LG(''),l={};LK.forEach(k=>{if(o[k]!==''&&o[k]!==undefined&&!same(o[k],D0[k]))l[k]=k==='dim'?+o[k]:o[k]});if(o.art)l.art=o.art;LT.forEach(k=>{if(!o['s_'+k])l[k]=true});return{lgn:JSON.stringify(l),loginImg:o.loginImg}};
+const lgNow=()=>{const L=LG(S().lgn),o={loginImg:S().loginImg||''};LK.forEach(k=>{o[k]=L[k]});{const tl=uiNow().look==='tiles';if(!L.art||(L.art==='tiles'&&!L.av&&!tl))o.art=okImg(S().loginImg)?'image':tl?'tiles':'cubes'}LT.forEach(k=>{o['s_'+k]=!L[k]});return o};
+const lgDraft=()=>{const o=Object.assign(lgNow(),DR.a_login||{}),D0=LG(''),l={};LK.forEach(k=>{if(o[k]!==''&&o[k]!==undefined&&!same(o[k],D0[k]))l[k]=k==='dim'?+o[k]:o[k]});if(o.art){l.art=o.art;l.av='2'}LT.forEach(k=>{if(!o['s_'+k])l[k]=true});return{lgn:JSON.stringify(l),loginImg:o.loginImg}};
 let LPV='d',lpT=0;
 const lgPv=()=>{const f=$('#lpv');if(!f)return;const d=lgDraft(),c=Object.assign({},S(),{loginImg:d.loginImg}),doc=f.contentDocument;if(!doc)return;
   const w=LPV==='m'?390:1280,h=LPV==='m'?780:720,bx=f.parentElement,k=Math.min(1,bx.clientWidth/w,LPV==='m'?.72:1);f.style.width=w+'px';f.style.height=h+'px';f.style.transform=`scale(${k})`;bx.style.height=h*k+'px';f.style.insetInlineStart=(bx.clientWidth-w*k)/2+'px';
@@ -148,15 +150,15 @@ const lgPvS=()=>{clearTimeout(lpT);lpT=setTimeout(lgPv,60)};
 addEventListener('resize',()=>{if(view==='a_login')lgPvS()});
 PG.a_login={vals:lgNow,redraw:k=>['lay','art'].includes(k),live:lgPvS,save:()=>SAVE(lgDraft(),'تم حفظ واجهة الدخول')};
 A.lgPv=k=>{LPV=k;$$('[data-a=lgPv]').forEach(b=>b.classList.toggle('on',b.dataset.i===k));lgPv()};
-A.lgdi=()=>{setV('loginImg','');if(val('art')==='image')setV('art','tiles');redraw()};
+A.lgdi=()=>{setV('loginImg','');if(val('art')==='image')setV('art','cubes');redraw()};
 {const o=window.render;window.render=function(){const r=o.apply(this,arguments);if(D.user&&view==='a_login'&&!(window.UX&&UX.home))lgPvS();return r}}
-const LY=[['split','start','النموذج يمين'],['split','end','النموذج يسار'],['center','start','بطاقة في المنتصف']];
+const LY=[['center','start','في منتصف الشاشة'],['split','start','النموذج يمين'],['split','end','النموذج يسار']];
 A.lgLay=i=>{const x=LY[+i];setV('lay',x[0]);setV('pos',x[1]);redraw()};
 V.a_login=()=>{const art=val('art'),ctr=val('lay')==='center',tx=!ctr&&(art==='image'||art==='panel'||art==='plain');
  return page('واجهة الدخول','أول شاشة يراها كل مستخدم. المعاينة تتغير مع كل تعديل.',
  `<section class="box sgs lpw"><div class="sgs-h"><h3>معاينة</h3><span class="vs">${[['d','كمبيوتر'],['m','موبايل']].map(([k,t])=>`<button type="button" data-a="lgPv" data-i="${k}" class="${LPV===k?'on':''}">${t}</button>`).join('')}</span></div><div class="lpv-b"><iframe id="lpv" title="معاينة شاشة الدخول" tabindex="-1" sandbox="allow-same-origin"></iframe></div></section>`
  +`<section class="box sgs"><div class="sgs-h"><h3>التخطيط</h3></div><div class="prs ly">${LY.map((x,i)=>{const on=val('lay')===x[0]&&(x[0]==='center'||val('pos')===x[1]);return `<button type="button" class="pre${on?' on':''}" data-a="lgLay" data-i="${i}" aria-pressed="${on}"><i class="ly-v ${x[0]} ${x[1]}"><u></u><u></u></i><b>${x[2]}</b></button>`}).join('')}</div></section>`
- +sec(ctr?'الخلفية':'اللوحة الجانبية','',[R('المحتوى','',seg('art',[['tiles','رسومات البلاطات'],['image','صورة'],['panel','لون متدرج'],['plain','لون سادة']]))]
+ +sec(ctr?'الخلفية':'اللوحة الجانبية','',[R('المحتوى','',seg('art',[['cubes','المكعبات المتحركة'],['tiles','رسومات البلاطات'],['image','صورة'],['panel','لون متدرج'],['plain','لون سادة']]))]
   .concat(art==='image'?[R('الصورة','أفقية وواضحة (مطبخ، قاعة، منتجات). تُضغط تلقائيًا.',`<div class="lgx">${val('loginImg')?`<span class="lgx-i w"><img src="${esc(val('loginImg'))}" alt="صورة الدخول الحالية"></span>`:''}${drop('fLgn',val('loginImg')?'تغيير الصورة':'اختيار صورة','من الجهاز أو الكاميرا')}${val('loginImg')?'<span class="lgx-b"><button type="button" class="b s r" data-a="lgdi">حذف الصورة</button></span>':''}<details><summary>رابط بجودة أعلى</summary><input ${attr('loginImg')} dir="ltr" value="${isData(val('loginImg'))?'':esc(val('loginImg')||'')}" placeholder="login.jpg أو https://…"></details></div>`,'top'),
    R('موضع الصورة','الجزء الذي يبقى ظاهرًا عند القص',seg('fit',[['top','أعلى'],['center','وسط'],['bottom','أسفل']])),R('تعتيم الصورة','يوضّح النص المكتوب فوقها',`<input type="range" min="0" max="85" step="5" ${attr('dim')} value="${+val('dim')||0}">`)]:[])
   .concat(art==='panel'||art==='plain'?[R('اللون','',col('c1',S().p))].concat(art==='panel'?[R('لون نهاية التدرج','',col('c2','#0a2a22'))]:[]):[])
@@ -245,7 +247,7 @@ const st=document.createElement('style');st.id='set-css';st.textContent=`
 .prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;margin-top:8px}.pre{border:2px solid transparent;border-radius:var(--rt);background:var(--s);padding:10px 10px 12px;font:inherit;color:var(--t);cursor:pointer;display:grid;gap:10px}.pre b{font-weight:500;font-size:13.5px}.pre.on{border-color:var(--p);background:color-mix(in srgb,var(--p) 8%,var(--c))}.pre:focus-visible{outline:2.5px solid var(--p);outline-offset:2px}
 .pre-v{display:grid;grid-template-columns:18px 1fr 1fr;grid-template-rows:26px 26px;gap:4px;padding:6px;background:var(--b);border-radius:var(--ri)}.pre-v u{border-radius:var(--rr);background:var(--w)}.pre-v u:nth-child(1){grid-row:1/3;background:var(--z)}.pre-v u:nth-child(2){background:var(--x)}.pre-v u:nth-child(3){background:var(--y)}.pre-v u:nth-child(4){grid-column:2/4;background:linear-gradient(90deg,var(--w) 50%,var(--m1) 50%)}
 .prs.ly{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.ly-v{height:74px;display:flex;gap:5px;padding:7px;background:var(--l);border-radius:var(--ri)}.ly-v u{background:var(--c);border-radius:6px;flex:1}.ly-v u:nth-child(2){flex:1.6;background:var(--p)}.ly-v.end{flex-direction:row-reverse}.ly-v.center{background:var(--p);align-items:center;justify-content:center}.ly-v.center u:nth-child(2){display:none}.ly-v.center u{flex:0 0 38%;height:80%}
-.smp .hd-k{gap:10px}.smp .hd-kc{min-height:118px;padding:16px;flex:1 1 130px}.smp .hd-kc[data-k=cash]{flex:1.4 1 170px}.smp .hd-kv{font-size:24px!important;padding-block:6px}.smp>.box{background:var(--bg);margin:14px 0 0}.smp table{background:var(--c);border-radius:var(--rt)}.smp-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.smp-b input{flex:1 1 140px;min-width:0}
+.smp .cards{margin:0}.smp>.box{background:var(--bg);margin:14px 0 0}.smp table{background:var(--c);border-radius:var(--rt)}.smp-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.smp-b input{flex:1 1 140px;min-width:0}
 .lpv-b{position:relative;overflow:hidden;border-radius:var(--rt);background:var(--bg);min-height:200px;direction:rtl}.lpv-b iframe{position:absolute;top:0;border:0;transform-origin:top right;border-radius:14px}
 .lgx{display:flex;flex-wrap:wrap;gap:12px;align-items:center;width:100%}.lgx-i{display:grid;place-items:center;width:92px;height:92px;border-radius:var(--rt);background:var(--s);padding:8px}.lgx-i img{max-width:100%;max-height:100%;object-fit:contain}.lgx-i.w{width:150px;padding:0;overflow:hidden}.lgx-i.w img{width:100%;height:100%;object-fit:cover}.lgx details{flex:1 1 100%}.lgx details input{width:100%;margin-top:8px}.lgx-b{display:flex;gap:6px;flex-wrap:wrap}.lgx summary{color:var(--m);font-size:13px}
 .drz{display:flex;align-items:center;gap:14px;flex:1 1 220px;border:2px dashed var(--l);border-radius:var(--rt);padding:16px 18px;cursor:pointer;color:var(--m)}.drz:hover,.drz.on{border-color:var(--p);background:color-mix(in srgb,var(--p) 6%,transparent)}.drz b{display:block;font-weight:500;color:var(--t)}.drz small{font-size:12.5px}.drz:focus-within{border-color:var(--p)}

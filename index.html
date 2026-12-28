@@ -32,7 +32,7 @@ window.GHUI=function(o,root,win){
   var c=u.pal==='custom'?[u.c1,u.c2,u.c3]:(PAL[u.pal]||PAL.classic);['--mint','--sky','--coral'].forEach(function(k,i){var h=X.test(c[i])?c[i]:PAL.classic[i];set(k,h);set(k+'k',dark(h)?'#fff':'')});
   var sc=X.test(u.sc)?u.sc:'';set('--sbg',sc);if(sc)r.setAttribute('data-sfg',dark(sc)?'light':'dark');else r.removeAttribute('data-sfg');
   set('--ubg',X.test(u.bg)?u.bg:'');
-  [['size','m'],['dens','normal'],['rad','round'],['side','dark'],['nav','full'],['tiles','color'],['tbl','lines'],['head','plain']].forEach(function(x){r.setAttribute('data-'+x[0],u[x[0]]||x[1])});
+  [['look','cubes'],['size','m'],['dens','normal'],['rad','round'],['side',u.look==='tiles'?'dark':'brand'],['nav','full'],['tiles','color'],['tbl','lines'],['head','plain']].forEach(function(x){r.setAttribute('data-'+x[0],u[x[0]]||x[1])});
   var f=FN[u.font]||FN.readex;set('--ff',f[0]);
   var doc=(win||window).document;if(f!==FN.readex&&!doc.getElementById('gf-'+u.font)){var l=doc.createElement('link');l.id='gf-'+u.font;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[1]+'&display=swap';doc.head.appendChild(l)}
   if(!root){window.__uim=u.mode||'auto';window.GHMODE()}
@@ -147,9 +147,14 @@ dialog#ldr{display:none;border:0;background:transparent;padding:0;margin:0;width
 dialog#ldr[open]{display:grid}
 #ldr::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:ldf .2s ease}
 .ldc{background:var(--c);color:var(--t);border:1px solid var(--l);border-top:4px solid var(--a);border-radius:18px;padding:26px 38px 22px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:14px;min-width:220px;max-width:min(86vw,340px);text-align:center;animation:ldp .22s ease}
-.lds{position:relative;width:58px;height:58px}
-.lds i{position:absolute;inset:0;border-radius:50%;border:5px solid var(--s)}
-.lds b{position:absolute;inset:0;border-radius:50%;border:5px solid transparent;border-top-color:var(--p);border-right-color:var(--a);animation:ldr .85s cubic-bezier(.5,.1,.5,.9) infinite}
+.lds{display:grid;place-items:center;min-height:84px}
+/* مكعب بثلاثة أوجه (أعلى، يسار، يمين) بلون واحد --cu: علامة التحميل وخلفية شاشة الدخول */
+.cu>:nth-child(1){fill:color-mix(in srgb,var(--cu) 72%,#fff)}.cu>:nth-child(2){fill:var(--cu)}.cu>:nth-child(3){fill:color-mix(in srgb,var(--cu) 78%,#000)}
+@supports(color:oklch(from red l c h)){.cu>:nth-child(1){fill:oklch(from var(--cu) calc(l + .13*(1.05 - l)*1.55) calc(c*1.06) h)}.cu>:nth-child(3){fill:oklch(from var(--cu) calc(l*.87) calc(c*.97) h)}.cu.w>:nth-child(1){fill:color-mix(in srgb,var(--cu) 40%,#fff)}.cu.w>:nth-child(3){fill:color-mix(in srgb,var(--cu) 84%,color-mix(in srgb,var(--p) 60%,#000))}}
+.cu.g{--cu:var(--p)}.cu.y{--cu:var(--a)}.cu.m{--cu:color-mix(in srgb,var(--mint,#bfe6d4) 72%,var(--p))}.cu.c{--cu:var(--coral,#ff9e85)}.cu.w{--cu:color-mix(in srgb,var(--mint,#bfe6d4) 42%,#fff)}
+.cu.o>*{fill:currentColor}.cu.o>:nth-child(1){fill-opacity:.45}.cu.o>:nth-child(3){fill-opacity:.7}
+.ldq{display:inline-block;flex:none;overflow:visible;vertical-align:middle}.ldq g{animation:ldq 1.76s ease-in-out infinite}@keyframes ldq{0%,45%,100%{transform:translateY(0)}20%{transform:translateY(-7px)}}
+.ldbx{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:220px;color:var(--m)}
 .ldt{font-weight:700;color:var(--p)}
 .ldm{font-size:12px;color:var(--m);min-height:18px}
 .ldb{width:100%;min-width:230px;height:10px;border-radius:99px;background:var(--s);overflow:hidden}
@@ -161,7 +166,7 @@ dialog#ldr[open]{display:grid}
 @keyframes ldr{to{transform:rotate(360deg)}}
 @keyframes ldf{from{opacity:0}to{opacity:1}}
 @keyframes ldp{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.lds b{animation-duration:2s}.ldc,#ldr::backdrop{animation:none}}
+@media(prefers-reduced-motion:reduce){.ldq g{animation-duration:3.5s}.ldc,#ldr::backdrop{animation:none}}
 @keyframes bz{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
 #toast{position:fixed;inset:auto auto 18px 50%;margin:0;border:0;overflow:visible;transform:translateX(-50%);background:var(--p);color:#fff;padding:8px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:92vw;text-align:center}
 #toast.on{opacity:1}#toast.er{background:#b3261e}
@@ -253,11 +258,11 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20270105"></script>
+<script src="config.js?v=20270112"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
-<dialog id="ldr" aria-live="polite" aria-label="جارٍ التنفيذ"><div class="ldc" role="status"><div class="lds"><i></i><b></b></div><div class="ldt" id="ldt">جارٍ التنفيذ…</div><div class="ldb" id="ldb" hidden><span id="ldbar"></span></div><div class="ldn" id="ldn" hidden></div><div class="lde" id="lde" hidden></div><div class="ldm" id="ldm"></div></div></dialog>
+<dialog id="ldr" aria-live="polite" aria-label="جارٍ التنفيذ"><div class="ldc" role="status"><div class="lds"></div><div class="ldt" id="ldt">جارٍ التنفيذ…</div><div class="ldb" id="ldb" hidden><span id="ldbar"></span></div><div class="ldn" id="ldn" hidden></div><div class="lde" id="lde" hidden></div><div class="ldm" id="ldm"></div></div></dialog>
 <header hidden><div id="hb"></div><div id="mods"></div><nav id="nav"></nav></header>
 <main id="v"></main>
 <div id="ps"></div>
@@ -338,7 +343,7 @@ const mainProj=list=>{const a=(list||PJ()).filter(x=>x.active!==false);return a.
 window.mainProjId=(list)=>{const p=mainProj(list);return p?p.id:''};
 window.mainProjCode=(list)=>{const p=mainProj(list);return p?p.code:''};
 window.mainWhId=(list)=>{const a=(list||[]).filter(x=>x.active!==false);const w=a.find(x=>/(المخزن\s*الرئيسي|رئيسي|main)/i.test(String(x.name||''))||/^(WH-001|WH-01)$/i.test(String(x.code||'')))||a[0]||null;return w?w.id:''};
-const RO_OK=['vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','estf','estr','estje','estback','estp','estx','vrn','pyx','pyxl','pysl','pysp','pyje','pyback','vsi','srq','srun','srp','srx','aar','srdim','srclr','srdd','srdoc'];
+const RO_OK=['hxd','hxo','hxx','hxt','hxp','dhgo','dhref','mvi','acm','vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','estf','estr','estje','estback','estp','estx','vrn','pyx','pyxl','pysl','pysp','pyje','pyback','vsi','srq','srun','srp','srx','aar','srdim','srclr','srdd','srdoc'];
 const roStrip=r=>$$(r+' [data-a]').forEach(b=>{if(!RO_OK.includes(b.dataset.a)&&(!window.btnOff||btnOff(b)))b.remove()});
 const DP=()=>D.depts||[];
 const dpf=v=>{v=String(v||'').trim().toLowerCase();return v?DP().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
@@ -373,8 +378,8 @@ const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
    - العمليات السريعة لا تُظهر شيئًا (الشريط العلوي فقط) فلا يتعطل العمل
    - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
-const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap)$/;
+const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|homeData|imp(Meta|Check|Run|Begin|End|Log))$/;
+const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap|homeData|homeDrill)$/;
 let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
 function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
 function ldrOn(a){if(LD_SKIP.test(a))return 0;ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
@@ -410,7 +415,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    - عند انقطاع الرد: نعيد المحاولة تلقائيًا، ثم نسأل الخادم «هل وصلت؟» قبل أن نقول للمستخدم إنها لم تُحفظ.
    - ما لم يتأكد حفظه يبقى على الجهاز في شريط «عمليات لم يتأكد حفظها» مع زر إعادة الإرسال، ولا يضيع بإغلاق الصفحة. */
 const NET={st:'ok',rtt:0,saved:0};
-const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap)$/;
+const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap|homeData|homeDrill)$/;
 const FREE_ACT=['bootstrap','login','pub','ping','ridState','forgotPw','resetPw'];
 const NO_RETRY=['forgotPw','resetPw','ping','ctTick'];
 const NO_BOX=/^(changePw|saveUser|saveSecurity|revokeSessions|attach|saveMyProfile|saveSettings|impRun|impBegin|impEnd|readNotif|backup)$/; // لا تُحفظ على الجهاز: كلمات مرور أو ملفات كبيرة
@@ -514,7 +519,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20270105'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20270112'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -684,10 +689,25 @@ const MARK_='<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22"
 /* بلاطات شاشة الدخول (تظهر عند عدم اختيار صورة لشاشة الدخول من الإعدادات) */
 const MOSAIC='<div class="mz"><div style="grid-column:1 / span 3;grid-row:1 / span 2;background:var(--p)"><svg viewBox="0 -110 760 530" preserveAspectRatio="xMinYMax slice"><path d="M40 262h300v96a86 86 0 0 1-86 86H126a86 86 0 0 1-86-86z" fill="var(--a)"/><rect x="8" y="230" width="364" height="34" rx="17" fill="#FFFFFF"/><path d="M130 196c0-26 22-26 22-52M190 196c0-26 22-26 22-52M250 196c0-26 22-26 22-52" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="13" stroke-linecap="round"/></svg></div><div style="grid-column:4;grid-row:1;background:var(--a)"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><circle cx="100" cy="100" r="68" fill="#FFFFFF"/><circle cx="100" cy="100" r="42" fill="var(--coral)"/><path d="M100 58a42 42 0 0 1 42 42h-42z" fill="var(--p)"/></svg></div><div style="grid-column:4;grid-row:2;background:var(--sky)"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><rect x="66" y="98" width="68" height="62" rx="8" fill="color-mix(in srgb,var(--sky) 45%,#10204a)"/><rect x="28" y="98" width="34" height="62" rx="8" fill="#FFFFFF"/><rect x="138" y="98" width="34" height="62" rx="8" fill="#FFFFFF"/><rect x="47" y="42" width="50" height="52" rx="8" fill="#FFFFFF"/><rect x="103" y="42" width="50" height="52" rx="8" fill="var(--coral)"/></svg></div><div style="grid-column:1 / span 2;grid-row:3 / span 2;background:var(--coral)"><svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="292" width="400" height="108" fill="var(--ink)"/><path d="M20 342h60M130 342h60M240 342h60M350 342h50" stroke="var(--a)" stroke-width="8" stroke-linecap="round"/><rect x="128" y="132" width="222" height="132" rx="14" fill="#FFFFFF"/><path d="M122 264V176H78a20 20 0 0 0-17 9l-22 34a20 20 0 0 0-3 11v34z" fill="var(--p)"/><path d="M108 190v32H56l17-26a12 12 0 0 1 10-6z" fill="var(--sky)"/><circle cx="92" cy="268" r="27" fill="var(--ink)"/><circle cx="92" cy="268" r="11" fill="#FFFFFF"/><circle cx="288" cy="268" r="27" fill="var(--ink)"/><circle cx="288" cy="268" r="11" fill="#FFFFFF"/><path d="M205 196h68v14a24 24 0 0 1-24 24h-20a24 24 0 0 1-24-24z" fill="var(--a)"/><rect x="196" y="184" width="86" height="12" rx="6" fill="var(--p)"/></svg></div><div style="grid-column:3 / span 2;grid-row:3;background:var(--mint)"><svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice"><rect x="64" y="112" width="34" height="90" rx="9" fill="var(--p)"/><rect x="118" y="82" width="34" height="120" rx="9" fill="var(--p)"/><rect x="172" y="98" width="34" height="104" rx="9" fill="var(--p)"/><rect x="226" y="58" width="34" height="144" rx="9" fill="var(--p)"/><rect x="280" y="36" width="34" height="166" rx="9" fill="#FFFFFF"/></svg></div><div style="grid-column:3;grid-row:4;background:#FFFFFF"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><circle cx="100" cy="100" r="54" fill="var(--p)"/><path d="M76 101l17 17 33-35" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="grid-column:4;grid-row:4;background:var(--ink)"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet"><path d="M58 38h84v124l-21-13-21 13-21-13-21 13z" fill="#FFFFFF"/><path d="M78 70h44M78 94h44M78 118h24" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/></svg></div></div>';
 /* واجهة الدخول: الإعدادات في settings.lgn (JSON) وتُضبط من الإعدادات ← واجهة الدخول؛ نفس الدوال ترسم المعاينة هناك */
-const LG=v=>{let o={};try{o=typeof v==='string'?JSON.parse(v||'{}')||{}:v||{}}catch(e){}return Object.assign({lay:'split',pos:'start',art:'',ttl:'أهلًا بعودتك',sub:'',btn:'دخول',hl:'',hs:'',note:'',ntp:'info',foot:'',lsz:'m',fit:'center',dim:35,c1:'',c2:''},o)};
+/* مكعب متساوي القياس: مركز وجهه العلوي (x,y) ونصف عرضه w ونصف عمقه h وارتفاعه t */
+const CUBE=(x,y,w,h,t,k,a='')=>`<g class="cu ${k}"${a}><path d="M${x} ${y-h}L${x+w} ${y}L${x} ${y+h}L${x-w} ${y}Z"/><path d="M${x-w} ${y}L${x} ${y+h}V${y+h+t}L${x-w} ${y+t}Z"/><path d="M${x+w} ${y}L${x} ${y+h}V${y+h+t}L${x+w} ${y+t}Z"/></g>`;
+/* علامة التحميل: أربعة مكعبات ترتفع بالدور. mono = بلون النص (داخل الأزرار) */
+const LDC=(n=72,mono)=>`<svg class="ldq" viewBox="2 0 44 46" width="${n}" height="${n}" aria-hidden="true">${[[24,14,'g'],[14,21,'y'],[34,21,'m'],[24,28,'c']].map((c,i)=>CUBE(c[0],c[1],9,5,10,mono?'o':c[2],` style="animation-delay:${i*.22}s"`)).join('')}</svg>`;
+const ldFill=r=>{(r||document).querySelectorAll('.ldbx:not([data-f])').forEach(e=>{e.dataset.f=1;e.insertAdjacentHTML('afterbegin',LDC(64))})};
+document.querySelector('.lds').innerHTML=LDC(84);
+/* مشهد شاشة الدخول: أعمدة ترتفع وتنخفض ببطء كأرصدة المخزن، وبعضها عليه كرتونة. الترتيب ثابت في كل مرة */
+let SCN='';
+const CUBES=()=>{if(SCN)return SCN;let z=11,o='';const R=()=>(z=z*16807%2147483647)/2147483647,W=62,H=36;
+  for(let s=0;s<17;s++)for(let i=0;i<=s;i++){const x=720+(2*i-s)*W,y=250+s*H;if(x<-80||x>1520||y>1010)continue;
+    const r=R(),k=r<.34?'g':r<.64?'m':r<.78?'y':r<.93?'w':'c',up=Math.round(-46+R()*76),d=(8+R()*5).toFixed(1),dl=(R()*13).toFixed(1),am=Math.round(18+R()*26),bx=R()<.1&&k!=='c';
+    o+=`<g class="cp" style="--up:-${am}px;animation-duration:${d}s;animation-delay:-${dl}s">${CUBE(x,y+up,W,H,330,k)}${bx?CUBE(x,y+up-27,30,17.4,26,'c'):''}</g>`}
+  return SCN=`<svg class="scn" viewBox="0 0 1440 900" preserveAspectRatio="xMinYMax slice">${o}</svg>`};
+const LG=v=>{let o={};try{o=typeof v==='string'?JSON.parse(v||'{}')||{}:v||{}}catch(e){}return Object.assign({lay:'center',pos:'start',art:'',ttl:'أهلًا بعودتك',sub:'',btn:'دخول',hl:'',hs:'',note:'',ntp:'info',foot:'',lsz:'m',fit:'center',dim:35,c1:'',c2:''},o)};
 const okImg=im=>!!im&&/^(https?:\/\/|data:image\/|[\w.\/-]+$)/.test(im);
-const authArt=(c,L)=>{const im=String(c.loginImg||''),has=okImg(im),art=L.art==='image'&&!has?'tiles':L.art||(has?'image':'tiles'),tx=L.hl||L.hs?`<div class="ah-t">${L.hl?`<b>${esc(L.hl)}</b>`:''}${L.hs?`<span>${esc(L.hs)}</span>`:''}</div>`:'';
+const authArt=(c,L)=>{const im=String(c.loginImg||''),has=okImg(im),tl=document.documentElement.dataset.look==='tiles',a0=L.art==='tiles'&&!L.av&&!tl?'':L.art, /* «البلاطات» المحفوظة قبل شكل المكعبات تتحول له، ومن يختارها الآن تبقى */
+  art=a0==='image'&&!has?'cubes':a0||(has?'image':tl?'tiles':'cubes'),tx=L.hl||L.hs?`<div class="ah-t">${L.hl?`<b>${esc(L.hl)}</b>`:''}${L.hs?`<span>${esc(L.hs)}</span>`:''}</div>`:'';
   if(art==='tiles')return{art,html:MOSAIC,css:''};
+  if(art==='cubes')return{art,html:L.lay==='center'?CUBES().replace('xMinYMax','xMidYMax'):CUBES(),css:''};
   if(art==='image')return{art,html:`<i class="ah-d" style="opacity:${(+L.dim||0)/100}"></i>`+tx,css:`background-image:url("${im.replace(/["\\\n\r()]/g,x=>encodeURIComponent(x))}");background-position:${L.fit}`};
   const c1=L.c1||c.p,c2=L.c2||(art==='panel'?`color-mix(in srgb,${c1} 62%,#06110d)`:c1);
   return{art,html:(art==='panel'?`<div class="ah-m">${brandMark()}</div>`:'')+tx,css:`background:${art==='panel'?`linear-gradient(140deg,${c1},${c2})`:c1};color:${GHDARK(c1)?'#fff':'#15201d'}`}};
@@ -702,7 +722,7 @@ function loginView(){
   setTitle();
   $('header').hidden=true;applyTheme();const c=S();
   const L=LG(c.lgn);$('#v').innerHTML=authShell(loginForm(c,L),c,L);
-  const go=async()=>{const b=$('#lb');if(b.disabled)return;if(!$('#lu').value.trim()||!$('#lp').value){toast('اكتب اسم المستخدم وكلمة المرور',1);return}b.disabled=true;const b0=b.innerHTML;b.textContent='جارٍ الدخول…';BH={};
+  const go=async()=>{const b=$('#lb');if(b.disabled)return;if(!$('#lu').value.trim()||!$('#lp').value){toast('اكتب اسم المستخدم وكلمة المرور',1);return}b.disabled=true;const b0=b.innerHTML;b.innerHTML=LDC(28,1)+'جارٍ الدخول…';BH={};
     try{const j=await api('login',{username:$('#lu').value.trim(),password:$('#lp').value,boot:1});tok=j.token;tokSet(tok);secTouch(1);D.user=j.user;mod='';view='';
       if(j.boot){const o=bootMerge(j.boot);applyBoot(o);bootStore();secBootCheck();fbStart();boxCheck()}else if(!await load()){D.user=null;out();toast('تم التحقق من حسابك لكن تعذر تحميل البيانات. اضغط دخول مرة أخرى',1)}
     }catch(e){toast(e.message,1)}finally{b.disabled=false;b.innerHTML=b0}};
@@ -863,37 +883,37 @@ A.nu=i=>{
 };
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20270105"></script>
-<script src="mod-fields.js?v=20270105"></script>
-<script src="mod-procurement.js?v=20270105"></script>
-<script src="mod-inventory.js?v=20270105"></script>
-<script src="mod-accounting.js?v=20270105"></script>
-<script src="mod-extras.js?v=20270105"></script>
-<script src="mod-finance2.js?v=20270105"></script>
-<script src="mod-hr.js?v=20270105"></script>
-<script src="mod-mfg.js?v=20270105"></script>
-<script src="mod-costing.js?v=20270105"></script>
-<script src="mod-import.js?v=20270105"></script>
-<script src="mod-dim.js?v=20270105"></script>
-<script src="mod-bank.js?v=20270105"></script>
-<script src="mod-contracts.js?v=20270105"></script>
-<script src="mod-procure2.js?v=20270105"></script>
-<script src="mod-approvals.js?v=20270105"></script>
-<script src="mod-pinv.js?v=20270105"></script>
-<script src="mod-sales.js?v=20270105"></script>
-<script src="mod-catering.js?v=20270105"></script>
-<script src="mod-svc.js?v=20270105"></script>
-<script src="mod-nav.js?v=20270105"></script>
-<script src="mod-profile.js?v=20270105"></script>
-<script src="mod-tabs.js?v=20270105"></script>
-<script src="mod-ux.js?v=20270105"></script>
-<script src="mod-tbl.js?v=20270105"></script>
-<script src="mod-mobile.js?v=20270105"></script>
-<script src="mod-settings.js?v=20270105"></script>
-<script src="mod-mvx.js?v=20270105"></script>
-<script src="mod-dash.js?v=20270105"></script>
-<script src="mod-perm.js?v=20270105"></script>
-<script src="mod-ui.js?v=20270105"></script>
+<script src="export.js?v=20270112"></script>
+<script src="mod-fields.js?v=20270112"></script>
+<script src="mod-procurement.js?v=20270112"></script>
+<script src="mod-inventory.js?v=20270112"></script>
+<script src="mod-accounting.js?v=20270112"></script>
+<script src="mod-extras.js?v=20270112"></script>
+<script src="mod-finance2.js?v=20270112"></script>
+<script src="mod-hr.js?v=20270112"></script>
+<script src="mod-mfg.js?v=20270112"></script>
+<script src="mod-costing.js?v=20270112"></script>
+<script src="mod-import.js?v=20270112"></script>
+<script src="mod-dim.js?v=20270112"></script>
+<script src="mod-bank.js?v=20270112"></script>
+<script src="mod-contracts.js?v=20270112"></script>
+<script src="mod-procure2.js?v=20270112"></script>
+<script src="mod-approvals.js?v=20270112"></script>
+<script src="mod-pinv.js?v=20270112"></script>
+<script src="mod-sales.js?v=20270112"></script>
+<script src="mod-catering.js?v=20270112"></script>
+<script src="mod-svc.js?v=20270112"></script>
+<script src="mod-nav.js?v=20270112"></script>
+<script src="mod-profile.js?v=20270112"></script>
+<script src="mod-tabs.js?v=20270112"></script>
+<script src="mod-ux.js?v=20270112"></script>
+<script src="mod-tbl.js?v=20270112"></script>
+<script src="mod-mobile.js?v=20270112"></script>
+<script src="mod-settings.js?v=20270112"></script>
+<script src="mod-mvx.js?v=20270112"></script>
+<script src="mod-dash.js?v=20270112"></script>
+<script src="mod-perm.js?v=20270112"></script>
+<script src="mod-ui.js?v=20270112"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
@@ -1173,6 +1193,7 @@ addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20270105">
+<link rel="stylesheet" href="theme-tiles.css?v=20270112">
+<link rel="stylesheet" href="theme-cubes.css?v=20270112">
 </body>
 </html>
