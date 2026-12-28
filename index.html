@@ -251,7 +251,7 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20261230"></script>
+<script src="config.js?v=20261231"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
@@ -367,7 +367,7 @@ const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
    - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
 const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta)$/;
+const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport)$/;
 let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
 function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
 function ldrOn(a){if(LD_SKIP.test(a))return 0;ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
@@ -403,7 +403,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    - عند انقطاع الرد: نعيد المحاولة تلقائيًا، ثم نسأل الخادم «هل وصلت؟» قبل أن نقول للمستخدم إنها لم تُحفظ.
    - ما لم يتأكد حفظه يبقى على الجهاز في شريط «عمليات لم يتأكد حفظها» مع زر إعادة الإرسال، ولا يضيع بإغلاق الصفحة. */
 const NET={st:'ok',rtt:0,saved:0};
-const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube)$/;
+const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport)$/;
 const FREE_ACT=['bootstrap','login','pub','ping','ridState','forgotPw','resetPw'];
 const NO_RETRY=['forgotPw','resetPw','ping','ctTick'];
 const NO_BOX=/^(changePw|saveUser|saveSecurity|revokeSessions|attach|saveMyProfile|saveSettings|impRun|impBegin|impEnd|readNotif|backup)$/; // لا تُحفظ على الجهاز: كلمات مرور أو ملفات كبيرة
@@ -507,7 +507,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20261230'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20261231'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -522,7 +522,7 @@ function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'er on':'o
   try{if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}}catch(x){}
   clearTimeout(toast.t);toast.t=setTimeout(()=>{t.className='';try{if(t.matches(':popover-open'))t.hidePopover()}catch(x){}},3800)}
 /* تاريخ العكس: كل عملية عكس/إلغاء مرحَّل تطلب تاريخ العكس (إلزامي) والافتراضي تاريخ العملية الأصلية */
-const REV_ACTS=['reverseJE','reversePay','reverseRct','cancelSinv','cancelPinv','cancelPay','unpayPay','ordDepRev','mfgReopen','reverseMfgDoc','cancelTransfer','undoAdvSettle','cancelAdv','undoDep','bkOpenRev','reverseDoc','cancelTrf'];
+const REV_ACTS=['reverseJE','reversePay','reverseRct','cancelSinv','cancelPinv','cancelPay','unpayPay','ordDepRev','mfgReopen','reverseMfgDoc','cancelTransfer','undoAdvSettle','cancelAdv','undoDep','bkOpenRev','reverseDoc','reopenIss','cancelTrf'];
 function origDate(id){
   let hit=null;const find=a=>{if(!hit&&Array.isArray(a))hit=a.find(x=>x&&x.id===id)||null};
   Object.keys(D).forEach(k=>{const m=D[k];if(m&&typeof m==='object'&&!Array.isArray(m))Object.keys(m).forEach(p=>find(m[p]));else find(m)});
@@ -786,9 +786,9 @@ const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_p
  inv:['المخازن',[['i_dash','لوحة التحكم'],['i_stock','الأرصدة'],['i_req','طلبات الصرف'],['i_grn','الاستلام'],['i_iss','الصرف'],['i_trf','التحويلات'],['i_cnt','الجرد'],['i_items','الأصناف'],['i_wh','المخازن']]],
  acc:['الحسابات',[['c_dash','لوحة التحكم'],['c_je','القيود اليومية'],['c_vch','المقبوضات والمدفوعات'],['c_ap','الموردون والسداد'],['c_gl','دفتر الأستاذ'],['c_tb','ميزان المراجعة'],['c_rep','قائمة الدخل'],['c_bs','المركز المالي'],['c_age','تقادم أرصدة الموردين'],['c_accrual_report','تقرير الاستحقاقات'],['c_coa','دليل الحسابات'],['c_icat','تصنيفات الأصناف'],['c_prj','الفروع ومراكز الربح'],['c_map','ربط الحسابات'],['c_bud','الموازنات'],['c_trn','التحويلات'],['c_chq','الشيكات'],['c_bnk','التسوية البنكية'],['c_adv','العهد والسلف'],['c_fa','الأصول الثابتة'],['c_per','الفترات والفحص'],['c_dim','التحليل متعدد الأبعاد'],['c_cc','مراكز التكلفة'],['c_bk','البنوك والخزينة'],['c_chk','فحص سلامة الدفاتر'],['c_bvr','تقرير الموازنة'],['c_bct','رقابة الموازنة']]],
  hr:['الموارد البشرية',[['h_emp','الموظفون'],['h_lv','الإجازات'],['h_pay','الرواتب']]],
- sal:['المبيعات',[['s_dash','لوحة التحكم'],['s_cus','العملاء'],['s_svc','دليل الخدمات'],['s_ord','طلبات المناسبات'],['s_pkg','باقات المنيو'],['s_inv','فواتير المبيعات'],['s_rep','التقارير']]],
- mfg:['الإنتاج والتكاليف',[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','الوجبات وبطاقة التكلفة'],['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة'],['m_alloc','المصروفات الفعلية'],['m_rep','التقارير والتخطيط']]],
- imp:['الاستيراد',[['i_imp','استيراد من Excel'],['i_log','سجل الاستيراد']]],
+ sal:['المبيعات',[['s_dash','لوحة التحكم'],['s_cus','العملاء'],['s_svc','دليل الخدمات'],['s_pl','قوائم الأسعار'],['s_ord','طلبات المناسبات'],['s_pkg','باقات المنيو'],['s_inv','فواتير المبيعات'],['s_rep','التقارير']]],
+ mfg:['الإنتاج والتكاليف',[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','المنتجات وبطاقة التكلفة'],['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة'],['m_alloc','المصروفات الفعلية'],['m_rep','التقارير والتخطيط']]],
+ imp:['الاستيراد',[['i_imp','استيراد من Excel'],['i_upd','تعديل التكويدات من Excel'],['i_log','سجل الاستيراد']]],
  ap:['الاعتمادات',[['ap_in','صندوق الاعتمادات'],['ap_dl','التفويض'],['ap_cfg','سلاسل الاعتماد'],['ap_hist','سجل القرارات']]]};
 const VB=[['v','عرض'],['c','إنشاء/تعديل'],['a','اعتماد/ترحيل'],['d','حذف/إلغاء'],['x','تقارير']];
 const MODN={proc:'المشتريات',inv:'المخازن',acc:'الحسابات',hr:'الموارد البشرية',mfg:'الإنتاج والتكاليف',sal:'المبيعات',imp:'الاستيراد'};
@@ -858,35 +858,35 @@ A.nu=i=>{
 };
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20261230"></script>
-<script src="mod-procurement.js?v=20261230"></script>
-<script src="mod-inventory.js?v=20261230"></script>
-<script src="mod-accounting.js?v=20261230"></script>
-<script src="mod-extras.js?v=20261230"></script>
-<script src="mod-finance2.js?v=20261230"></script>
-<script src="mod-hr.js?v=20261230"></script>
-<script src="mod-mfg.js?v=20261230"></script>
-<script src="mod-costing.js?v=20261230"></script>
-<script src="mod-import.js?v=20261230"></script>
-<script src="mod-dim.js?v=20261230"></script>
-<script src="mod-bank.js?v=20261230"></script>
-<script src="mod-contracts.js?v=20261230"></script>
-<script src="mod-procure2.js?v=20261230"></script>
-<script src="mod-approvals.js?v=20261230"></script>
-<script src="mod-pinv.js?v=20261230"></script>
-<script src="mod-sales.js?v=20261230"></script>
-<script src="mod-catering.js?v=20261230"></script>
-<script src="mod-svc.js?v=20261230"></script>
-<script src="mod-nav.js?v=20261230"></script>
-<script src="mod-profile.js?v=20261230"></script>
-<script src="mod-tabs.js?v=20261230"></script>
-<script src="mod-ux.js?v=20261230"></script>
-<script src="mod-tbl.js?v=20261230"></script>
-<script src="mod-mobile.js?v=20261230"></script>
-<script src="mod-settings.js?v=20261230"></script>
-<script src="mod-mvx.js?v=20261230"></script>
-<script src="mod-dash.js?v=20261230"></script>
-<script src="mod-ui.js?v=20261230"></script>
+<script src="export.js?v=20261231"></script>
+<script src="mod-procurement.js?v=20261231"></script>
+<script src="mod-inventory.js?v=20261231"></script>
+<script src="mod-accounting.js?v=20261231"></script>
+<script src="mod-extras.js?v=20261231"></script>
+<script src="mod-finance2.js?v=20261231"></script>
+<script src="mod-hr.js?v=20261231"></script>
+<script src="mod-mfg.js?v=20261231"></script>
+<script src="mod-costing.js?v=20261231"></script>
+<script src="mod-import.js?v=20261231"></script>
+<script src="mod-dim.js?v=20261231"></script>
+<script src="mod-bank.js?v=20261231"></script>
+<script src="mod-contracts.js?v=20261231"></script>
+<script src="mod-procure2.js?v=20261231"></script>
+<script src="mod-approvals.js?v=20261231"></script>
+<script src="mod-pinv.js?v=20261231"></script>
+<script src="mod-sales.js?v=20261231"></script>
+<script src="mod-catering.js?v=20261231"></script>
+<script src="mod-svc.js?v=20261231"></script>
+<script src="mod-nav.js?v=20261231"></script>
+<script src="mod-profile.js?v=20261231"></script>
+<script src="mod-tabs.js?v=20261231"></script>
+<script src="mod-ux.js?v=20261231"></script>
+<script src="mod-tbl.js?v=20261231"></script>
+<script src="mod-mobile.js?v=20261231"></script>
+<script src="mod-settings.js?v=20261231"></script>
+<script src="mod-mvx.js?v=20261231"></script>
+<script src="mod-dash.js?v=20261231"></script>
+<script src="mod-ui.js?v=20261231"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
@@ -1166,6 +1166,6 @@ addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20261230">
+<link rel="stylesheet" href="theme-tiles.css?v=20261231">
 </body>
 </html>

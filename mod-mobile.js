@@ -69,7 +69,7 @@ window.ssSheet=(sel,pick)=>{
 /* ---------- ٣) الجداول على الهاتف ---------- */
 const clean=h=>h.textContent.replace(/[⇅↑↓▲▼↕]/g,'').replace(/\s+/g,' ').trim();
 const WIDE=/^(البند|البيان|الصنف|الخامة|الحساب|الوصف|الطرف|ملاحظات|المكوّن|الأبعاد)/;
-const NAME=/^(الاسم|اسم|الصنف|العميل|المورد|الحساب|الوجبة|البيان|المستند|الخدمة|الفرع|الإدارة|المنتج|الأصل)/;
+const NAME=/^(الاسم|اسم|الصنف|العميل|المورد|الحساب|البيان|المستند|الخدمة|الفرع|الإدارة|المنتج|الأصل)/;
 const kind=t=>{const b=t.tBodies[0],n=t.tHead.rows[0].cells.length;
   if(t.dataset.lg||t.id==='jl'||(b&&b.querySelector('td>input:not([type=checkbox]):not([type=hidden]),td select,td textarea')))return 'e';
   if(n<3)return '';
