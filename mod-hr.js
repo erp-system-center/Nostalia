@@ -30,7 +30,7 @@ A.estmx=i=>{const p=String(i||'').split('|');A.estm(p[0],undefined,undefined,p[1
 A.nem=i=>{const x=i?emO(i):{hire:today(),leaveBal:21,basic:0,allow:0,ded:0};
   mdl(i?'تعديل موظف':'موظف جديد',fld('الاسم','name',x.name,'text','full')+fld('الرقم القومي','nid',x.nid)+fld('الوظيفة','title',x.title)+dsl('الإدارة',x.dept||'','','dept',1)+fld('تاريخ التعيين','hire',x.hire,'date')+psl('الفرع الافتراضي لتحميل الراتب',x.proj)
   +(isM()?fld('الأساسي الشهري','basic',x.basic,'number')+fld('البدلات','allow',x.allow,'number')+fld('استقطاع ثابت (تأمينات/ضرائب)','ded',x.ded,'number')+'<div class="full mu">المسير يقرأ «الأساسي» وحده من البطاقة؛ أما البدلات والاستقطاعات والمكافآت والجزاءات وخصم السلف فتُدخل يدويًا داخل المسير (قيمتا البدلات والاستقطاع هنا للمرجع فقط).</div>':'<div class="full mu">الأجر والبدلات يحددها مدير الموارد البشرية.</div>')
-  +fld('رصيد الإجازة السنوية (أيام)','leaveBal',x.leaveBal,'number')+fld('الحساب البنكي/المحفظة','bank',x.bank)+fld('الهاتف','phone',x.phone)+fld('البريد','email',x.email)+fld('ملاحظات','note',x.note,'text','full')+(i?attBox('EMP',i):''),
+  +fld('رصيد الإجازة السنوية (أيام)','leaveBal',x.leaveBal,'number')+fld('الحساب البنكي/المحفظة','bank',x.bank)+fld('الهاتف','phone',x.phone)+fld('البريد','email',x.email)+fld('ملاحظات','note',x.note,'text','full')+XFH('Employees',x)+(i?attBox('EMP',i):''),
   ()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}if(!isM()){delete o.basic;delete o.allow;delete o.ded;if(i){o.basic=x.basic;o.allow=x.allow;o.ded=x.ded}}return run('saveEmp',o,'تم الحفظ')});if(i)attInit&&attInit()};
 A.tem=i=>{const e=emO(i);mdl('إنهاء خدمة '+e.name,fld('تاريخ انتهاء الخدمة','date',today(),'date'),()=>run('termEmp',{id:i,ver:e.ver,date:rd().date},'تم إنهاء الخدمة'),'تأكيد')};
 A.rem=i=>{const e=emO(i);if(confirm('إعادة تفعيل '+e.name+'؟'))run('termEmp',{id:i,ver:e.ver,reactivate:true},'تم')};
@@ -174,7 +174,7 @@ A.vrn=i=>{const r=HR().runs.find(x=>x.id==i);if(!r)return;pyReset();PYID=r.id;PY
   const acts='<div class="full py-bar">'+(editable?`<button class="b" data-a="pys" data-i="${r.id}">حفظ التعديلات</button>`:'')
     +(draft&&isM()&&canW()?`<button class="b g" data-a="pya" data-i="${r.id}">${postingPending?'استكمال اعتماد وترحيل':'اعتماد وترحيل'}</button>`:'')
     +(draft?`<button class="b r" data-a="pyc" data-i="${r.id}">${canW()?'حذف المسودة':'إلغاء'}</button>`:(r.st==='معتمد'&&isM()?`<button class="b r" data-a="pyc" data-i="${r.id}">إلغاء المسير</button>`:''))
-    +(r.st==='معتمد'&&D.user.role==='admin'?`<button class="b o" data-a="pyo" data-i="${r.id}">إعادة فتح للتعديل</button>`:'')
+    +(r.st==='معتمد'&&canA('h_pay','reopenPay')?`<button class="b o" data-a="pyo" data-i="${r.id}">إعادة فتح للتعديل</button>`:'')
     +`<button class="b o" data-a="pyx" data-i="${r.id}">طباعة المسير</button><button class="b o" data-a="pyxl" data-i="${r.id}">Excel</button><button class="b o" data-a="pysl" data-i="${r.id}">قسائم الرواتب (الكل)</button></div>`;
   mdl('مسير '+r.no+' — '+r.period+' — '+(r.date||pEnd(r.period))+' ('+r.st+')',
     `<div class="full" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${stepper(r)}${je}<span class="mu">أعدّه: ${esc(r.byName||'')}${r.actBy?' · اعتمده: '+esc(r.actBy):''}</span></div>`+kpi+filt+editNote+bulk+`<div class="full">${runTbl(r,editable)}</div>`+payList+payBox+acts+attBox('PAYRUN',r.id),null);

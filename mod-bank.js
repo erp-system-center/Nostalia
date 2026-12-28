@@ -56,7 +56,7 @@ A.nbk=i=>{
     `<div id="bkAccLink" ${i?'':'style="display:none"'}>${sel('الحساب المرتبط','acc',[['','— اختر —']].concat(cur),x.acc||'')}</div>`+
     `<div id="bkBank">${fld('اسم البنك','bankName',x.bankName||'')+fld('الفرع','branch',x.branch||'')+fld('رقم الحساب','accNo',x.accNo||'')+fld('الآيبان IBAN','iban',x.iban||'')+fld('السويفت SWIFT','swift',x.swift||'')}</div>`+
     fld('العملة (للبيان)','currency',x.currency||'EGP')+fld('أمين الخزينة / المسؤول','custodian',x.custodian||'')+fld('حد أدنى للرصيد (تنبيه)','minBal',x.minBal||0,'number')+
-    (i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):fld('رصيد افتتاحي (اختياري)','opening','','number')+fld('تاريخ الرصيد الافتتاحي','openDate',today(),'date'))+fld('ملاحظات','note',x.note||'','text','full'),
+    (i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):fld('رصيد افتتاحي (اختياري)','opening','','number')+fld('تاريخ الرصيد الافتتاحي','openDate',today(),'date'))+fld('ملاحظات','note',x.note||'','text','full')+XFH('Banks',x),
     ()=>{const o=rd();
       if(!i){if(o.mode==='link'&&!o.acc){toast('اختر الحساب المرتبط',1);return false}
         o.newAcc=o.mode==='new';if(o.newAcc)delete o.acc}

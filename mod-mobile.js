@@ -60,7 +60,7 @@ window.ssSheet=(sel,pick)=>{
   if(SH&&SH.sel===sel)return;
   const lb=sel.closest('.ss'),td=lb&&lb.closest('td'),fl=lb&&lb.parentElement.querySelector(':scope>label'),t=(td&&td.dataset.l)||(fl&&fl.textContent)||sel.getAttribute('aria-label')||'اختر';
   const all=[...sel.options].filter(o=>!o.disabled);
-  const draw=q=>{const k=ARN(q).trim(),L=k?all.filter(o=>ARN(o.textContent).includes(k)):all;
+  const draw=q=>{const k=ARN(q).trim(),L=k?all.filter(o=>ARN(o.textContent+' '+(o.dataset.bc||'')).includes(k)):all;
     return L.length?L.slice(0,400).map(o=>`<button type="button" class="mn-i${o.index===sel.selectedIndex?' on':''}" data-ix="${o.index}"><span>${esc(o.textContent.trim())||'—'}</span></button>`).join('')+(L.length>400?'<p class="mu" style="padding:8px 14px">اكتب في البحث لعرض باقي القائمة.</p>':''):'<p class="mu" style="padding:14px">لا توجد نتائج</p>'};
   const w=sheet({title:String(t).trim(),html:draw(''),search:all.length>9?'بحث في القائمة':'',onSearch:(q,b)=>{b.innerHTML=draw(q);b.scrollTop=0}});
   SH.sel=sel;w.querySelector('.sht-b').onclick=e=>{const b=e.target.closest('[data-ix]');if(!b)return;e.stopPropagation();const o=sel.options[+b.dataset.ix];sheetClose();if(o)pick(o)};
@@ -110,7 +110,7 @@ MQ.addEventListener('change',plan);
 
 /* ---------- الشريط العلوي على الهاتف ---------- */
 A.mmore=()=>{const b=$('#hb [data-a=mmore]');menuAt(b,'خيارات الشاشة',[['',[
-  {t:'تصدير الشاشة إلى Excel',ic:'imp',go:()=>A.xl()},{t:'تحديث البيانات',ic:'undo',go:()=>A.ref()},
+  ...(canA('g_gen','uiXls')?[{t:'تصدير الشاشة إلى Excel',ic:'imp',go:()=>A.xl()}]:[]),{t:'تحديث البيانات',ic:'undo',go:()=>A.ref()},
   {t:'حالة الاتصال والحفظ',ic:'ok',s:($('#netc')||{}).textContent||'',go:()=>A.netbox()}]]])};
 A.msrch=()=>{const all=[];avMods().forEach(k=>MODS[k].nav().filter(n=>tl(n[0])!=='x').forEach(n=>all.push({k,v:n[0],t:n[1],m:MODS[k].title})));
   const draw=v=>{const z=ARN(v).trim(),L=z?all.filter(x=>ARN(x.t+' '+x.m).includes(z)):all;let g='';

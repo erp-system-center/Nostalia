@@ -111,7 +111,7 @@ V.c_cc=()=>head('مراكز التكلفة',isM()?'ncc':'','+ مركز تكلف�
 A.ncc=i=>{
   const x=i?CC().find(c=>c.id==i):{active:true};
   const all=ordered().map(o=>o[0]).filter(c=>c.id!=i&&(c.active||c.id==x.parent));
-  mdl(i?'تعديل مركز تكلفة':'مركز تكلفة جديد',fld(x.used?'الكود (مقفل: عليه حركات)':'الكود (اتركه فارغًا للترقيم التلقائي CC-001)','code',x.code||'')+fld('الاسم','name',x.name||'','text','full')+sel('المركز الأب (اختياري)','parent',[['','— مركز رئيسي —']].concat(all.map(c=>[c.id,c.code+' · '+c.name])),x.parent||'','full')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
+  mdl(i?'تعديل مركز تكلفة':'مركز تكلفة جديد',fld(x.used?'الكود (مقفل: عليه حركات)':'الكود (اتركه فارغًا للترقيم التلقائي CC-001)','code',x.code||'')+fld('الاسم','name',x.name||'','text','full')+sel('المركز الأب (اختياري)','parent',[['','— مركز رئيسي —']].concat(all.map(c=>[c.id,c.code+' · '+c.name])),x.parent||'','full')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):'')+XFH('CostCenters',x),
   ()=>run('saveCC',{...rd(),id:i||undefined,ver:x.ver},'تم حفظ مركز التكلفة'));
   if(i&&x.used)$('#m [name=code]').readOnly=true;
 };

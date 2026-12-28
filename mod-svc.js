@@ -10,7 +10,7 @@ const catOf=n=>SV().cats.find(c=>c.active&&c.name===n);
 const effRev=s=>{if(s.revAcc&&accNm(SV().revAccs,s.revAcc))return accNm(SV().revAccs,s.revAcc);const c=catOf(s.cat);return c&&c.revAcc&&accNm(SV().revAccs,c.revAcc)?accNm(SV().revAccs,c.revAcc)+' <small class="mu">(من التصنيف)</small>':'<span class="mu">إيرادات المبيعات (افتراضي)</span>'};
 const effExp=s=>{if(s.acc&&accNm(SV().expAccs,s.acc))return accNm(SV().expAccs,s.acc);const c=catOf(s.cat);return c&&c.expAcc&&accNm(SV().expAccs,c.expAcc)?accNm(SV().expAccs,c.expAcc)+' <small class="mu">(من التصنيف)</small>':'<span class="mu">مصروف الخدمات (افتراضي)</span>'};
 const canS=()=>D.sal&&['admin','officer','manager'].includes(D.sal.role);
-const canP=()=>D.user&&(D.user.role==='admin'||D.user.role==='procurement');
+const canP=()=>D.user&&['admin','procurement','manager'].includes(D.user.role);
 const canC=()=>D.acc&&['admin','manager'].includes(D.acc.role);
 const bd=on=>`<span class="st">${on?'نشط':'موقوف'}</span>`;
 
@@ -31,7 +31,7 @@ const svcForm=(mode,arg)=>{
    +sel('التصنيف (يورّث حساباته)','cat',catOpts,x.cat||'','full')
    +sel('حساب الإيراد (عند البيع)','revAcc',[['','— حسب التصنيف / الافتراضي —']].concat(SV().revAccs.map(a=>[a.id,a.code+' · '+a.name])),x.revAcc||'')
    +sel('حساب المصروف (عند الشراء)','acc',[['','— حسب التصنيف / الافتراضي —']].concat(SV().expAccs.map(a=>[a.id,a.code+' · '+a.name])),x.acc||'')
-   +(id?sel('الحالة','active',[['true','نشطة'],['false','موقوفة']],x.active?'true':'false'):''),
+   +(id?sel('الحالة','active',[['true','نشطة'],['false','موقوفة']],x.active?'true':'false'):'')+XFH('Services',x),
    ()=>{const o=rd();if(!(o.name||'').trim()){toast('أدخل اسم الخدمة',1);return false}
     return run(mode==='s'?'saveSvc':'saveSvcP',{...o,id:id||undefined},'تم حفظ الخدمة').then(r=>r!==false)})};
 A.nsvs=a=>{if(canS())svcForm('s',a)};
@@ -51,7 +51,7 @@ A.nic=arg=>{if(!canC())return;const id=(arg||'').startsWith('e|')?arg.slice(2):'
   mdl(id?'تعديل تصنيف '+x.code:'تصنيف جديد',fld('اسم التصنيف','name',x.name||'','text','full')
    +sel('حساب الإيراد الافتراضي','revAcc',[['','— بدون —']].concat(SV().revAccs.map(a=>[a.id,a.code+' · '+a.name])),x.revAcc||'')
    +sel('حساب المصروف الافتراضي','expAcc',[['','— بدون —']].concat(SV().expAccs.map(a=>[a.id,a.code+' · '+a.name])),x.expAcc||'')
-   +(id?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
+   +(id?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):'')+XFH('ItemCats',x),
    ()=>{const o=rd();if(!(o.name||'').trim()){toast('أدخل اسم التصنيف',1);return false}return run('saveICat',{...o,id:id||undefined,ver:x.ver},'تم حفظ التصنيف').then(r=>r!==false)})};
 A.dic=i=>{const x=SV().cats.find(c=>c.id==i);if(x&&confirm('حذف التصنيف «'+x.name+'»؟'))run('delICat',{id:i},'تم الحذف')};
 

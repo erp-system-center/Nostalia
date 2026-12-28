@@ -174,7 +174,7 @@ const modTitle=k=>MODS[k]?MODS[k].title:'';
 const navOf=k=>{const keep=mod;try{return MODS[k].nav().filter(n=>tl(n[0])!=='x')}finally{}};
 const pending=k=>{try{
   if(k==='ap')return (D.ap&&D.ap.n)||0;
-  if(k==='proc'&&['admin','approver'].includes(D.user.role))return D.pr.filter(p=>p.st==='جديد').length;
+  if(k==='proc'&&['admin','approver','manager'].includes(D.user.role))return D.pr.filter(p=>p.st==='جديد').length;
   if(k==='acc'&&D.acc&&D.acc.je)return D.acc.je.filter(j=>j.st==='مسودة').length;
   if(k==='hr'&&D.hr)return D.hr.leaves.filter(l=>l.st==='معلقة').length;
   if(k==='mfg'&&D.mfg&&D.mfg.orders&&['admin','manager'].includes(D.mfg.role))return D.mfg.orders.filter(x=>x.st==='مخطط').length;
@@ -186,7 +186,7 @@ A.home=()=>{UX.home=true;render()};
 const homeDashHtml=()=>{try{return window.homeDash?window.homeDash():''}catch(e){try{console.error('homeDash',e)}catch(_){}return ''}};
 const launcher=()=>{const ks=avMods();
   const dash=homeDashHtml(); /* القائمة الجانبية تغني عن بلاطات المديولات على الشاشات الكبيرة؛ تظهر على الموبايل، أو عند إخفاء القائمة، أو لمن ليس له مؤشرات */
-  return `<div class="${dash?'hm-apps':''}"><div class="hello">أهلًا، ${esc(D.user.name)}</div><div class="apps">${ks.map(k=>{const n=pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,30)}</i><b>${esc(modTitle(k))}${n?`<em>${n}</em>`:''}</b></button>`}).join('')}</div></div>`+dash};
+  return `<div class="${dash?'hm-apps':''}"><div class="hello">أهلًا، ${esc(D.user.name)}</div><div class="apps">${ks.map(k=>{const n=pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,30)}</i><b>${esc(modTitle(k))}${n?`<em>${n}</em>`:''}</b></button>`}).join('')}</div>${ks.length?'':'<div class="box mu">لا توجد شاشات مفعّلة لحسابك. اطلب من مدير النظام تفعيل صلاحيات دورك'+(D.user.profName?' «'+esc(D.user.profName)+'»':'')+' ثم اضغط «تحديث».</div>'}</div>`+dash};
 
 {const o=A.mod;A.mod=k=>{if(!UX.home&&k===mod&&view)UX.fold=!UX.fold;else UX.fold=false;UX.home=false;o(k)}}
 {const o=A.go;A.go=i=>{UX.home=false;UX.fold=false;o(i)}}
@@ -343,13 +343,13 @@ wrapView('vpo','po',['مسودة','معتمد','مستلم جزئيًا','مست
 const ini=n=>esc((String(n||'?').trim()[0]||'?'));
 const chatLoad=async()=>{const a=$('#mb .att[data-k]'),c=$('#mb .chat');if(!a||!c)return;
   try{const j=await api('noteList',{kind:a.dataset.k,ref:a.dataset.r});
-    c.querySelector('.cl').innerHTML=j.items.length?j.items.map(x=>`<div class="it ${x.t==='log'?'lg2':''}"><div class="av2">${x.t==='log'?svg('gear',16):ini(x.byName)}</div><div><div class="mt"><b>${esc(x.byName||'')}</b> · ${esc(String(x.at).replace('T',' ').slice(0,16))}${x.t==='note'&&(x.by===D.user.username||D.user.role==='admin')?` · <a style="cursor:pointer;color:#b3261e" data-a="chdel" data-i="${esc(x.id)}">حذف</a>`:''}</div><div>${esc(x.text)}</div></div></div>`).join(''):'<div class="mu">لا توجد ملاحظات بعد.</div>'}
+    c.querySelector('.cl').innerHTML=j.items.length?j.items.map(x=>`<div class="it ${x.t==='log'?'lg2':''}"><div class="av2">${x.t==='log'?svg('gear',16):ini(x.byName)}</div><div><div class="mt"><b>${esc(x.byName||'')}</b> · ${esc(String(x.at).replace('T',' ').slice(0,16))}${x.t==='note'&&(x.by===D.user.username||D.user.role==='admin')&&canA('g_gen','noteDel')?` · <a style="cursor:pointer;color:#b3261e" data-a="chdel" data-i="${esc(x.id)}">حذف</a>`:''}</div><div>${esc(x.text)}</div></div></div>`).join(''):'<div class="mu">لا توجد ملاحظات بعد.</div>'}
   catch(e){c.querySelector('.cl').innerHTML='<div class="mu">'+esc(e.message)+'</div>'}};
 A.chsend=async()=>{const a=$('#mb .att[data-k]'),ta=$('#mb .chat textarea');if(!a||!ta)return;const text=ta.value.trim();if(!text){toast('اكتب الملاحظة',1);return}
   try{await api('noteAdd',{kind:a.dataset.k,ref:a.dataset.r,text});ta.value='';chatLoad()}catch(e){toast(e.message,1)}};
 A.chdel=async i=>{if(!confirm('حذف الملاحظة؟'))return;try{await api('noteDel',{id:i});chatLoad()}catch(e){toast(e.message,1)}};
 {const o=window.mdl;window.mdl=function(){o.apply(this,arguments);
-  const a=$('#mb .att[data-k]');if(a&&!$('#mb .chat')){a.insertAdjacentHTML('afterend',`<div class="chat"><h4>${svg('chat',16)} النقاش والسجل</h4>${tl(view)==='r'?'':'<div class="nw"><textarea rows="2" placeholder="اكتب ملاحظة…"></textarea><button type="button" class="b s" data-a="chsend">إرسال</button></div>'}<div class="cl mu">جارٍ التحميل…</div></div>`);chatLoad()}}}
+  const a=$('#mb .att[data-k]');if(a&&!$('#mb .chat')){a.insertAdjacentHTML('afterend',`<div class="chat"><h4>${svg('chat',16)} النقاش والسجل</h4>${tl(view)==='r'||!canA('g_gen','noteAdd')?'':'<div class="nw"><textarea rows="2" placeholder="اكتب ملاحظة…"></textarea><button type="button" class="b s" data-a="chsend">إرسال</button></div>'}<div class="cl mu">جارٍ التحميل…</div></div>`);chatLoad()}}}
 
 /* ---------- لوحة الأوامر: بحث سريع عن أي شاشة ---------- */
 A.cmd=()=>{const all=[];avMods().forEach(k=>navOf(k).forEach(n=>all.push({k,v:n[0],t:n[1],m:modTitle(k)})));

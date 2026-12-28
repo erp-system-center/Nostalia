@@ -140,7 +140,7 @@ function viewSheets(){
   });
   return{sheets,name:[S().org,mt,vt,today()].filter(Boolean).join(' - ')};
 }
-A.xl=()=>{
+A.xl=()=>{if(!canA('g_gen','uiXls')){toast('التصدير إلى Excel غير مفعّل في صلاحيات دورك',1);return}
   try{
     const{sheets,name}=viewSheets();
     if(!sheets.length){toast('لا توجد جداول في هذه الشاشة للتصدير',1);return}

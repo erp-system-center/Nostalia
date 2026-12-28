@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>نظام إدارة الكيترينج المتكامل</title>
+<title>النظام</title>
+<script>/* اسم التابة: «اسم الشركة-الشاشة المفتوحة»؛ وقبل اكتمال التحميل اسم الشركة المحفوظ على هذا الجهاز */
+try{var __b=JSON.parse(localStorage.getItem('gh_brand')||'{}');if(__b&&__b.org)document.title=__b.org}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="shortcut icon" href="favicon.ico">
@@ -43,8 +45,8 @@ else{window.GHUI({});d.classList.add('thw');setTimeout(function(){d.classList.re
 })();
 </script>
 <script>try{var __i=localStorage.getItem('gh_icon');if(__i){document.querySelectorAll('link[rel~=icon]').forEach(function(l){l.remove()});var __l=document.createElement('link');__l.rel='icon';__l.href=__i;document.head.appendChild(__l)}}catch(e){}</script>
-<meta name="apple-mobile-web-app-title" content="الكيترينج">
-<meta name="application-name" content="الكيترينج">
+<meta name="apple-mobile-web-app-title" content="النظام">
+<meta name="application-name" content="النظام">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--p:#0f5c4a;--a:#ffd95a;--ok:#1e7a46;--bg:color-mix(in srgb,var(--p) 4%,#f4f4f4);--c:#fff;--t:#1f2328;--l:color-mix(in srgb,var(--p) 12%,#dcdcdc);--m:#6b7280;--s:color-mix(in srgb,var(--p) 7%,#fff);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -251,7 +253,7 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20261231"></script>
+<script src="config.js?v=20270105"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
@@ -281,7 +283,7 @@ function tokInit(){try{let t=sessionStorage.getItem('gh_tok');if(!t){t=localStor
 function tokSet(t){try{sessionStorage.setItem('gh_tok',t)}catch(e){}try{localStorage.setItem('gh_tok',t)}catch(e){}}
 function tokClear(old){try{sessionStorage.removeItem('gh_tok')}catch(e){}try{if(!old||localStorage.getItem('gh_tok')===old)localStorage.removeItem('gh_tok')}catch(e){}}
 let API_URL=(CFG.API||localStorage.getItem('gh_api')||'').trim(),tok=tokInit();
-const ROLES={none:'بدون وصول',requester:'طالب شراء',approver:'معتمد',procurement:'مشتريات',finance:'مالية',admin:'مدير النظام'};
+const ROLES={none:'بدون وصول',requester:'طالب شراء',approver:'معتمد',procurement:'مشتريات',finance:'مالية',manager:'مدير مشتريات (كل صلاحيات المديول)',admin:'مدير النظام'};
 const AROLES={none:'بدون وصول',accountant:'محاسب',manager:'مدير حسابات',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const HROLES={none:'بدون وصول',officer:'مسؤول موارد بشرية',manager:'مدير موارد بشرية',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const MROLES={none:'بدون وصول',operator:'مشغّل / مسؤول إنتاج',manager:'مدير الإنتاج والتكاليف',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
@@ -323,6 +325,11 @@ A.bkGo=async k=>{
 
 const MODS={},LASTV={},NAVX={acc:[],proc:[],inv:[],adm:[],hr:[],mfg:[],sal:[],imp:[]};
 const tl=k=>(D.user&&D.user.role!=='admin'&&D.user.tabs&&D.user.tabs[k])||'';
+/* هل هذا الخيار مسموح للمستخدم الحالي؟ القائمة تأتي من الخادم (permDenied_ في Perms.gs) فلا يختلف قرار الواجهة عنه */
+let __na=null,__nas=null;
+const canA=(t,a)=>{const u=D.user;if(!u||u.role==='admin')return true;if(__na!==u.noApi){__na=u.noApi;__nas=new Set(u.noApi||[])}return !__nas.has(t+'|'+a)};
+/* عنوان التابة: اسم الشركة-المديول المفتوح */
+const setTitle=()=>{const o=String((S()||{}).org||'').trim(),t=!D.user?'تسجيل الدخول':(window.UX&&UX.home)?'الرئيسية':((MODS[mod]||{}).title||'');document.title=[o,t].filter(Boolean).join('-')||'النظام'};
 var ssOpen=null;
 const PJ=()=>{const a=D.projects||[],u=D.user||{},sp=(u.scope||{}).projs||[];return(sp.length&&u.role!=='admin')?a.filter(p=>sp.includes(p.code)):a};
 const pjf=v=>{v=String(v||'').trim().toLowerCase();return v?PJ().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
@@ -332,7 +339,7 @@ window.mainProjId=(list)=>{const p=mainProj(list);return p?p.id:''};
 window.mainProjCode=(list)=>{const p=mainProj(list);return p?p.code:''};
 window.mainWhId=(list)=>{const a=(list||[]).filter(x=>x.active!==false);const w=a.find(x=>/(المخزن\s*الرئيسي|رئيسي|main)/i.test(String(x.name||''))||/^(WH-001|WH-01)$/i.test(String(x.code||'')))||a[0]||null;return w?w.id:''};
 const RO_OK=['vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','estf','estr','estje','estback','estp','estx','vrn','pyx','pyxl','pysl','pysp','pyje','pyback','vsi','srq','srun','srp','srx','aar','srdim','srclr','srdd','srdoc'];
-const roStrip=r=>$$(r+' [data-a]').forEach(b=>{if(!RO_OK.includes(b.dataset.a))b.remove()});
+const roStrip=r=>$$(r+' [data-a]').forEach(b=>{if(!RO_OK.includes(b.dataset.a)&&(!window.btnOff||btnOff(b)))b.remove()});
 const DP=()=>D.depts||[];
 const dpf=v=>{v=String(v||'').trim().toLowerCase();return v?DP().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
 const dpl=v=>{if(!v)return '';const p=dpf(v);return p?p.name:v};
@@ -345,7 +352,7 @@ const psl=(l,v,c='',none='— بدون فرع —')=>{
   if(!PJ().length)return `<div class="${c}"><label>${l}</label><input name="proj" type="text" value="${esc(v||'')}"><small class="mu">لم يُعرَّف دليل فروع بعد (الإدارة ← الفروع)</small></div>`;
   const p=pjf(v),def=mainProj(PJ()),cur=p?p.code:(v||(def?def.code:''));
   return `<div class="${c}"><label>${l}</label><select name="proj"><option value="">${none}</option>${PJ().filter(x=>x.active||x.code===cur).map(x=>`<option value="${esc(x.code)}"${x.code===cur?' selected':''}>${esc(x.code+' · '+x.name)}</option>`).join('')}${v&&!p?`<option value="${esc(v)}" selected>${esc(v)} (غير مُكوَّد)</option>`:''}</select></div>`};
-const dlg=$('#m'),R=()=>D.user.role,is=(...r)=>r.includes(R()),ir=()=>D.user.inv,iis=(...r)=>r.includes(ir());
+const dlg=$('#m'),R=()=>D.user.role,is=(...r)=>r.includes(R())||(R()==='manager'&&r.some(x=>x!=='admin'&&x!=='none')), /* مدير المشتريات يجمع صلاحيات كل مستويات المشتريات */ir=()=>D.user.inv,iis=(...r)=>r.includes(ir());
 const S=()=>D.settings;
 /* الفرع في الفواتير: لا يظهر ولا يُلزَم إلا إذا جُعل «الفرع» إلزاميًا في إعدادات قيود اليومية؛ ويظهر (اختياريًا) للمستخدم المقيّد بأكثر من فرع ليحدد فرع الفاتورة */
 const brReq=()=>String((S()||{}).jeReq||'').split(',').includes('proj');
@@ -367,7 +374,7 @@ const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
    - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
 const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport)$/;
+const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap)$/;
 let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
 function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
 function ldrOn(a){if(LD_SKIP.test(a))return 0;ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
@@ -403,7 +410,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    - عند انقطاع الرد: نعيد المحاولة تلقائيًا، ثم نسأل الخادم «هل وصلت؟» قبل أن نقول للمستخدم إنها لم تُحفظ.
    - ما لم يتأكد حفظه يبقى على الجهاز في شريط «عمليات لم يتأكد حفظها» مع زر إعادة الإرسال، ولا يضيع بإغلاق الصفحة. */
 const NET={st:'ok',rtt:0,saved:0};
-const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport)$/;
+const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap)$/;
 const FREE_ACT=['bootstrap','login','pub','ping','ridState','forgotPw','resetPw'];
 const NO_RETRY=['forgotPw','resetPw','ping','ctTick'];
 const NO_BOX=/^(changePw|saveUser|saveSecurity|revokeSessions|attach|saveMyProfile|saveSettings|impRun|impBegin|impEnd|readNotif|backup)$/; // لا تُحفظ على الجهاز: كلمات مرور أو ملفات كبيرة
@@ -507,7 +514,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20261231'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20270105'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -665,7 +672,7 @@ const printFoot=()=>{const c=S();return `<div class="ft">${[c.addr,c.tel,c.mail]
 /* ---------- الدخول والخروج ---------- */
 function setIcon(u){try{document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]').forEach(l=>l.remove());
   ['icon','apple-touch-icon'].forEach(r=>{const l=document.createElement('link');l.rel=r;l.href=u;document.head.appendChild(l)});
-  const m=document.querySelector('link[rel=manifest]');if(m){const a=new URL(u,location.href).href,mf={name:'نظام إدارة الكيترينج',short_name:'الكيترينج',lang:'ar',dir:'rtl',start_url:location.href.split('#')[0],display:'standalone',background_color:'#f4f4f4',theme_color:S().p||'#0f5c4a',icons:[{src:a,sizes:'192x192',purpose:'any'},{src:a,sizes:'512x512',purpose:'any'}]};m.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}))}
+  const m=document.querySelector('link[rel=manifest]');if(m){const a=new URL(u,location.href).href,mf={name:S().org||'النظام',short_name:(S().org||'النظام').slice(0,24),lang:'ar',dir:'rtl',start_url:location.href.split('#')[0],display:'standalone',background_color:'#f4f4f4',theme_color:S().p||'#0f5c4a',icons:[{src:a,sizes:'192x192',purpose:'any'},{src:a,sizes:'512x512',purpose:'any'}]};m.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}))}
   localStorage.setItem('gh_icon',u)}catch(e){}}
 function applyTheme(){const o=S();if(/^#1f4e79$/i.test(o.p)&&/^#d9a441$/i.test(o.a)){o.p='#0f5c4a';o.a='#ffd95a'} /* ألوان الشكل السابق الافتراضية تتحول لألوان البلاطات؛ أي ألوان اخترتها بنفسك تبقى كما هي */
   if(!window.__uiHold)GHUI(S());
@@ -692,6 +699,7 @@ const EYE='<svg class="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 1
 const loginForm=(c,L)=>lgHead(c,L)+`<div><h2>${esc(L.ttl||'أهلًا بعودتك')}</h2>${L.sub?`<p class="mu lgu">${esc(L.sub)}</p>`:''}${L.note?`<p class="lgn ${L.ntp==='warn'?'w':''}">${esc(L.note)}</p>`:''}<label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور">${EYE}</button></div><div class="lga"><button class="b" id="lb">${esc(L.btn||'دخول')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>${L.hideFg?'':'<a href="#" id="lfg">نسيت كلمة المرور؟</a>'}</div></div>`+lgFoot(L);
 function setupView(){$('header').hidden=true;$('#v').innerHTML=`<div class="box lg"><h2>إعداد الاتصال</h2><p class="mu">الصق رابط الـ Web App (ينتهي بـ /exec)، أو ضعه في ملف config.js</p><input id="au" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"><button class="b" id="ab" style="width:100%">حفظ</button></div>`;$('#ab').onclick=()=>{const v=$('#au').value.trim();if(!/^https:\/\/script\.google\.com\//.test(v)){toast('الرابط غير صحيح',1);return}localStorage.setItem('gh_api',v);location.reload()}}
 function loginView(){
+  setTitle();
   $('header').hidden=true;applyTheme();const c=S();
   const L=LG(c.lgn);$('#v').innerHTML=authShell(loginForm(c,L),c,L);
   const go=async()=>{const b=$('#lb');if(b.disabled)return;if(!$('#lu').value.trim()||!$('#lp').value){toast('اكتب اسم المستخدم وكلمة المرور',1);return}b.disabled=true;const b0=b.innerHTML;b.textContent='جارٍ الدخول…';BH={};
@@ -741,7 +749,7 @@ function render(){
   if(!API_URL)return setupView();
   if(!D.user)return loginView();
   applyTheme();const c=S();$('header').hidden=false;
-  const nav=ensureNav();
+  const nav=ensureNav();setTitle();
   $('#hb').innerHTML=(c.logo?`<img src="${esc(c.logo)}" alt="">`:'')+`<b>${esc(c.org)}</b><span style="flex:1"></span><button type="button" id="netc" class="netc ok" data-a="netbox">متصل</button><button class="b s h" data-a="bell" title="الإشعارات">🔔${D.unread?` <b class="bn">${D.unread}</b>`:''}</button><button class="b s h" data-a="xl" title="تصدير الشاشة الحالية إلى Excel">تصدير Excel</button><button class="b s h" data-a="ref">تحديث</button><button class="b s h pv" data-a="prof" title="الملف الشخصي" aria-haspopup="true"><span class="av">${avIn(D.user)}</span><span class="pn">${esc(D.user.name)}</span></button>`;
   const ks=avMods();
   $('#mods').innerHTML=ks.map(k=>`<button class="${k==mod?'on':''}" data-a="mod" data-i="${k}">${MODS[k].title}</button>`).join('');
@@ -767,7 +775,7 @@ V.a_dept=()=>{const L=sortCodesInactiveLast(DP()),leg=D.deptLegacy||[];
 <div class="box"><p class="mu">الإدارة المُكوَّدة تظهر كقائمة في بيانات المستخدم وفي طلب الشراء وطلب الصرف، ويُحفظ كودها في المستند، ويُفترض اختيار إدارة المستخدم تلقائيًا في الطلبات الجديدة. الإدارة الموقوفة لا تظهر للاختيار الجديد وتبقى مستنداتها. لا يتغير كود الإدارة بعد استخدامه. ملاحظة: الإدارة هنا للتنظيم والتقارير وليست بُعدًا محاسبيًا في القيود (الأبعاد المحاسبية هي الفرع).</p></div>`+
 (leg.length?`<div class="box"><h3>جهات مكتوبة يدويًا قبل التكويد</h3><p class="mu">أسماء كُتبت نصًا في طلبات قديمة ولا تطابق أي إدارة في الدليل. أنشئ لها إدارة بنفس الاسم لتُربط تلقائيًا.</p>${tbl(['الاسم المكتوب','عدد الطلبات',''],leg.map(x=>[esc(x.name),x.n,btn('ndpn',x.name,'إنشاء إدارة بهذا الاسم','o')]))}</div>`:'')};
 A.ndp=i=>{const x=i?DP().find(p=>p.id==i):{active:true};
-  mdl(i?'تعديل إدارة':'إدارة جديدة',fld(i&&(D.deptUse||{})[i]?'كود الإدارة (مقفل: مستخدم)':'كود الإدارة (اتركه فارغًا للترقيم التلقائي DEP-001)','code',x.code||'','text')+fld('اسم الإدارة','name',x.name,'text','full')+sel('مسؤول الإدارة (يعتمد طلبات إدارته في سلاسل الاعتماد)','head',[['','— غير محدد —']].concat((D.users||[]).filter(u=>u.active!==false).map(u=>[u.username,u.name])).concat(x.head&&!(D.users||[]).some(u=>u.username===x.head)?[[x.head,x.head+' (اسم مكتوب)']]:[]),x.head||'','full')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
+  mdl(i?'تعديل إدارة':'إدارة جديدة',fld(i&&(D.deptUse||{})[i]?'كود الإدارة (مقفل: مستخدم)':'كود الإدارة (اتركه فارغًا للترقيم التلقائي DEP-001)','code',x.code||'','text')+fld('اسم الإدارة','name',x.name,'text','full')+sel('مسؤول الإدارة (يعتمد طلبات إدارته في سلاسل الاعتماد)','head',[['','— غير محدد —']].concat((D.users||[]).filter(u=>u.active!==false).map(u=>[u.username,u.name])).concat(x.head&&!(D.users||[]).some(u=>u.username===x.head)?[[x.head,x.head+' (اسم مكتوب)']]:[]),x.head||'','full')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):'')+XFH('Depts',x),
   ()=>run('saveDept',{...rd(),id:i||undefined},'تم حفظ الإدارة'));
   if(i&&(D.deptUse||{})[i])$('#m [name=code]').readOnly=true;
 };
@@ -777,7 +785,7 @@ V.a_proj=()=>{const L=sortCodesInactiveLast(PJ()),leg=D.projLegacy||[];
 `+
 (leg.length?`<div class="box"><h3>فروع مكتوبة يدويًا قبل التكويد</h3><p class="mu">هذه أسماء كُتبت نصًا في مستندات قديمة ولا تطابق أي فرع في الدليل. أنشئ لها فرعًا بنفس الاسم لتُربط تلقائيًا.</p>${tbl(['الاسم المكتوب','عدد المستندات',''],leg.map(x=>[esc(x.name),x.n,btn('nprjn',x.name,'إنشاء فرع بهذا الاسم','o')]))}</div>`:'')};
 A.nprj=i=>{const x=i?(D.projects||[]).find(p=>p.id==i):{active:true};if(!x){toast('الفرع غير موجود أو خارج صلاحياتك',1);return}
-  mdl(i?'تعديل فرع':'فرع جديد',fld(i&&(D.projUse||{})[i]?'كود الفرع (مقفل: عليه مستندات)':'كود الفرع (اتركه فارغًا للترقيم التلقائي BR-001)','code',x.code||'','text')+fld('اسم الفرع','name',x.name,'text','full')+fld('تاريخ البداية','start',x.start||'','date')+fld('تاريخ النهاية','end',x.end||'','date')+((D.cc||[]).length?sel('مركز التكلفة الافتراضي (تَرِثه قيود الفرع)','cc',[['','— بدون —']].concat((D.cc||[]).filter(c=>c.active||c.id==x.cc).map(c=>[c.id,c.code+' · '+c.name])),x.cc||'','full'):'')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
+  mdl(i?'تعديل فرع':'فرع جديد',fld(i&&(D.projUse||{})[i]?'كود الفرع (مقفل: عليه مستندات)':'كود الفرع (اتركه فارغًا للترقيم التلقائي BR-001)','code',x.code||'','text')+fld('اسم الفرع','name',x.name,'text','full')+fld('تاريخ البداية','start',x.start||'','date')+fld('تاريخ النهاية','end',x.end||'','date')+((D.cc||[]).length?sel('مركز التكلفة الافتراضي (تَرِثه قيود الفرع)','cc',[['','— بدون —']].concat((D.cc||[]).filter(c=>c.active||c.id==x.cc).map(c=>[c.id,c.code+' · '+c.name])),x.cc||'','full'):'')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):'')+XFH('Projects',x),
   ()=>run('saveProj',{...rd(),id:i||undefined},'تم حفظ الفرع'));
   if(i&&(D.projUse||{})[i])$('#m [name=code]').readOnly=true;
 };
@@ -806,17 +814,17 @@ const scopeGet=id=>{const r='#'+id,o={own:!!($(r+' [data-so]')||{}).checked,mine
 const scopeTxt=sc=>{sc=sc||{};const a=[];if(sc.mine)a.push('حركاته فقط');if(sc.deptAll)a.push('كل حركات إدارته');if(sc.own)a.push('إدارته');if((sc.depts||[]).length)a.push(sc.depts.length+' إدارة');if((sc.projs||[]).length)a.push(sc.projs.length+' فرع');if((sc.whs||[]).length)a.push((sc.whs||[]).includes('*')?'كل المخازن':sc.whs.length+' مخزن');return a.join('، ')||'—'};
 const modTxt=m=>Object.entries(MODN).filter(([k])=>m&&m[k]&&m[k]!=='none').map(([k,n])=>n+': '+(MODR[k][m[k]]||m[k])).join(' · ')||'—';
 const limTxt=l=>LIMN.filter(([k])=>l&&l[k]).map(([k,n])=>n.replace('حد ','')+' ≤ '+f(l[k])).join('، ')||'—';
-V.a_prof=()=>head('الأدوار والصلاحيات','npf','+ دور جديد')+`<div class="box">${tbl(['الدور','الوصف','المديولات','الحدود المالية','نطاق البيانات','مستخدمون','الحالة','إجراءات'],sortCodesInactiveLast(D.profiles||[]).map(p=>[`<b>${esc(p.name)}</b>`,esc(p.desc==='auto'?'(أُنشئ تلقائيًا من صلاحيات قديمة)':p.desc),esc(modTxt(p.mods)),esc(limTxt(p.limits)),esc(scopeTxt(p.scope)),p.users,st(p.active?'نشط':'موقوف'),btn('dzgo',p.id,'تصميم الصلاحيات','g')+btn('npf',p.id,'بيانات الدور','o')+btn('cpf',p.id,'نسخ','o')+(p.users?'':btn('xpf',p.id,'حذف','r'))]))}</div>`;
+V.a_prof=()=>head('الأدوار والصلاحيات','npf','+ دور جديد')+`<div class="box">${tbl(['الدور','الوصف','المديولات','الحدود المالية','نطاق البيانات','مستخدمون','الحالة','إجراءات'],sortCodesInactiveLast(D.profiles||[]).map(p=>[`<b>${esc(p.name)}</b>`,esc(p.desc==='auto'?'(أُنشئ تلقائيًا من صلاحيات قديمة)':p.desc),esc(modTxt(p.mods)),esc(limTxt(p.limits)),esc(scopeTxt(p.scope)),p.users,st(p.active?'نشط':'موقوف'),btn('pmgo',p.id,'الصلاحيات','g')+btn('dzgo',p.id,'تصميم الشاشات','o')+btn('npf',p.id,'بيانات الدور','o')+btn('cpf',p.id,'نسخ','o')+(p.users?'':btn('xpf',p.id,'حذف','r'))]))}</div>`;
 A.npf=(i,copy)=>{const x=i?(D.profiles||[]).find(p=>p.id==i):{mods:{},tabs:{},deny:{},limits:{},scope:{},active:true};
   const nUi=x.ui?(x.ui.hide||[]).length+(x.ui.sens||[]).length:0;
   mdl(copy?'نسخ دور':i?'تعديل دور':'دور جديد',fld('اسم الدور','name',copy?x.name+' (نسخة)':x.name||'','text','full')+fld('الوصف','desc',x.desc==='auto'?'':x.desc||'','text','full')+
    (i&&!copy?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):'')+
-   (i&&!copy?`<div class="full mu">المديولات والتابات والأزرار والأعمدة والكروت والحقول والبيانات الحساسة تُضبط من «مصمم الصلاحيات».${nUi?' حاليًا: '+nUi+' عنصر مقيّد.':''} <button type="button" class="b g" data-a="dzgo" data-i="${esc(i)}">${svg('palette',16)} فتح مصمم الصلاحيات</button></div>`:`<div class="full mu">بعد الحفظ يُفتح مصمم الصلاحيات تلقائيًا لتحديد ما يظهر لهذا الدور.</div>`)+
+   (i&&!copy?`<div class="full mu">المديولات والشاشات والخيارات تُضبط من «صلاحيات الدور»، والأعمدة والكروت والحقول من «تصميم الشاشات».${nUi?' حاليًا: '+nUi+' عنصر مخفي.':''} <button type="button" class="b g" data-a="pmgo" data-i="${esc(i)}">${svg('shield',16)} صلاحيات الدور</button></div>`:`<div class="full mu">بعد الحفظ تُفتح «صلاحيات الدور» لتفعيل ما تريده له.</div>`)+
    `<div class="full"><label>الحدود المالية للاعتماد (ج.م، فارغ = بلا حد)</label><div class="db">${LIMN.map(([k,n])=>fld(n,'l_'+k,(x.limits||{})[k]||'','number')).join('')}</div></div>`+
    `<div class="full"><label>نطاق البيانات الافتراضي لهذا الدور</label>${scopeHtml(x.scope,'psc',true)}</div>`,
   async()=>{const o=rd(),l={};LIMN.forEach(([k])=>{if(o['l_'+k])l[k]=+o['l_'+k]});
-   const r=await run('saveProfile',{id:copy?undefined:i||undefined,name:o.name,desc:o.desc,active:o.active,mods:copy||!i?(copy?x.mods:{}):x.mods,tabs:copy?x.tabs:(i?x.tabs:{}),deny:copy?x.deny:(i?x.deny:{}),limits:l,scope:scopeGet('psc'),ui:copy||i?x.ui:undefined},i&&!copy?'تم حفظ الدور':'تم إنشاء الدور');
-   if(!i||copy){const n=(D.profiles||[]).find(p=>p.name===o.name);if(n)setTimeout(()=>A.dzgo(n.id),200)}
+   const r=await run('saveProfile',{id:copy?undefined:i||undefined,name:o.name,desc:o.desc,active:o.active,mods:copy||!i?(copy?x.mods:{imp:'none'}):x.mods,tabs:copy?x.tabs:(i?x.tabs:{}),deny:copy?x.deny:(i?x.deny:{}),limits:l,scope:scopeGet('psc'),ui:copy||i?x.ui:undefined},i&&!copy?'تم حفظ الدور':'تم إنشاء الدور');
+   if(!i||copy){const n=(D.profiles||[]).find(p=>p.name===o.name);if(n)setTimeout(()=>A.pmgo(n.id),200)}
    return r});
 };
 A.cpf=i=>A.npf(i,1);
@@ -824,10 +832,7 @@ A.xpf=i=>{if(confirm('حذف هذا الدور نهائيًا؟'))run('delProfil
 A.mig=()=>{if(confirm('إنشاء أدوار مطابقة لصلاحيات المستخدمين القدامى وإسنادها لهم؟'))run('migrateUsers',{},'تم ترحيل المستخدمين')};
 const upCount=u=>u?Object.keys(u.tabs||{}).length+Object.keys(u.deny||{}).length:0;
 V.a_users=()=>head('المستخدمون والصلاحيات','nu','+ مستخدم جديد')+(D.users.some(x=>x.legacy)?`<div class="box" style="border-color:#d9a441"><b>${D.users.filter(x=>x.legacy).length} مستخدم بصلاحيات قديمة بلا دور</b> — لا يملكون أي وصول حتى يُسنَد لهم دور. <button class="b g" data-a="mig">إنشاء أدوار مطابقة وإسنادها تلقائيًا</button></div>`:'')+`<div class="box">${tbl(['اسم المستخدم','الاسم','الإدارة','الدور','نطاق البيانات','الحالة','إجراءات'],sortCodesInactiveLast(D.users).map(x=>[esc(x.username),esc(x.name),esc(dpl(x.dept))||'—',x.role==='admin'?'مدير النظام':(x.profName?esc(x.profName):'<span class="st" style="background:#f6dede">بلا دور</span>'),x.role==='admin'?'كل البيانات':esc(scopeTxt(x.escope))+(upCount(x.uperm)?' <span class="st" title="تقييد صلاحيات خاص بهذا المستخدم فوق دوره">تقييد خاص</span>':'')+((x.auto||[]).length?' <span class="st" style="background:var(--s)" title="ما يسجّله من: '+esc((x.auto||[]).map(k=>((D.autoKinds||[]).find(z=>z.k===k)||{}).l||k).join('، '))+' تُنفّذ تلقائيًا">إجراءات تلقائية ('+x.auto.length+')</span>':''),st(x.active?'نشط':'معطّل'),btn('nu',x.username,'تعديل / إعادة كلمة المرور','o')+(x.username!==D.user.username?btn('xus',x.username,'حذف','r'):'')]))}</div>`;
-V.a_guide=()=>head('دليل الصلاحيات (ما تسمح به كل صلاحية)')+`<div class="box"><h3>مديول المشتريات</h3>${tbl(['الصلاحية','ما تسمح به'],[[ROLES.requester,'إنشاء طلبات شراء ومتابعة طلباته فقط، وتعديل المرفوض منها'],[ROLES.approver,'رؤية كل الطلبات، اعتماد/رفض طلبات الشراء، اعتماد أوامر التوريد، رؤية المتاح في المخزن'],[ROLES.procurement,'تحويل الطلبات المعتمدة لأوامر توريد، إدارة الموردين، إغلاق الاستلام، رؤية حالة استلام أوامره'],[ROLES.finance,'متابعة أوامر التوريد وتسجيل السداد (بعد اكتمال الاستلام)']])}</div>
-<div class="box"><h3>مديول المخازن</h3>${tbl(['الصلاحية','ما تسمح به'],[[IROLES.requester,'إنشاء طلبات صرف ومتابعتها فقط (يرى المتاح من الأصناف دون تكلفة)'],[IROLES.storekeeper,'في مخازنه فقط: استلام من أوامر التوريد، صرف على طلبات معتمدة، تحويل، إعداد الجرد، إضافة أصناف. لا يرى التكلفة ولا يعتمد'],[IROLES.manager,'كل المخازن: اعتماد طلبات الصرف والجرد، عكس المستندات، الأرصدة الافتتاحية، المخازن والأصناف، فحص السلامة، الصرف المباشر، يرى التكلفة'],[IROLES.viewer,'اطلاع فقط على أرصدة ومستندات مخازنه مع التكلفة، دون أي تعديل']])}<p class="mu">المدير العام (صلاحية المشتريات: مدير النظام) يملك كل شيء في المديولات. يمكن لنفس الشخص أن يحمل صلاحية في أكثر من مديول.</p></div>
-
-<div class="box"><h3>مديول الحسابات</h3>${tbl(['الصلاحية','ما تسمح به'],[[AROLES.accountant,'إعداد القيود اليدوية وسندات القبض والصرف كمسودات، تسجيل سداد الموردين، قراءة التقارير. لا يرحّل قيودًا ولا يعدّل الدليل'],[AROLES.manager,'ترحيل القيود (غير قيوده) أو رفضها وعكسها، دليل الحسابات والفروع، عكس السداد، إقفال الفترات'],[AROLES.viewer,'اطلاع فقط على القيود والتقارير'],['المشتريات: مالية','تسجيل سداد الموردين من أمر التوريد فقط دون الدخول لباقي الحسابات']])}</div>`;
+/* V.a_guide في mod-perm.js: يُبنى من سجل الصلاحيات نفسه */
 A.xus=i=>{const x=D.users.find(u=>u.username==i);if(!x)return;if(confirm('حذف المستخدم «'+x.name+'» ('+i+') نهائيًا؟\nلا يمكن التراجع. إن كان له سجلات سابقة فستبقى باسمه، وللإيقاف المؤقت استخدم تعديل ← معطّل.'))run('delUser',{username:i},'تم حذف المستخدم')};
 A.nu=i=>{
   const x=i?D.users.find(u=>u.username==i):{prof:'',active:true,scope:{}};
@@ -841,7 +846,7 @@ A.nu=i=>{
     dsl('الإدارة',x.dept||'','','dept',1)+
     sel('الدور','prof',[['','— اختر دورًا —'],['@admin','مدير النظام (كل الصلاحيات)']].concat(P.map(p=>[p.id,p.name+(p.active?'':' (موقوف)')])),cur,'full')+
     `<div class="full" id="prinfo" class="mu"></div>`+
-    `<details class="full" id="ucust"${hasUp?' open':''}><summary><b>تخصيص لهذا المستخدم فقط (اختياري)</b> <span class="mu">— نطاق البيانات. للصلاحيات استخدم «مصمم الصلاحيات» على دور.</span></summary>`+
+    `<details class="full" id="ucust"${hasUp?' open':''}><summary><b>تخصيص لهذا المستخدم فقط (اختياري)</b> <span class="mu">— نطاق البيانات. للصلاحيات استخدم «صلاحيات الدور».</span></summary>`+
     `<label class="chk full"><input type="checkbox" id="uda"${x.scope&&x.scope.deptAll?' checked':''}> <b>يرى كل حركات إدارته</b> حتى لو دوره يقصره على حركاته فقط (يلزم أن تكون له إدارة مسجلة)</label>`+
     `<div class="full" id="scbox"><label class="chk"><input type="checkbox" id="uso"${ov?' checked':''}> تخصيص نطاق بيانات لهذا المستخدم (يحل محل نطاق الدور)</label><div id="usb"${ov?'':' hidden'}>${scopeHtml(x.scope,'usc')}</div></div>`+
     `</details>`+
@@ -858,35 +863,37 @@ A.nu=i=>{
 };
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20261231"></script>
-<script src="mod-procurement.js?v=20261231"></script>
-<script src="mod-inventory.js?v=20261231"></script>
-<script src="mod-accounting.js?v=20261231"></script>
-<script src="mod-extras.js?v=20261231"></script>
-<script src="mod-finance2.js?v=20261231"></script>
-<script src="mod-hr.js?v=20261231"></script>
-<script src="mod-mfg.js?v=20261231"></script>
-<script src="mod-costing.js?v=20261231"></script>
-<script src="mod-import.js?v=20261231"></script>
-<script src="mod-dim.js?v=20261231"></script>
-<script src="mod-bank.js?v=20261231"></script>
-<script src="mod-contracts.js?v=20261231"></script>
-<script src="mod-procure2.js?v=20261231"></script>
-<script src="mod-approvals.js?v=20261231"></script>
-<script src="mod-pinv.js?v=20261231"></script>
-<script src="mod-sales.js?v=20261231"></script>
-<script src="mod-catering.js?v=20261231"></script>
-<script src="mod-svc.js?v=20261231"></script>
-<script src="mod-nav.js?v=20261231"></script>
-<script src="mod-profile.js?v=20261231"></script>
-<script src="mod-tabs.js?v=20261231"></script>
-<script src="mod-ux.js?v=20261231"></script>
-<script src="mod-tbl.js?v=20261231"></script>
-<script src="mod-mobile.js?v=20261231"></script>
-<script src="mod-settings.js?v=20261231"></script>
-<script src="mod-mvx.js?v=20261231"></script>
-<script src="mod-dash.js?v=20261231"></script>
-<script src="mod-ui.js?v=20261231"></script>
+<script src="export.js?v=20270105"></script>
+<script src="mod-fields.js?v=20270105"></script>
+<script src="mod-procurement.js?v=20270105"></script>
+<script src="mod-inventory.js?v=20270105"></script>
+<script src="mod-accounting.js?v=20270105"></script>
+<script src="mod-extras.js?v=20270105"></script>
+<script src="mod-finance2.js?v=20270105"></script>
+<script src="mod-hr.js?v=20270105"></script>
+<script src="mod-mfg.js?v=20270105"></script>
+<script src="mod-costing.js?v=20270105"></script>
+<script src="mod-import.js?v=20270105"></script>
+<script src="mod-dim.js?v=20270105"></script>
+<script src="mod-bank.js?v=20270105"></script>
+<script src="mod-contracts.js?v=20270105"></script>
+<script src="mod-procure2.js?v=20270105"></script>
+<script src="mod-approvals.js?v=20270105"></script>
+<script src="mod-pinv.js?v=20270105"></script>
+<script src="mod-sales.js?v=20270105"></script>
+<script src="mod-catering.js?v=20270105"></script>
+<script src="mod-svc.js?v=20270105"></script>
+<script src="mod-nav.js?v=20270105"></script>
+<script src="mod-profile.js?v=20270105"></script>
+<script src="mod-tabs.js?v=20270105"></script>
+<script src="mod-ux.js?v=20270105"></script>
+<script src="mod-tbl.js?v=20270105"></script>
+<script src="mod-mobile.js?v=20270105"></script>
+<script src="mod-settings.js?v=20270105"></script>
+<script src="mod-mvx.js?v=20270105"></script>
+<script src="mod-dash.js?v=20270105"></script>
+<script src="mod-perm.js?v=20270105"></script>
+<script src="mod-ui.js?v=20270105"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
@@ -933,7 +940,7 @@ function ssEnhance(sel){
   const show=()=>{
     if(window.ssSheet&&isT()){ssClose();ssSheet(sel,o=>{sel.selectedIndex=o.index;sync();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))});return}
     const q=nz(inp.dataset.q||'');
-    items=[...sel.options].filter(o=>!o.disabled&&(!q||nz(o.textContent).includes(q)));
+    items=[...sel.options].filter(o=>!o.disabled&&(!q||nz(o.textContent+' '+(o.dataset.bc||'')).includes(q)));
     ssClose();list=document.createElement('div');list.className='ssl';
     const r=inp.getBoundingClientRect();
     list.style.top=Math.min(r.bottom+2,innerHeight-120)+'px';list.style.right=Math.max(4,innerWidth-r.right)+'px';list.style.minWidth=Math.max(200,r.width)+'px';
@@ -1166,6 +1173,6 @@ addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20261231">
+<link rel="stylesheet" href="theme-tiles.css?v=20270105">
 </body>
 </html>
