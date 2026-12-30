@@ -168,7 +168,7 @@ const lowPanel=()=>{
 const recentPanel=()=>{
   const it=[];
   if(salOK()&&canGo('sal','s_inv'))(D.sal.sinv||[]).filter(x=>x.st!=='ملغي').slice(0,7).forEach(x=>it.push({d:String(x.date||''),t:'فاتورة مبيعات',w:x.partyName||x.custName||'',a:nz(x.total),st:x.st,l:ddl('vsi',x.id,esc(x.no),'فتح الفاتورة')}));
-  if(accOK()&&Array.isArray(AC().je)&&canGo('acc','c_je'))AC().je.filter(j=>j.st!=='مسودة'&&!/^(REV-)?SINV$/.test(String(j.type))).slice(0,7).forEach(j=>it.push({d:String(j.date||''),t:window.JTN?JTN(j.type):'قيد',w:j.memo||'',a:(j.lines||[]).reduce((s,l)=>s+nz(l.dr),0),st:j.st,l:ddl('vje2',j.id,esc(j.no),'فتح القيد')}));
+  if(accOK()&&Array.isArray(AC().je)&&canGo('acc','c_je'))AC().je.filter(j=>j.st!=='مسودة'&&!/^(REV-)?SINV$/.test(String(j.type))).slice(0,7).forEach(j=>it.push({d:String(j.date||''),t:window.JTN?JTN(j.type):'قيد',w:j.memo||'',a:(j.lines||[]).reduce((s,l)=>s+nz(l.dr),0),st:j.st,l:ddl('ref',j.no,esc(j.no),'فتح أصل الحركة')}));
   if(!it.length)return '';
   it.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   return `<div class="hx-h"><h3>آخر الحركات</h3></div><div class="hx-f">${it.slice(0,7).map(x=>`<div><span>${esc(x.d)}</span><p><b>${esc(x.t)} ${x.l}</b><small>${esc(x.w||'—')}</small></p><strong>${N(money(x.a))}</strong></div>`).join('')}</div>`;

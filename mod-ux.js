@@ -423,11 +423,11 @@ const val=e=>(e.type==='checkbox'||e.type==='radio')?(e.checked?1:0):e.value;
 const collect=()=>{const mb=document.getElementById('mb'),nc={},o=[];if(!mb)return o;
   mb.querySelectorAll('[name]').forEach(e=>{if(!/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)||!okc(e))return;const n=e.name;nc[n]=(nc[n]||0)+1;o.push({e,k:n+'#'+nc[n]})});return o};
 const keyed=r=>{const cnt={};return [...r.querySelectorAll(FSEL)].filter(e=>!e.name&&okc(e)).map(e=>{const k=ck(e);cnt[k]=(cnt[k]||0)+1;return{e,k:k+':'+cnt[k]}})};
-const cap=()=>{const mb=document.getElementById('mb');if(!mb)return null;const f=collect().map(x=>({k:x.k,v:val(x.e),s:x.e.tagName==='SELECT'?1:0})),t={};
+const cap=()=>{const mb=document.getElementById('mb');if(!mb)return null;const f=collect().map(x=>({k:x.k,v:val(x.e),s:x.e.tagName==='SELECT'?1:0})),t={},rk={};
   mb.querySelectorAll('table').forEach((tb,ti)=>{const rows=tb.tBodies[0]?[...tb.tBodies[0].rows]:[],out=[];let any=false;
     rows.forEach(r=>{out.push(keyed(r).map(x=>{any=true;return{k:x.k,v:val(x.e),s:x.e.tagName==='SELECT'?1:0}}))});
-    if(any)t[tb.id||('t'+ti)]=out});
-  return{f,t}};
+    if(any){t[tb.id||('t'+ti)]=out;if(rows.some(r=>r.dataset.i))rk[tb.id||('t'+ti)]=rows.map(r=>r.dataset.i||'')}});
+  return Object.keys(rk).length?{f,t,rk}:{f,t}};
 const fire=(e,t)=>e.dispatchEvent(new Event(t,{bubbles:true}));
 const setv=(e,v,row)=>{if(e.type==='checkbox'||e.type==='radio'){const n=!!+v;if(e.checked!==n){e.checked=n;fire(e,'change')}return}
   const s=String(v);if(e.value===s)return;e.value=s;if(e.tagName==='SELECT')fire(e,'change');else if(row)fire(e,'input')};
@@ -439,17 +439,21 @@ const ADD={
   /* جداول بنود المخزن (رصيد افتتاحي/استلام/صرف/تحويل/جرد) والصرف المباشر: زر الإضافة فيها ليس بالصيغة التي يتعرّف عليها adder فكانت المسودة تعود بصنف واحد فقط */
   le:()=>window.ladd(),
   dirIssue:()=>window.dirAdd(),
-  vl:()=>$('#vl tbody').insertAdjacentHTML('beforeend',window.vRowH())};
+  vl:()=>$('#vl tbody').insertAdjacentHTML('beforeend',window.vRowH()),
+  'rl-ing':()=>window.recAdd('ing'),'rl-pack':()=>window.recAdd('pack'),
+  fl:()=>$('#fl tbody').insertAdjacentHTML('beforeend',FL.row({},{unit:$('#fl').dataset.unit!=='0'})),
+  mlt:()=>{if(typeof window.maddI==='function'&&$('#mlt').dataset.w)window.maddI()}};
 const adder=id=>{if(!id)return null;if(ADD[id])return ADD[id];
   const b=[...dlg.querySelectorAll('button[onclick]')].find(x=>(x.getAttribute('onclick')||'').includes("'#"+id));return b?()=>b.click():null};
 const findTable=key=>{const mb=document.getElementById('mb');if(!mb)return null;if(/^t\d+$/.test(key))return mb.querySelectorAll('table')[+key.slice(1)]||null;return [...mb.querySelectorAll('table')].find(t=>t.id===key)||null};
-const calcs=()=>{['siCalc','piCalc','jcalc','vcalc','icalc','cntRefresh'].forEach(n=>{try{if(typeof window[n]==='function')window[n]()}catch(x){}})};
+const calcs=window.dlgCalcs=()=>{['siCalc','piCalc','jcalc','vcalc','icalc','dirCalc','orCalc','pcalc','plCalc'].forEach(n=>{try{if(typeof window[n]==='function')window[n]()}catch(x){}});try{FL.calc()}catch(x){}try{document.getElementById('mb').dispatchEvent(new Event('input'))}catch(x){}};
 const apply=d=>{
   const pass=sel=>d.f.filter(x=>!!x.s===sel).forEach(x=>{const m=collect().find(y=>y.k===x.k);if(m)setv(m.e,x.v,false)});
   pass(true);pass(false);                       /* الحقول العامة: القوائم أولًا (قد تعيد بناء ما بعدها) ثم باقي الحقول */
-  Object.keys(d.t||{}).forEach(key=>{const tb=findTable(key);if(!tb||!tb.tBodies[0])return;const rows=d.t[key],tbd=tb.tBodies[0],ad=adder(tb.id);
-    if(ad){let g=0;while(tbd.rows.length<rows.length&&g++<3000)ad();while(tbd.rows.length>rows.length&&tbd.rows.length>0)tbd.lastElementChild.remove()}
-    rows.forEach((en,i)=>{const r=tbd.rows[i];if(!r)return;
+  Object.keys(d.t||{}).forEach(key=>{const tb=findTable(key);if(!tb||!tb.tBodies[0])return;const rows=d.t[key],tbd=tb.tBodies[0],ad=adder(tb.id),K=(d.rk||{})[key];
+    if(ad){let g=0,n0;while(tbd.rows.length<rows.length&&g++<3000){n0=tbd.rows.length;ad();if(tbd.rows.length===n0)break}while(tbd.rows.length>rows.length&&tbd.rows.length>0)tbd.lastElementChild.remove()}
+    const fr=[...tbd.rows].filter(r=>!r.dataset.i);let fi=0;
+    rows.forEach((en,i)=>{const r=K?(K[i]?[...tbd.rows].find(z=>z.dataset.i===K[i]):fr[fi++]):tbd.rows[i];if(!r)return;
       [true,false].forEach(sel=>en.filter(x=>!!x.s===sel).forEach(x=>{const m=keyed(r).find(y=>y.k===x.k);if(m)setv(m.e,x.v,true)}))})});
   /* ضريبة فاتورة المورد المعدّلة يدويًا لا يُعاد حسابها تلقائيًا */
   const vi=document.querySelector('#mb [name=vatAmt]'),sv=(d.f.find(x=>x.k==='vatAmt#1')||{}).v;
@@ -534,78 +538,32 @@ const drInit=(my,t,fn,forced)=>{
     else{key=base+'~'+uid();old=load(base)}                                                 /* نموذج جديد: يبدأ فارغًا ولكل مسودة مفتاحها */
     CUR={key,fresh:JSON.stringify(c0),op:rop,off:false,meta:{t:title,op:rop,m:mod,w:view}};cxShow(true);
     if(!d&&old){d=old;del(base)}                                                            /* مسودة بالصيغة القديمة (قبل هذا التحديث): تُسترجع مرة واحدة ثم تتحول للصيغة الجديدة */
-    if(d&&LIVE!==my){try{apply(d.d);if(old)save()}catch(e){console.error('draft',e)}}
+    if(d){try{apply(d.d);if(old)save()}catch(e){console.error('draft',e)}}
   },40)};
-/* ---- (3) تحديث لحظي للنموذج / المسودة المفتوحة ----
-   عند وصول تكويد جديد (صنف، مورد، عميل، حساب، مشروع...) من شاشة أو مستخدم آخر أثناء فتح نموذج، يُعاد تشغيل الإجراء الذي فتحه
-   (نفس منطق «متابعة المسودة») فتُبنى القوائم من أحدث البيانات، ثم تُعاد كل القيم والبنود وموضع المؤشر والتمرير كما كانت.
-   لا يُطبَّق على نوافذ التأكيد (عكس/إلغاء/ترحيل...) ولا على ما فُتح بعد عملية كتابة (لئلا تتكرر). */
+/* ---- (3) الإجراء الذي فتح النموذج ----
+   يُسجَّل اسم الإجراء (زر «+ جديد» أو «تعديل» مثلًا) ليُستخدم في متابعة المسودة، وفي قراءة القوائم المحدَّثة من mod-live.js
+   دون لمس النموذج المفتوح. لا يُسجَّل لنوافذ التأكيد ولا لما فُتح بعد عملية كتابة. */
 const RO_RX=/^(bootstrap|ping|pub|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card|Dims|Inbox|Runs|Cats|Dash|Plan|Preview|Short|Check|Log)|tb|gl|ie|bs|apAging|arAging|exportJE|exportAll|stockCard|reconcile|acctCheck|rfqCmp|ordPlan|ctTick|budRep|empStmt|custStmt|supStmt|bankRep|dimRep|attList|noteList|getFile)$/;
-let WRT=0,DOP=null,REF=null,LIVE=0,ACT=null;
+let WRT=0,DOP=null,ACT=null,ACL=null;
 {const _oc=document.onclick;
  document.onclick=function(e){
    const b=e.target&&e.target.closest&&e.target.closest('[data-a]');
    if(!b||!A[b.dataset.a])return _oc?_oc.call(this,e):undefined;
-   const me={a:b.dataset.a,i:b.dataset.i,t:Date.now()};ACT=me;let r;
+   const me={a:b.dataset.a,i:b.dataset.i,t:Date.now()};ACT=ACL=me;let r;
    try{r=A[me.a](me.i)}finally{if(!(r&&r.then))ACT=null}
    if(r&&r.then)r.finally(()=>{if(ACT===me)ACT=null})}}
 {const _a=window.api;if(typeof _a==='function'){window.api=function(a){if(!RO_RX.test(String(a))&&!RO_ACT.test(String(a)))WRT=Date.now();return _a.apply(this,arguments)}}}
-window.dlgOp=()=>DOP?{a:DOP.a,i:DOP.i,edit:DOP.edit}:null;
-const focusInfo=()=>{const a=document.activeElement;if(!a||!dlg.contains(a))return null;
-  let e=a;const w=a.closest&&a.closest('.ss');if(w&&a.tagName==='INPUT'&&!a.name){const s=w.querySelector('select');if(s)e=s}
-  else if(a.classList&&a.classList.contains('dtx')){const n=a.parentNode&&a.parentNode.querySelector('.dtn');if(n)e=n}
-  let pos=null;try{if(a.selectionStart!=null)pos=[a.selectionStart,a.selectionEnd]}catch(x){}
-  const c=collect().find(x=>x.e===e);if(c)return{k:c.k,pos};
-  const mb=document.getElementById('mb');if(!mb)return null;let r=null;
-  mb.querySelectorAll('table').forEach((tb,ti)=>{if(r||!tb.tBodies[0])return;[...tb.tBodies[0].rows].forEach((row,ri)=>{if(r)return;const m=keyed(row).find(x=>x.e===e);if(m)r={ti,ri,k:m.k,pos}})});
-  return r};
-const refocus=f=>{if(!f)return;let e=null;
-  if(f.ti===undefined){const m=collect().find(x=>x.k===f.k);e=m&&m.e}
-  else{const tb=document.getElementById('mb').querySelectorAll('table')[f.ti],row=tb&&tb.tBodies[0]&&tb.tBodies[0].rows[f.ri];const m=row&&keyed(row).find(x=>x.k===f.k);e=m&&m.e}
-  if(!e)return;const w=e.closest&&e.closest('.ss'),t=(e.classList&&e.classList.contains('dtn'))?(e.parentNode.querySelector('.dtx')||e):(w&&e.tagName==='SELECT'?w.querySelector('input'):e);
-  try{t.focus({preventScroll:true});if(f.pos&&t.setSelectionRange&&/^(text|search|tel|url|email|password|)$/.test(t.type||''))t.setSelectionRange(f.pos[0],f.pos[1])}catch(x){}};
-const scrolls=()=>{const o=[];[dlg,document.getElementById('mb')].forEach(n=>{if(n)o.push([n,n.scrollTop])});dlg.querySelectorAll('#mb .full').forEach(n=>{if(n.scrollTop||n.scrollLeft)o.push([n,n.scrollTop,n.scrollLeft])});return o};
-window.dlgLive=async()=>{
-  if(!dlg.open||!DOP||DOP.sk||typeof A[DOP.a]!=='function')return false;
-  const sb=document.getElementById('ms');if(sb&&sb.disabled)return false;
-  if(typeof ssOpen!=='undefined'&&ssOpen)return false;
-  REF={title:DOP.title,t:Date.now()};LAST={a:DOP.a,i:DOP.i,t:Date.now()};
-  try{const r=A[DOP.a](DOP.i);if(r&&r.then)await r}catch(e){console.error('live',e)}
-  for(let k=0;REF&&k<20;k++)await new Promise(r=>setTimeout(r,100));   /* إجراءات تفتح النافذة بعد مهلة قصيرة */
-  const ok=!REF;REF=null;
-  if(ok)toast('تم تحديث القوائم في النموذج بتكويد جديد — ما أدخلته محفوظ كما هو');
-  return ok};
-const liveRestore=(rf,my)=>{
-  if(my!==SEQ||!dlg.open)return;
-  const fresh=JSON.stringify(cap()||{});
-  try{apply(rf.st)}catch(e){console.error('live',e)}
-  try{refocus(rf.fx)}catch(e){}
-  rf.sc.forEach(x=>{try{x[0].scrollTop=x[1];if(x[2]!==undefined)x[0].scrollLeft=x[2]}catch(e){}});
-  setTimeout(()=>{                                   /* بعد أن تُنشئ drInit مسودتها: نُبقي مفتاح المسودة الأصلي وحالتها «الفارغة» الصحيحة */
-    if(my!==SEQ||!CUR)return;
-    if(rf.cur&&!rf.cur.off){if(CUR.key!==rf.cur.key){del(CUR.key);CUR.key=rf.cur.key}CUR.meta=rf.cur.meta||CUR.meta}
-    CUR.fresh=fresh;LIVE=0;sched()},90)};
+window.dlgOp=()=>DOP?{a:DOP.a,i:DOP.i,edit:DOP.edit,title:DOP.title}:null;window.actNow=()=>ACT;
 {const _m=window.mdl;window.mdl=function(t,body,fn,ok,forced){
-  let rf=null;
-  if(REF&&!dlg.open)REF=null;
-  if(REF){                                          /* إعادة بناء النموذج المفتوح */
-    if(String(t)!==REF.title){return}               /* نافذة مختلفة: لا نستبدل ما يعمل عليه المستخدم */
-    REF=null;rf={st:cap(),fx:focusInfo(),sc:scrolls(),cur:CUR};
-    if(!rf.st)return}
-  else{
-    /* نسجّل «الإجراء المُنشئ» فقط إن فُتحت النافذة أثناء تنفيذه نفسه (لا بعد مهلة ولا من زر آخر) ودون أي عملية كتابة في الخادم قبلها */
-    let op=(ACT&&WRT<ACT.t)?{a:ACT.a,i:ACT.i}:null;const tt=String(t).trim();
-    if(op&&op.a==='drR'){const j=load(op.i);op=(j&&j.op&&!/^dr/.test(j.op.a))?{a:j.op.a,i:j.op.i}:null}
-    DOP=(op&&fn&&!forced&&!SKIP.test(tt)&&!/revDate|type="password"/.test(String(body)))?{a:op.a,i:op.i,title:String(t),edit:EDITRX.test(tt)}:null}
+  /* نسجّل «الإجراء المُنشئ» إن فُتحت النافذة منه (أو بعد مهلة قصيرة من ضغطه، كنوافذ تغلق شاشة العرض ثم تفتح النموذج) ودون أي عملية كتابة في الخادم قبلها */
+  const ac=ACT||(ACL&&Date.now()-ACL.t<1500?ACL:null);let op=(ac&&WRT<ac.t)?{a:ac.a,i:ac.i}:null;
+  if(op&&op.a==='drR'){const j=load(op.i);op=(j&&j.op&&!/^dr/.test(j.op.a))?{a:j.op.a,i:j.op.i}:null}
+  DOP=(op&&fn&&!forced&&!/revDate|type="password"/.test(String(body)))?{a:op.a,i:op.i,title:String(t),edit:EDITRX.test(String(t).trim())}:null;
   clearTimeout(TM);CUR=null;const my=++SEQ;ftClear();cxShow(false);
-  if(rf)LIVE=my;
-  let sm=null;if(rf){sm=true;dlg.showModal=function(){}}
-  try{_m.apply(this,arguments)}finally{if(sm)delete dlg.showModal}
+  _m.apply(this,arguments);
   try{ftPlace()}catch(e){console.error('ftr',e)}
   try{drInit(my,t,fn,forced)}catch(e){console.error('draft',e)}
-  if(rf){
-    /* الإجراء الذي فتح النافذة قد يكمل بناء البنود بعد mdl مباشرة (بشكل متزامن)؛ نُعيد القيم بعد ذلك في نفس الدورة قبل أن يكتب المستخدم شيئًا */
-    Promise.resolve().then(()=>liveRestore(rf,my))}}}
+}}
 ['input','change','click'].forEach(ev=>dlg.addEventListener(ev,sched,true));
 dlg.addEventListener('close',()=>{clearTimeout(TM);if(!dlg.open){save(true);CUR=null;cxShow(false);ftClear();try{drList()}catch(e){console.error('drl',e)}}});
 addEventListener('pagehide',()=>save());

@@ -88,6 +88,8 @@ const siIt=id=>SL().items.find(z=>z.id==id),siAu=x=>x.item?auCell(siIt(x.item),x
 const siRow=(x={})=>{const k=x.k||(x.item?((SL().items.find(z=>z.id==x.item)||{}).type==='مخزني'?'i':'v'):(x.d?'r':'i'));
   return `<tr><td><select class="dk"><option value="i"${k==='i'?' selected':''}>صنف مخزني</option><option value="v"${k==='v'?' selected':''}>خدمة</option><option value="r"${k==='r'?' selected':''}>إيراد</option></select></td><td class="dn">${sdName(k,x)}</td><td><input class="dbn" type="text" maxlength="200" value="${esc(x.n||'')}" placeholder="بيان البند"></td><td><input class="dq" type="number" min="0" step="any" value="${(x.au?x.aq:x.q)??1}" style="width:80px"><div class="duw">${siAu(x)}</div></td><td><input class="dp" type="number" min="0" step="any" value="${(x.au?x.ap:x.p)??''}"${x.__man?' data-man="1"':''} style="width:100px"><div class="sub dpl mu"></div></td><td class="dav">—</td><td><input class="ddc" type="number" min="0" step="any" value="${sDiscAmt(x)||''}" placeholder="0.00" title="قيمة الخصم"></td><td><input class="dvt" type="number" min="0" max="100" step="any" value="${x.vp??''}" placeholder="الفاتورة"></td><td class="da">0.00</td><td class="dc">${sdAcc(k,Object.assign({acc:x.racc},x))}</td><td><button type="button" class="b s r" onclick="this.closest('tr').remove();siCalc()">×</button></td></tr>`};
 window.siRowH=()=>siRow({k:'i'});
+/* قوائم البنود تُحدَّث لحظيًا بالتكويد الجديد (mod-live.js) */
+(window.LVR=window.LVR||{}).sil=r=>siRow({k:r.querySelector('.dk').value});
 const siGet=()=>$$('#sil tbody tr').map(r=>{const k=r.querySelector('.dk').value,q=+r.querySelector('.dq').value||0,p=r.querySelector('.dp').value;
   const discAmt=r.querySelector('.ddc').value,vp=r.querySelector('.dvt').value;
   const n=r.querySelector('.dbn').value.trim();
@@ -113,7 +115,7 @@ dlg.addEventListener('change',e=>{const t=e.target;if(!t||!t.classList)return;co
   if((r&&r.closest('#sil'))||t.name==='wh')siCalc()});
 A.plset=()=>{};
 dlg.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-a=plset]'),r=a&&a.closest('#sil tr');if(!r)return;const v=plPrice(r.querySelector('.di').value),p=r.querySelector('.dp');if(v!==null){p.value=r2(v*auOf(r).af);delete p.dataset.man;siCalc()}});
-A.nsi=async i=>{if(!canW())return;await dimsLoad();plTouch.man=!!i;const x=i?sfind(i):{date:today(),items:[{}],vat:S().vat??SL().vat??14};if(i&&!x)return;
+A.nsi=async i=>{if(!canW())return;await dimsLoad();const x=i?sfind(i):{date:today(),items:[{}],vat:S().vat??SL().vat??14};if(i&&!x)return;
   const pt=x.partyType||'cust', pid=x.partyId||x.cust||'';
   const partyOpts=t=>{const src=t==='sup'?SL().suppliers||[]:t==='emp'?SL().employees||[]:SL().custs||[];return [['','— اختر الطرف —']].concat(src.filter(z=>z.active||z.id===pid).map(z=>[z.id,(z.code?z.code+' · ':'')+z.name]));};
   mdl(i?'تعديل فاتورة مبيعات '+x.no:'فاتورة مبيعات جديدة',
@@ -131,12 +133,15 @@ A.nsi=async i=>{if(!canW())return;await dimsLoad();plTouch.man=!!i;const x=i?sfi
     if(it.some(l=>l.k==='i')&&!o.wh){toast('اختر المخزن للأصناف المخزنية',1);return false}
     if(o.payMode==='cash'&&!o.cashAcc){toast('اختر حساب الخزينة / البنك للسداد النقدي',1);return false}
     return run('saveSinv',{...o,partyId:o.party,partyType:o.partyType||'cust',cust:(o.partyType||'cust')==='cust'?o.party:'',cashAcc:o.payMode==='cash'?o.cashAcc:'',id:i||undefined,ver:x.ver,items:it},'تم حفظ الفاتورة كمسودة').then(r=>r!==false)});
-  siEmpNote();siCalc()};
+  plTouch.man=!!i;siEmpNote();siCalc()};
+const ptOpts=t=>'<option value="">— اختر الطرف —</option>'+(t==='sup'?(SL().suppliers||[]):t==='emp'?(SL().employees||[]):(SL().custs||[])).filter(z=>z.active).map(z=>`<option value="${esc(z.id)}">${esc((z.code?z.code+' · ':'')+z.name)}</option>`).join('');
+(window.LVH=window.LVH||{}).party=()=>{const t=$('#m [name=partyType]');return t&&$('#sil')?ptOpts(t.value):null};
+window.LVH.pl=e=>$('#sil')?plOpts(e.value,($('#m [name=date]')||{}).value||today()).map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''):null;
 /* ملاحظة السلفة: تظهر عند اختيار «موظف» مع بيع آجل */
 const siEmpNote=()=>{const m=$('#m'),n=m&&m.querySelector('.si-empnote');if(!n)return;const g=k=>(m.querySelector('[name='+k+']')||{}).value;n.hidden=!(g('partyType')==='emp'&&g('payMode')!=='cash')};
 dlg.addEventListener('change',e=>{
   if(e.target&&e.target.name==='payMode'){const c=$('#m .si-cash');if(c)c.hidden=e.target.value!=='cash';siEmpNote()}
-  if(e.target&&e.target.name==='partyType'){siEmpNote();const t=e.target.value,el=$('#m [name=party]');if(el){const src=t==='sup'?(SL().suppliers||[]):t==='emp'?(SL().employees||[]):(SL().custs||[]);el.innerHTML='<option value="">— اختر الطرف —</option>'+src.filter(z=>z.active).map(z=>`<option value="${esc(z.id)}">${esc((z.code?z.code+' · ':'')+z.name)}</option>`).join('');el.value='';}}
+  if(e.target&&e.target.name==='partyType'){siEmpNote();const t=e.target.value,el=$('#m [name=party]');if(el){el.innerHTML=ptOpts(t);el.value='';}}
 });
 const cashN=id=>{const a=(SL().cash||[]).find(z=>z.id==id);return a?a.code+' · '+a.name:''};
 A.dsi=i=>{if(confirm('حذف مسودة الفاتورة؟'))run('delSinv',{id:i},'تم الحذف')};

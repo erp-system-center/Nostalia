@@ -266,7 +266,7 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20270116"></script>
+<script src="config.js?v=20270118"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
@@ -392,11 +392,11 @@ const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
    - العمليات السريعة لا تُظهر شيئًا (الشريط العلوي فقط) فلا يتعطل العمل
    - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
-const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|homeData|modDash|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|cntGet|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill)$/;
+const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|homeData|modDash|refTrail|imp(Meta|Check|Run|Begin|End|Log))$/;
+const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|cntGet|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill|refOpen|refTrail)$/;
 let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
 function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
-function ldrOn(a){if(LD_SKIP.test(a))return 0;ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
+function ldrOn(a){if(LD_SKIP.test(a)||window.LDQ)return 0;/* LDQ: قراءة في الخلفية أثناء التسجيل، لا تحجب الشاشة */ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
 function ldrClose(){if(ldN>0||ldH>0)return;clearTimeout(ldT);clearTimeout(ldM);const d=$('#ldr');if(d&&d.open){const w=Math.max(0,400-(Date.now()-ldAt));setTimeout(()=>{if(!ldN&&!ldH&&d.open){try{d.close()}catch(e){d.removeAttribute('open')}}},w)}}
 function ldrOff(){if(--ldN>0)return;ldN=0;ldrClose()}
 /* شاشة انتظار مع تقدّم (للاستيراد): تظهر فورًا ولا تُغلق إلا بـ end()
@@ -429,7 +429,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    - عند انقطاع الرد: نعيد المحاولة تلقائيًا، ثم نسأل الخادم «هل وصلت؟» قبل أن نقول للمستخدم إنها لم تُحفظ.
    - ما لم يتأكد حفظه يبقى على الجهاز في شريط «عمليات لم يتأكد حفظها» مع زر إعادة الإرسال، ولا يضيع بإغلاق الصفحة. */
 const NET={st:'ok',rtt:0,saved:0};
-const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|cntGet|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill)$/;
+const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|cntGet|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill|refOpen|refTrail)$/;
 const FREE_ACT=['bootstrap','login','pub','ping','ridState','forgotPw','resetPw'];
 const NO_RETRY=['forgotPw','resetPw','ping','ctTick'];
 const NO_BOX=/^(changePw|saveUser|saveSecurity|revokeSessions|attach|saveMyProfile|saveSettings|impRun|impBegin|impEnd|readNotif|backup)$/; // لا تُحفظ على الجهاز: كلمات مرور أو ملفات كبيرة
@@ -533,7 +533,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20270116'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20270118'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -779,7 +779,7 @@ A.mod=k=>{LASTV[mod]=view;mod=k;view='';if(window.NGO1)delete window.NGO1[k];ren
 A.go=i=>{view=i;LASTV[mod]=i;render()};
 
 function render(){
-  if(typeof ssClose==='function')ssClose();
+  if(typeof ssClose==='function'&&!(ssAnc&&ssAnc.closest&&ssAnc.closest('dialog[open]')))ssClose(); /* قائمة مفتوحة داخل نموذج لا يغلقها تحديث الشاشة خلفه */
   if(!API_URL)return setupView();
   if(!D.user)return loginView();
   applyTheme();const c=S();$('header').hidden=false;
@@ -908,39 +908,41 @@ A.nu=i=>{
 };
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20270116"></script>
-<script src="mod-fields.js?v=20270116"></script>
-<script src="mod-procurement.js?v=20270116"></script>
-<script src="mod-inventory.js?v=20270116"></script>
-<script src="mod-accounting.js?v=20270116"></script>
-<script src="mod-extras.js?v=20270116"></script>
-<script src="mod-finance2.js?v=20270116"></script>
-<script src="mod-custody.js?v=20270116"></script>
-<script src="mod-hr.js?v=20270116"></script>
-<script src="mod-mfg.js?v=20270116"></script>
-<script src="mod-costing.js?v=20270116"></script>
-<script src="mod-import.js?v=20270116"></script>
-<script src="mod-dim.js?v=20270116"></script>
-<script src="mod-bank.js?v=20270116"></script>
-<script src="mod-contracts.js?v=20270116"></script>
-<script src="mod-procure2.js?v=20270116"></script>
-<script src="mod-approvals.js?v=20270116"></script>
-<script src="mod-pinv.js?v=20270116"></script>
-<script src="mod-sales.js?v=20270116"></script>
-<script src="mod-catering.js?v=20270116"></script>
-<script src="mod-svc.js?v=20270116"></script>
-<script src="mod-nav.js?v=20270116"></script>
-<script src="mod-profile.js?v=20270116"></script>
-<script src="mod-tabs.js?v=20270116"></script>
-<script src="mod-ux.js?v=20270116"></script>
-<script src="mod-tbl.js?v=20270116"></script>
-<script src="mod-mobile.js?v=20270116"></script>
-<script src="mod-settings.js?v=20270116"></script>
-<script src="mod-mvx.js?v=20270116"></script>
-<script src="mod-dash.js?v=20270116"></script>
-<script src="mod-boards.js?v=20270116"></script>
-<script src="mod-perm.js?v=20270116"></script>
-<script src="mod-ui.js?v=20270116"></script>
+<script src="export.js?v=20270118"></script>
+<script src="mod-fields.js?v=20270118"></script>
+<script src="mod-procurement.js?v=20270118"></script>
+<script src="mod-inventory.js?v=20270118"></script>
+<script src="mod-accounting.js?v=20270118"></script>
+<script src="mod-extras.js?v=20270118"></script>
+<script src="mod-finance2.js?v=20270118"></script>
+<script src="mod-custody.js?v=20270118"></script>
+<script src="mod-hr.js?v=20270118"></script>
+<script src="mod-mfg.js?v=20270118"></script>
+<script src="mod-costing.js?v=20270118"></script>
+<script src="mod-import.js?v=20270118"></script>
+<script src="mod-dim.js?v=20270118"></script>
+<script src="mod-bank.js?v=20270118"></script>
+<script src="mod-contracts.js?v=20270118"></script>
+<script src="mod-procure2.js?v=20270118"></script>
+<script src="mod-approvals.js?v=20270118"></script>
+<script src="mod-pinv.js?v=20270118"></script>
+<script src="mod-sales.js?v=20270118"></script>
+<script src="mod-catering.js?v=20270118"></script>
+<script src="mod-svc.js?v=20270118"></script>
+<script src="mod-nav.js?v=20270118"></script>
+<script src="mod-profile.js?v=20270118"></script>
+<script src="mod-tabs.js?v=20270118"></script>
+<script src="mod-ux.js?v=20270118"></script>
+<script src="mod-tbl.js?v=20270118"></script>
+<script src="mod-mobile.js?v=20270118"></script>
+<script src="mod-settings.js?v=20270118"></script>
+<script src="mod-mvx.js?v=20270118"></script>
+<script src="mod-dash.js?v=20270118"></script>
+<script src="mod-boards.js?v=20270118"></script>
+<script src="mod-refs.js?v=20270118"></script>
+<script src="mod-perm.js?v=20270118"></script>
+<script src="mod-ui.js?v=20270118"></script>
+<script src="mod-live.js?v=20270118"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
@@ -1009,7 +1011,9 @@ function ssEnhance(sel){
   });
   inp.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==inp){ssClose();sync()}},120));
   sel.addEventListener('change',sync);
-  new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected']});
+  /* تغيّر محتوى القائمة وهي مفتوحة (تكويد جديد من جهاز آخر): تُعاد القائمة الظاهرة بنفس نص البحث ومكان الوقوف دون مسح ما يُكتب */
+  const live=()=>{const v=items[act]&&items[act].value,st=list.scrollTop;show();const i=items.findIndex(o=>o.value===v);if(i>=0){act=i;mark()}list.scrollTop=st};
+  new MutationObserver(()=>{if(window.ssSheetLive)ssSheetLive(sel);if(list&&ssOpen===list){inp.disabled=sel.disabled;live();return}if(document.activeElement===inp&&inp.dataset.q&&inp.value===inp.dataset.q)return;sync()}).observe(sel,{childList:true,subtree:true,attributes:true,characterData:true,attributeFilter:['disabled','selected']});
   sync();
 }
 const ssScan=(root)=>{(root||document).querySelectorAll&&(root||document).querySelectorAll('select').forEach(ssEnhance)};
@@ -1138,13 +1142,15 @@ function fbStart(){
    فحص خفيف (ping) كل بضع ثوانٍ (أو لحظيًا عبر Firebase إن ضُبط FB)؛ إن تغيّر رقم نسخة البيانات نحمّل أحدث البيانات فورًا
    دون إعادة تحميل الصفحة، وبلا توقف أثناء العمل:
    - الشاشة: تُعاد رسمها بالبيانات الجديدة مع الاحتفاظ بما كتبه المستخدم في حقولها ومكان المؤشر والتمرير.
-   - النموذج / المسودة المفتوحة: تُحدَّث البيانات خلفها، وإن أُضيف أو تعدّل «تكويد» (صنف، مورد، عميل، حساب، مشروع...)
-     أعاد النظام بناء النموذج المفتوح نفسه بالقوائم الجديدة مع الاحتفاظ بكل ما أُدخل فيه من حقول وبنود (mod-ux.js: dlgLive).
+   - النموذج / المسودة المفتوحة: لا يُعاد بناؤه أبدًا، فلا يضيع بند ولا خانة. تُحدَّث البيانات خلفه، وأي «تكويد» جديد أو معدّل
+     (صنف، مورد، عميل، حساب، فرع...) يظهر داخل قوائمه المفتوحة في مكانها (mod-live.js: dlgLive).
    - الشاشات التي تحتفظ بنسخة مؤقتة (البنوك، العقود، الاعتماد، الشيكات...) تسجّل نفسها في GHB فتُحدَّث بالمثل. */
 let lastAct=Date.now(),pingBusy=false,pendingRemote=false;
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
-/* لا نقاطع إلا في حالتين: شاشة الإعدادات (نموذج غير محفوظ)، أو قائمة منسدلة أصلية مفتوحة الآن (قد تُغلق عند إعادة الرسم) */
-const editing=()=>{if($('#sf'))return true;const a=document.activeElement;return !!(a&&a.tagName==='SELECT'&&a.closest&&a.closest('#v')&&!a.closest('.ss')&&Date.now()-lastAct<8000)};
+let lastKey=0;addEventListener('input',()=>{lastKey=Date.now()},{passive:true,capture:true}); // آخر كتابة: لا تُعاد رسم الشاشة تحت يد المستخدم وهو يكتب فيها
+/* تؤجَّل إعادة رسم الشاشة لحظيًا: شاشة الإعدادات (نموذج غير محفوظ)، أو قائمة مفتوحة الآن، أو أثناء الكتابة نفسها. ولا أثر لذلك على النوافذ: النموذج المفتوح لا يُعاد رسمه أصلًا */
+const editing=()=>{if(dlg.open)return false;if($('#sf'))return true;if(ssOpen&&!(window.sheetOpen&&sheetOpen()))return true;const a=document.activeElement;if(!a||!a.closest||!a.closest('#v')||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return false;
+  return a.tagName==='SELECT'?Date.now()-lastAct<8000:Date.now()-lastKey<2500};
 /* بصمة «التكويد»: القوائم التي عناصرها بيانات أساسية (لها اسم ولا تحمل تاريخًا ولا رقم مستند ولا بنودًا) — تغيّرها هو ما يستدعي تحديث النموذج المفتوح */
 const GH_TX=['date','no','lines','items','total','amount','at','jeId','je','period','inv','po'];
 const GH_KEEP=['id','code','name','active','st','price','unit','type','cat','wh','proj','parent','username','sys','cash','kind'];
@@ -1170,8 +1176,8 @@ async function ghRefresh(){
     try{
       const old=e.get();
       if(!e.on()||old===null||old===undefined){if(old!==null&&old!==undefined)e.clear();return}
-      const nw=await e.fetch();if(!nw)return;
-      const s0=ghSig(old),s1=ghSig(nw);e.set(nw);if(s0!==s1)changed=true;
+      window.LDQ=1;let pr;try{pr=e.fetch()}finally{window.LDQ=0}const nw=await pr;if(!nw)return;
+      const s0=ghSig(old),s1=ghSig(nw);window.LVBG=1;try{e.set(nw)}finally{window.LVBG=0}if(s0!==s1)changed=true;
     }catch(x){/* نبقي النسخة القديمة */}
   }));
   return changed;
@@ -1187,15 +1193,15 @@ function ghRec(id){
 window.ghRec=ghRec;
 async function syncOpen(){
   const sb=$('#ms');if(sb&&sb.disabled)return false;          // حفظ جارٍ: نعيد المحاولة بعد قليل
-  if(ssOpen)return false;                                      // قائمة بحث مفتوحة الآن: لا نغلقها على المستخدم
   const op=window.dlgOp?window.dlgOp():null,r0=op&&op.i?ghRec(op.i):undefined,s0=ghSig(D);
   await load(0);
   const ch=(ghSig(D)!==s0)|(await ghRefresh());
-  if(!ch||!window.dlgLive||!dlg.open)return true;
-  if(op&&op.i&&op.edit){                                       // تعديل مستند محفوظ: لا نعيد بناءه إن غيّره مستخدم آخر (يحمي رقم الإصدار)
-    const r1=ghRec(op.i);if(r0===undefined||r1===undefined||r0!==r1){if(r0!==r1)toast('تنبيه: عُدّل هذا المستند من مستخدم آخر أثناء فتحه — أغلقه وافتحه من جديد قبل الحفظ',1);return true}
+  if(!dlg.open)return true;
+  if(window.dlgLive)await window.dlgLive(!!ch);
+  if(op&&op.i&&op.edit&&dlg.open){                              // تعديل مستند محفوظ غيّره مستخدم آخر: ننبّه ونترك ما كُتب كما هو (الخادم يرفض الحفظ فوق نسخة أحدث)
+    const r1=ghRec(op.i),o1=window.dlgOp?window.dlgOp():null;if(r0!==r1&&o1&&o1.i===op.i)toast('تنبيه: عُدّل هذا المستند من مستخدم آخر أثناء فتحه — أغلقه وافتحه من جديد قبل الحفظ',1);
   }
-  await window.dlgLive();return true;
+  return true;
 }
 async function tick(){
   if(!D.user||document.hidden||pingBusy||nb>0)return;
@@ -1214,14 +1220,14 @@ async function tick(){
   }catch(e){netState('off')/* انقطاع مؤقت: نحاول في الدورة التالية */}
   finally{pingBusy=false}
 }
-// 5 ثوانٍ أثناء النشاط، 15 ثانية بعد دقيقتين خمول، 60 ثانية بعد 10 دقائق؛ ويتباعد الفحص تلقائيًا كلما كانت الشبكة أبطأ حتى لا يزاحم الحفظ
-(function loop(){const idle=Date.now()-lastAct,sl=Math.min(60000,NET.rtt*6*(NET.st==='ok'?1:2)),d=pendingRemote?2000:Math.max(sl,(FBU&&fbOpen)?(idle<12e4?20000:60000):(idle<12e4?5000:idle<6e5?15000:60000));setTimeout(async()=>{await tick();loop()},d)})();
+// 5 ثوانٍ أثناء النشاط (وأسرع والمستخدم داخل نموذج تسجيل، ليصله التكويد الجديد من زملائه)، 15 ثانية بعد دقيقتين خمول، 60 ثانية بعد 10 دقائق؛ ويتباعد الفحص تلقائيًا كلما كانت الشبكة أبطأ حتى لا يزاحم الحفظ
+(function loop(){const idle=Date.now()-lastAct,fm=dlg.open&&typeof H==='function'&&idle<12e4,sl=Math.min(60000,NET.rtt*(fm?3:6)*(NET.st==='ok'?1:2)),d=pendingRemote?2000:Math.max(sl,(FBU&&fbOpen)?(idle<12e4?20000:60000):(fm?3000:idle<12e4?5000:idle<6e5?15000:60000));setTimeout(async()=>{await tick();loop()},d)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D.user)tick()});
 addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20270116">
-<link rel="stylesheet" href="theme-cubes.css?v=20270116">
+<link rel="stylesheet" href="theme-tiles.css?v=20270118">
+<link rel="stylesheet" href="theme-cubes.css?v=20270118">
 </body>
 </html>

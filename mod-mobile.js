@@ -56,13 +56,16 @@ document.addEventListener('scroll',e=>{if(PM&&!(e.target.closest&&e.target.close
 
 /* ---------- ٢) قوائم الاختيار الطويلة باللمس ---------- */
 const ARN=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652]/g,'').toLowerCase();
+window.ssSheetLive=sel=>{if(SH&&SH.sel===sel&&SH.live)SH.live()};
 window.ssSheet=(sel,pick)=>{
   if(SH&&SH.sel===sel)return;
   const lb=sel.closest('.ss'),td=lb&&lb.closest('td'),fl=lb&&lb.parentElement.querySelector(':scope>label'),t=(td&&td.dataset.l)||(fl&&fl.textContent)||sel.getAttribute('aria-label')||'اختر';
-  const all=[...sel.options].filter(o=>!o.disabled);
+  let all=[...sel.options].filter(o=>!o.disabled);
   const draw=q=>{const k=ARN(q).trim(),L=k?all.filter(o=>ARN(o.textContent+' '+(o.dataset.bc||'')).includes(k)):all;
     return L.length?L.slice(0,400).map(o=>`<button type="button" class="mn-i${o.index===sel.selectedIndex?' on':''}" data-ix="${o.index}"><span>${esc(o.textContent.trim())||'—'}</span></button>`).join('')+(L.length>400?'<p class="mu" style="padding:8px 14px">اكتب في البحث لعرض باقي القائمة.</p>':''):'<p class="mu" style="padding:14px">لا توجد نتائج</p>'};
   const w=sheet({title:String(t).trim(),html:draw(''),search:all.length>9?'بحث في القائمة':'',onSearch:(q,b)=>{b.innerHTML=draw(q);b.scrollTop=0}});
+  /* تكويد جديد وصل والقائمة مفتوحة: تُحدَّث في مكانها بنفس نص البحث */
+  SH.live=()=>{all=[...sel.options].filter(o=>!o.disabled);const b=w.querySelector('.sht-b'),q=w.querySelector('.sht-q input'),y=b.scrollTop;b.innerHTML=draw(q?q.value:'');b.scrollTop=y};
   SH.sel=sel;w.querySelector('.sht-b').onclick=e=>{const b=e.target.closest('[data-ix]');if(!b)return;e.stopPropagation();const o=sel.options[+b.dataset.ix];sheetClose();if(o)pick(o)};
   const on=w.querySelector('.mn-i.on');if(on)on.scrollIntoView({block:'center'})};
 

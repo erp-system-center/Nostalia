@@ -50,6 +50,8 @@ window.routeDlg=async o=>{
       else if(k==='acc'){if(v('.ra')){if(v('.ra')!==x.acc)out.push({i,acc:v('.ra')})}else if(x.it||x.acc)out.push({i,clr:true})}
       else{const t=v('.rt');if(t==='أصل'&&!(+v('.rl')>0)){toast('البند '+(i+1)+': حدّد العمر الإنتاجي للأصل بالأشهر',1);return false}out.push({i,nw:{type:t,name:v('.rnm'),unit:v('.ru'),cat:v('.rc'),life:+v('.rl')||0}})}}
     return o.act(out)},o.ok||'حفظ التوجيه');
+  /* تكويد جديد من جهاز آخر: يظهر في قوائم التوجيه دون مسح ما وُجّه */
+  window.LVF=async()=>{window.LDQ=1;let p;try{p=rMeta()}finally{window.LDQ=0}Object.assign(M,await p);$$('#mb .rtr').forEach(r=>{const k=(r.querySelector('input[type=radio]:checked')||{}).value,F=document.createElement('div');F.innerHTML=rVal(k,{},M);r.querySelectorAll('.rtv select').forEach(s=>{const c=['ri','ra','rt','rc'].find(z=>s.classList.contains(z)),n=c&&F.querySelector('select.'+c);if(n)LVO(s,n.innerHTML)})})};
   const bx=$('#mb .rtx');bx.addEventListener('change',e=>{const r=e.target.closest('.rtr');if(!r)return;const i=+r.dataset.i;
     if(e.target.type==='radio'){r.querySelector('.rtv').innerHTML=rVal(e.target.value,LN[i],M)}
     if(e.target.classList.contains('rt')){const l=r.querySelector('.rl');if(l)l.hidden=e.target.value!=='أصل'}
@@ -71,6 +73,8 @@ const prow=(x={})=>`<tr><td${D.catalog.length?'':' hidden'}><select class="lk" d
 const ped=it=>`<div class="full" style="overflow-x:auto"><table id="it"><thead><tr><th${D.catalog.length?'':' hidden'}>التوجيه إلى صنف أو خدمة</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody>${(it.length?it:[{}]).map(prow).join('')}</tbody></table><button type="button" class="b o s" style="margin-top:6px" onclick="$('#it tbody').insertAdjacentHTML('beforeend',prow())">+ إضافة بند</button> <b id="sm" style="float:left"></b></div>`;
 const pgi=()=>$$('#it tbody tr').map(r=>{const i=['.zd','.zu','.zq','.zp'].map(c=>r.querySelector(c)),s=r.querySelector('select.lk'),v=s.value,a=v.startsWith('acc:');return{it:a?'':v,...(a?{acc:v.slice(4),k:s.dataset.k}:{}),d:i[0].value.trim(),u:i[1].value.trim(),q:+i[2].value||0,p:+i[3].value||0}}).filter(x=>x.d||x.q||x.p||x.it);
 window.prow=prow;
+/* قوائم البنود تُحدَّث لحظيًا بالتكويد الجديد (mod-live.js) */
+(window.LVR=window.LVR||{}).it=()=>prow();
 window.pcalc=()=>{if(!$('#it'))return;let s=0;$$('#it tbody tr').forEach(r=>{const i=['.zd','.zu','.zq','.zp'].map(c=>r.querySelector(c)),t=L({q:i[2].value,p:i[3].value});r.querySelector('.lt').textContent=f(t);s+=t;
   const sl=r.querySelector('select'),av=r.querySelector('.av');if(sl&&av){const c=catItem(sl.value),u=i[1].value.trim();av.textContent=[(c&&canAvail())?'المتاح بالمخزن: '+q3(D.avail[sl.value]||0)+(c?' '+c.unit:''):'',c&&c.pf>0&&u===c.pu?'كل 1 '+c.pu+' = '+q3(c.pf)+' '+c.unit+(+i[2].value>0?' (يدخل المخزن '+q3(i[2].value*c.pf)+')':''):''].filter(Boolean).join(' · ')}});
   $('#sm').textContent='الإجمالي: '+f(r2(s))};

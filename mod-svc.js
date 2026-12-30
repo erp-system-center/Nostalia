@@ -91,7 +91,9 @@ const plForm=(x,id)=>{const its=(SAL().items||[]).filter(i=>i.active||(x.lines||
    +`<div class="full" style="overflow:auto;max-height:52vh"><table id="plt" data-nolg data-notf><thead><tr>${plHead().map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${ord.map(i=>plRow(i,(x.lines||{})[i.id])).join('')}</tbody></table></div><p class="full mu">اترك السعر فارغًا للصنف الذي لا يدخل القائمة. ولتعديل أسعار كثيرة من إكسل: الاستيراد ← تعديل التكويدات ← أسعار القوائم.</p>`+fld('ملاحظات','note',x.note||'','text','full'),
    ()=>{const o=rd(),L=$$('#plt tbody tr').map(r=>({i:r.dataset.i,p:r.querySelector('.plv').value})).filter(l=>l.p!=='');if(!(o.name||'').trim()){toast('أدخل اسم قائمة الأسعار',1);return false}if(!L.length){toast('اكتب سعر صنف واحد على الأقل',1);return false}
     return run('savePl',{name:o.name,start:o.start,end:o.end,def:o.def,active:o.active,note:o.note,lines:L,id:id||undefined,ver:x.ver},'تم حفظ قائمة الأسعار').then(r=>r!==false)});
-  $('#plt').addEventListener('input',plCalc);plCalc()};
+  $('#plt').addEventListener('input',plCalc);plCalc();
+  /* صنف كُوّد من جهاز آخر أثناء التسعير: يُضاف صفه في آخر الجدول دون المساس بالأسعار المكتوبة */
+  window.LVF=()=>{const t=$('#plt');if(!t)return;const have=new Set([...t.tBodies[0].rows].map(r=>r.dataset.i)),nw=(SAL().items||[]).filter(i=>i.active&&!have.has(i.id));if(!nw.length)return;t.tBodies[0].insertAdjacentHTML('beforeend',nw.map(i=>plRow(i)).join(''));plFlt();toast('أُضيف للجدول: '+nw.slice(0,2).map(i=>i.name).join('، ')+(nw.length>2?' و'+(nw.length-2)+' غيرها':''))}};
 A.npl0=i=>{if(!canPl())return;const x=i?pls().find(p=>p.id===i):{lines:{},def:!pls().some(p=>p.def)};if(x)plForm(x,i||'')};
 A.cpl=i=>{const x=pls().find(p=>p.id===i);if(x&&canPl())plForm({...x,name:x.name+' (نسخة)',def:false,ver:undefined},'')};
 A.dpl0=i=>{const x=pls().find(p=>p.id===i);if(x&&confirm('حذف قائمة الأسعار «'+x.name+'»؟'))run('delPl',{id:i},'تم حذف القائمة')};

@@ -44,7 +44,7 @@ if(!document.getElementById('mvx-css')){
 const jeCell=r=>{
   const no=esc(r.no||'');if(!r.no)return '';
   if(MV.k==='e')return r.jeId?ddl('mvej',MV.id+'|'+r.jeId,no,'فتح القيد'):no;
-  return canAcc()?ddl('mvje',r.no,no,'فتح القيد'):no;
+  return canAcc()?ddl('ref',r.no,no,'فتح أصل الحركة'):no;
 };
 const amt=v=>(+v>Z?f(v):'');
 

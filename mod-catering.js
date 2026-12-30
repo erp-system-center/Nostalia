@@ -25,6 +25,8 @@ V.s_pkg=()=>{
 };
 const pkRow=(x={})=>`<tr><td><select class="pk_i" style="min-width:220px"><option value="">— اختر الصنف —</option>${ITM().filter(i=>i.active||i.id==x.item).map(i=>`<option value="${esc(i.id)}"${i.id==x.item?' selected':''}>${esc(i.code+' · '+i.name)}${i.pk?' ('+esc(i.pk)+')':''}</option>`).join('')}</select></td><td><input class="pk_q" type="number" min="0" step="any" value="${x.q??1}" style="width:90px"></td><td><button type="button" class="b s r" onclick="this.closest('tr').remove()">×</button></td></tr>`;
 window.pkRowH=()=>pkRow();
+/* قوائم البنود تُحدَّث لحظيًا بالتكويد الجديد (mod-live.js) */
+Object.assign(window.LVR=window.LVR||{},{pkl:()=>pkRow(),orl:r=>orRow({k:r.querySelector('.or_k').value})});
 A.npk=i=>{if(!canW())return;const x=i?pfind(i):{active:true,items:[{}]};if(i&&!x)return;
   mdl(i?'تعديل باقة '+x.code:'باقة جديدة',fld('اسم الباقة','name',x.name||'','text','full')+fld('سعر الباقة','price',x.price??'','number')+sel('حساب الإيراد (عند فوترة الطلب)','revAcc',[['','— إيرادات المبيعات (الافتراضي) —']].concat(((D.svc||{}).revAccs||[]).map(a=>[a.id,a.code+' · '+a.name])),x.revAcc||'')+(i?sel('الحالة','active',[['true','نشطة'],['false','موقوفة']],x.active?'true':'false'):'')
    +`<div class="full" style="overflow-x:auto"><table id="pkl"><thead><tr><th>الصنف</th><th>الكمية</th><th></th></tr></thead><tbody>${(x.items&&x.items.length?x.items:[{}]).map(pkRow).join('')}</tbody></table><button type="button" class="b o s" onclick="$('#pkl tbody').insertAdjacentHTML('beforeend',window.pkRowH())">+ صنف</button></div>`

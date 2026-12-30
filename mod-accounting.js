@@ -84,6 +84,8 @@ const jrow=(x={})=>{
   return `<tr${hid}><td><select class="ja" style="min-width:210px">${jsel(x.acc,true)}</select></td><td class="jqc">${pq(x.acc,(partyOf(x.acc)||{}).k?((partyOf(x.acc).k==='asset')?x.ref:x[partyOf(x.acc).k]):'')}</td><td><input class="jd" type="number" min="0" step="any" value="${x.dr||''}" style="width:100px" oninput="jcalc()"></td><td><input class="jc" type="number" min="0" step="any" value="${x.cr||''}" style="width:100px" oninput="jcalc()"></td>${brOn()?`<td><select class="jp" style="min-width:140px">${psel(x.proj)}</select></td>`:''}${JS.map(k=>`<td><select class="jx" data-k="${k}" style="min-width:140px">${dopt(k,x[k])}</select></td>`).join('')}<td><input class="jm" value="${esc(x.memo)}" placeholder="بيان السطر" style="min-width:130px"></td><td><button type="button" class="b s r" onclick="this.closest('tr').remove();jcalc()">✕</button></td></tr>`};
 const jpicker=()=>`<div class="full" id="jdm"><span class="mu">أبعاد تحليلية للأسطر:</span> ${JDM.map(([k,l])=>`<label class="chk"><input type="checkbox" data-jdm="${k}"${JS.includes(k)?' checked':''}${JREQ().includes(k)?' disabled':''}> ${l}</label>`).join('')}</div>`;
 const jtbl=lines=>`<thead>${jhead()}</thead><tbody>${lines.map(jrow).join('')}</tbody>`;
+/* قوائم أسطر القيد والسند تُحدَّث لحظيًا بالتكويد الجديد (mod-live.js) */
+Object.assign(window.LVR=window.LVR||{},{jl:r=>jrow({acc:r.querySelector('.ja').value}),vl:r=>vRow({t:r.querySelector('.vt').value})});
 window.jadd=()=>{$('#jl tbody').insertAdjacentHTML('beforeend',jrow());jcalc()};
 window.jcalc=()=>{if(!$('#jl'))return;let d=0,c=0;$$('#jl tbody tr').forEach(r=>{d+=+r.querySelector('.jd').value||0;c+=+r.querySelector('.jc').value||0});d=r2(d);c=r2(c);
   const e=$('#jt');if(!e)return;const ok=d==c&&d>0;e.innerHTML=`<span class="jb">مدين: <b>${f(d)}</b></span><span class="jb">دائن: <b>${f(c)}</b></span><span class="jb ${ok?'ok':'bad'}">الفرق: <b>${f(r2(d-c))}</b> ${ok?'✓ متوازن':'✗ غير متوازن'}</span>`};
@@ -232,7 +234,7 @@ V.c_gl=()=>{const s=ST.gl;setTimeout(()=>s.acc&&A.glRun(),0);return head('دفت
 let GLR=null;
 A.glRun=async()=>{const s=ST.gl;s.acc=V$('gla')||s.acc;s.from=V$('glf');s.to=V$('glt');s.proj=V$('glp');if(!s.acc){toast('اختر الحساب',1);return}
   const j=await rapi('gl',HR.p({acc:s.acc,from:s.from,to:s.to,proj:s.proj}));if(!j)return;GLR=j;
-  rp(`<h3>${esc(j.acc.code+' · '+j.acc.name)}</h3><div style="overflow-x:auto">${tbl(['التاريخ','القيد','النوع','البيان','الفرع','مدين','دائن','الرصيد'],[['','','','<b>الرصيد الختامي</b>','','','','<b>'+f(j.close)+'</b>']].concat(j.rows.slice().reverse().map(r=>[r.date,`<a href="#" data-a="vje2" data-i="${esc(r.jeId)}">${esc(r.jeNo)}</a>`,jtN(r.jt),esc(r.memo),esc(prjN(r.proj)),dr(r.dr),dr(r.cr),f(r.bal)])).concat([['','','','<b>رصيد أول المدة</b>','','','',f(j.open)]]))}</div><p class="mu">الأحدث أولًا؛ الرصيد بعد كل حركة محسوب بالترتيب الزمني (موجب = مدين، سالب = دائن).</p>`)};
+  rp(`<h3>${esc(j.acc.code+' · '+j.acc.name)}</h3><div style="overflow-x:auto">${tbl(['التاريخ','القيد','النوع','البيان','الفرع','مدين','دائن','الرصيد'],[['','','','<b>الرصيد الختامي</b>','','','','<b>'+f(j.close)+'</b>']].concat(j.rows.slice().reverse().map(r=>[r.date,`<a class="dd" data-a="ref" data-i="${esc(r.jeNo)}" title="فتح أصل الحركة">${esc(r.jeNo)}</a>`,jtN(r.jt),esc(r.memo),esc(prjN(r.proj)),dr(r.dr),dr(r.cr),f(r.bal)])).concat([['','','','<b>رصيد أول المدة</b>','','','',f(j.open)]]))}</div><p class="mu">الأحدث أولًا؛ الرصيد بعد كل حركة محسوب بالترتيب الزمني (موجب = مدين، سالب = دائن).</p>`)};
 /* فتح قيد من أي كشف حساب/دفتر أستاذ: بمعرّفه أو برقمه؛ المحمَّل يُفتح فورًا والأقدم يُجلب من الخادم (لا حد لآخر 300 قيد) */
 A.vje2=i=>A.vje(String(i==null?'':i).trim());
 A.glPr=async x=>{if(!GLR){toast('اعرض التقرير أولًا',1);return}const s=ST.gl;const j=await rapi('gl',HR.p({acc:s.acc,from:s.from,to:s.to,proj:s.proj}));if(!j)return;docOut(printHead('دفتر الأستاذ — '+j.acc.name)+`<p>الفترة: ${esc(ST.gl.from)} إلى ${esc(ST.gl.to)}</p>`+tbl(['التاريخ','القيد','البيان','مدين','دائن','الرصيد'],[['','','الرصيد الختامي','','',f(j.close)]].concat(j.rows.slice().reverse().map(r=>[r.date,esc(r.jeNo),esc(r.memo),dr(r.dr),dr(r.cr),f(r.bal)])).concat([['','','رصيد أول المدة','','',f(j.open)]]))+printFoot(),'دفتر الأستاذ '+j.acc.name,x?1:0)};
@@ -242,7 +244,7 @@ A.dgo=i=>{A.go(i);if(i==='c_rep')setTimeout(()=>{const b=$('#v [data-a=repRun]')
 
 /* ---------- حركات الحساب: تفصيل أي رصيد أو مبلغ ناتج من الحركات (من دليل الحسابات والميزان والقوائم المالية ولوحة التحكم) ---------- */
 let ACM={id:'',from:'',to:'',proj:''};
-const acmHtml=j=>`<div style="overflow-x:auto">${tbl(['التاريخ','القيد','النوع','البيان','الفرع','مدين','دائن','الرصيد'],[['','','','<b>الرصيد الختامي</b>','','','','<b>'+f(j.close)+'</b>']].concat(j.rows.slice().reverse().map(r=>[r.date,`<a class="dd" data-a="vje2" data-i="${esc(r.jeId)}" title="فتح القيد">${esc(r.jeNo)}</a>`,jtN(r.jt),esc(r.memo),esc(prjN(r.proj)),dr(r.dr),dr(r.cr),f(r.bal)])).concat([['','','','<b>رصيد أول المدة</b>','','','',f(j.open)]]))}</div><p class="mu">الأحدث أولًا؛ الرصيد بعد كل حركة محسوب بالترتيب الزمني (موجب = مدين، سالب = دائن). اضغط رقم القيد لفتحه.</p>`;
+const acmHtml=j=>`<div style="overflow-x:auto">${tbl(['التاريخ','القيد','النوع','البيان','الفرع','مدين','دائن','الرصيد'],[['','','','<b>الرصيد الختامي</b>','','','','<b>'+f(j.close)+'</b>']].concat(j.rows.slice().reverse().map(r=>[r.date,`<a class="dd" data-a="ref" data-i="${esc(r.jeNo)}" title="فتح أصل الحركة">${esc(r.jeNo)}</a>`,jtN(r.jt),esc(r.memo),esc(prjN(r.proj)),dr(r.dr),dr(r.cr),f(r.bal)])).concat([['','','','<b>رصيد أول المدة</b>','','','',f(j.open)]]))}</div><p class="mu">الأحدث أولًا؛ الرصيد بعد كل حركة محسوب بالترتيب الزمني (موجب = مدين، سالب = دائن). اضغط رقم القيد لفتحه.</p>`;
 const acmFetch=()=>rapi('gl',HR.p({acc:ACM.id,from:ACM.from,to:ACM.to,proj:ACM.proj}));
 A.acm=async i=>{const p=String(i||'').split('|');ACM={id:p[0]||'',from:p[1]||'',to:p[2]||'',proj:p[3]||''};if(!ACM.id)return;
   const j=await acmFetch();if(!j)return;
@@ -395,9 +397,7 @@ A.map=k=>{const m=MAPR.find(x=>x[0]==k),cur=AC().accounts.find(x=>x.sys===k);
 
 /* ---------- كشف حساب المورد (فترة + طباعة + Excel) ---------- */
 let SS={id:'',from:'',to:'',res:null};
-const jeLink=n=>{const j=(AC().je||[]).find(x=>x.no===n);if(j)return ddl('vje2',j.id,esc(n),'فتح القيد');
-  /* القيد أقدم من آخر 300 قيد محمّلة: يبقى رابطًا يُفتح بالرقم من الخادم (لمن له صلاحية قيود الحسابات) */
-  const a=AC();return(n&&a.linked&&a.role&&a.role!=='none')?ddl('vje2',n,esc(n),'فتح القيد'):esc(n)};
+const jeLink=n=>n?ddl('ref',n,esc(n),'فتح أصل الحركة'):''; /* mod-refs.js */
 const ssHtml=(j,pr)=>{const S=j.sup,per=(j.from||j.to)?('من '+(j.from||'البداية')+' إلى '+(j.to||'اليوم')):'كل الفترات';
   const side=v=>v>0.004?'دائن (مستحق للمورد)':v<-0.004?'مدين (مستحق على المورد)':'متزن';
   const sd=v=>`<span style="color:${v>0.004?'#b3261e':v< -0.004?'var(--ok)':'inherit'}">${f(Math.abs(v))} ${v>0.004?'دائن':v< -0.004?'مدين':''}</span>`;
