@@ -173,11 +173,11 @@ V.s_dash=()=>{
   const late=open.filter(x=>x.due&&x.due<t).reduce((s,x)=>s+Math.max(0,x.total-x.paid-(x.auto||0)-(x.returned||0)),0);
   const col=SL().rcts.filter(r=>r.st==='مرحّل'&&!r.dep&&r.date.slice(0,7)===ym).reduce((s,r)=>s+r.amount,0)+(SL().ords||[]).reduce((s,o)=>s+(o.deps||[]).filter(p=>p.st==='مرحّل'&&p.date.slice(0,7)===ym).reduce((a,p)=>a+p.amount,0),0);
   const top=SL().custs.filter(c=>c.bal>0.004).sort((a,b)=>b.bal-a.bal).slice(0,6),mx=top[0]?top[0].bal:1;
-  const cards=[['مبيعات الشهر (قبل الضريبة)',f(mon)],['المحصّل هذا الشهر',f(col)],['مستحق على العملاء',f(due)],['متأخر عن الاستحقاق',f(late)],['مسودات',SL().sinv.filter(x=>x.st==='مسودة').length]];
+  const sI=tabOn('s_inv')||tabOn('s_rep'),cards=!sI?[]:[['مبيعات الشهر (قبل الضريبة)',f(mon)],['المحصّل هذا الشهر',f(col)],['مستحق على العملاء',f(due)],['متأخر عن الاستحقاق',f(late)],['مسودات',SL().sinv.filter(x=>x.st==='مسودة').length]];
   return head('لوحة المبيعات')+`<div class="cards">${cards.map(c=>`<div class="card"><div class="mu">${c[0]}</div><b>${c[1]}</b></div>`).join('')}</div>`
-   +`<div class="box"><h3>أكبر المستحقات على العملاء</h3>${top.length?top.map(c=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="width:180px">${esc(c.name)}</span><div style="flex:1;background:#e5e5e5;height:10px;border-radius:5px"><div style="width:${Math.round(c.bal/mx*100)}%;height:10px;border-radius:5px;background:var(--p)"></div></div><b>${f(c.bal)}</b></div>`).join(''):'<span class="mu">لا مستحقات.</span>'}</div>`
-   +(window.catUpcoming?window.catUpcoming():'')
-    +`<div class="box"><h3>آخر الفواتير</h3>${tbl(['الرقم','التاريخ','العميل','الصافي','الحالة'],SL().sinv.slice(0,8).map(x=>[esc(x.no),esc(x.date),esc(x.partyName||x.custName),f(x.total),bd(x.st)]))}</div>`};
+   +(!tabOn('s_cus')&&!tabOn('s_rep')?'':`<div class="box"><h3>أكبر المستحقات على العملاء</h3>${top.length?top.map(c=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="width:180px">${esc(c.name)}</span><div style="flex:1;background:#e5e5e5;height:10px;border-radius:5px"><div style="width:${Math.round(c.bal/mx*100)}%;height:10px;border-radius:5px;background:var(--p)"></div></div><b>${f(c.bal)}</b></div>`).join(''):'<span class="mu">لا مستحقات.</span>'}</div>`)
+   +(window.catUpcoming&&tabOn('s_ord')?window.catUpcoming():'')
+    +(!tabOn('s_inv')?'':`<div class="box"><h3>آخر الفواتير</h3>${tbl(['الرقم','التاريخ','العميل','الصافي','الحالة'],SL().sinv.slice(0,8).map(x=>[esc(x.no),esc(x.date),esc(x.partyName||x.custName),f(x.total),bd(x.st)]))}</div>`)};
 
 /* ---- التقارير ---- */
 /* تقارير المبيعات: تحليل متعدد الأبعاد من حسابات المبيعات في دفتر الأستاذ (واجهة salesCube).

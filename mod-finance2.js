@@ -3,7 +3,7 @@
    البيانات تُجلب عند فتح كل تاب وتُمسح بعد أي عملية
    ===================================================================== */
 (()=>{
-[['c_trn','التحويلات'],['c_chq','الشيكات'],['c_bnk','التسوية البنكية'],['c_adv','العهد والسلف'],['c_fa','الأصول الثابتة']].forEach(x=>NAVX.acc.push(x));
+[['c_trn','التحويلات'],['c_chq','الشيكات'],['c_bnk','التسوية البنكية'],['c_adv','السلف'],['c_fa','الأصول الثابتة']].forEach(x=>NAVX.acc.push(x));
 let TS={},LD={},BK={acc:'',stmt:'',asOf:'',rep:null};
 const cw=()=>['admin','manager','accountant'].includes((D.acc||{}).role);
 const PJ=()=>(D.acc&&D.acc.projects)||[];
@@ -76,43 +76,34 @@ A.bmt=i=>{if(!TS[bkKey()])return;const T=TS[bkKey()],l=T.lines.find(x=>x.id==i);
   mdl('مطابقة يدوية: '+l.desc+' ('+f(l.amount)+')',sel('حركة الدفتر','jl',[['','— اختر —']].concat(T.book.map(b=>[b.id,b.date+' · '+b.jeNo+' · '+f(b.amt)+' · '+(b.memo||'')])),'','full')+`<label class="full"><input type="checkbox" name="force" style="width:auto"> السماح باختلاف المبلغ</label>`,()=>{const o=rd(),fc=$('#mb [name=force]').checked;if(!o.jl){toast('اختر حركة',1);return false}return mut('matchBank',{id:i,jl:o.jl,force:fc||undefined},'تمت المطابقة')})};
 A.brep=async()=>{const o=rd('#brp');BK.stmt=o.stmt;BK.asOf=o.asOf;try{BK.rep=await api('bankRep',{acc:BK.acc,asOf:o.asOf,stmt:o.stmt});$('#brr').innerHTML=repHtml()}catch(e){toast(e.message,1)}};
 
-/* ---------- العهد والسلف ---------- */
-/* العهد التشغيلية على «عهد العاملين»، والسلف/مقدمات الرواتب على «رواتب وأجور العاملين المستحقة».
+/* ---------- السلف ---------- */
+/* السلف ومقدمات الرواتب على «رواتب وأجور العاملين المستحقة». العهد النقدية لها مجموعتها المستقلة (mod-custody.js).
    الحساب 1415 موقوف ومخفى من دليل الحسابات، وتبقى أرصدته القديمة ظاهرة هنا للتسوية والتدقيق فقط. */
-const AKIND=['عهدة','سلفة','عهدة نثرية'];
-const accCodeOf=r=>{const AX=((TS.adv||{}).accs)||{},list=(D.acc&&D.acc.accounts)||[],a=r.acc?(list.find(x=>x.id==r.acc)||[AX.legacyLoan,AX.loan,AX.adv].find(x=>x&&x.id==r.acc)):null;if(a)return esc(a.code)+((a.active===false||(AX.legacyLoan&&AX.legacyLoan.id==a.id))?' <small class="mu">(تاريخي موقوف)</small>':'');const c=AX.adv||null;return (c?esc(c.code):'')+(r.kind==='سلفة'?' <small class="mu" title="سجل تاريخي لم يُحفظ له حساب محدد">(سجل قديم)</small>':'')};
-V.c_adv=()=>{const T=need('adv','listAdv');if(!T)return head('العهد والسلف')+loading();if(T.err)return bad(T);
-  const open=T.list.filter(r=>r.st==='مصروفة'),oc=open.filter(r=>r.kind!=='سلفة'),ol=open.filter(r=>r.kind==='سلفة'),sm=a=>a.reduce((s,r)=>s+r.left,0),sb=a=>(a||[]).reduce((s,r)=>s+r.bal,0);
+const accCodeOf=r=>{const AX=((TS.adv||{}).accs)||{},list=(D.acc&&D.acc.accounts)||[],a=r.acc?(list.find(x=>x.id==r.acc)||[AX.legacyLoan,AX.loan].find(x=>x&&x.id==r.acc)):null;if(a)return esc(a.code)+((a.active===false||(AX.legacyLoan&&AX.legacyLoan.id==a.id))?' <small class="mu">(تاريخي موقوف)</small>':'');return '<small class="mu" title="سجل تاريخي لم يُحفظ له حساب محدد">(سجل قديم)</small>'};
+V.c_adv=()=>{const T=need('adv','listAdv');if(!T)return head('السلف')+loading();if(T.err)return bad(T);
+  const LN=T.list.filter(r=>r.kind==='سلفة'),ol=LN.filter(r=>r.st==='مصروفة'),sm=a=>a.reduce((s,r)=>s+r.left,0),sb=a=>(a||[]).reduce((s,r)=>s+r.bal,0);
   const AX=T.accs||{},accL=a=>a?esc(a.code+' · '+a.name):'<span class="mu">لم يُنشأ بعد</span>';
-  const ledBox=(title,acc,LG,none,grp,stmtAcc)=>`<div class="box"><h3>${title} <small class="mu">— حساب ${accL(acc)}</small></h3>${LG.length?tbl(['الموظف','رصيد الدفتر','المسجل في السجل','غير مسجل',''],LG.map(r=>[`<a href="#" onclick="A.mve('${esc(r.emp)}|${esc(stmtAcc||r.acc||'ADV')}');return false">${esc(r.code+' · '+r.name)}</a>`,ddl('mve',r.emp+'|'+(stmtAcc||r.acc||'ADV'),`<b>${f(r.bal)}</b>`,'حركات الموظف'),f(r.reg),Math.abs(r.diff)>0.004?`<b style="color:${r.diff>0?'#b3261e':'#8a6d00'}">${f(r.diff)}</b>`:'—',cw()&&r.diff>0.004?btn('adp',r.emp+'~'+grp,'تسجيل في سجل السلف/العهد','g'):''])):'<span class="mu">لا أرصدة على الموظفين في الدفتر.</span>'}${Math.abs(none||0)>0.004?`<p class="mu"><b style="color:#b3261e">تنبيه: يوجد ${f(none)} مقيّد على هذا الحساب بلا تحديد موظف (حركات تاريخية).</b></p>`:''}</div>`;
+  const ledBox=(title,acc,LG,none,grp,stmtAcc)=>`<div class="box"><h3>${title} <small class="mu">— حساب ${accL(acc)}</small></h3>${LG.length?tbl(['الموظف','رصيد الدفتر','المسجل في السجل','غير مسجل',''],LG.map(r=>[`<a href="#" onclick="A.mve('${esc(r.emp)}|${esc(stmtAcc||r.acc||'SAL_PAY')}');return false">${esc(r.code+' · '+r.name)}</a>`,ddl('mve',r.emp+'|'+(stmtAcc||r.acc||'SAL_PAY'),`<b>${f(r.bal)}</b>`,'حركات الموظف'),f(r.reg),Math.abs(r.diff)>0.004?`<b style="color:${r.diff>0?'#b3261e':'#8a6d00'}">${f(r.diff)}</b>`:'—',cw()&&r.diff>0.004?btn('adp',r.emp+'~'+grp,'تسجيل في سجل السلف','g'):''])):'<span class="mu">لا أرصدة على الموظفين في الدفتر.</span>'}${Math.abs(none||0)>0.004?`<p class="mu"><b style="color:#b3261e">تنبيه: يوجد ${f(none)} مقيّد على هذا الحساب بلا تحديد موظف (حركات تاريخية).</b></p>`:''}</div>`;
   const oldRows=T.ledgerLegacyLoan||[],showOld=oldRows.length>0||Math.abs(T.unassignedLegacyLoan||0)>0.004;
-  return head('العهد والسلف',cw()?'nad':'','+ عهدة / سلفة')
-    +`<div class="box">العهد التشغيلية المفتوحة: <b>${oc.length}</b> بمتبقٍ <b>${f(sm(oc))}</b> — رصيد دفتر «عهد العاملين»: <b>${f(sb(T.ledger))}</b><br>سلف ومقدمات الرواتب المفتوحة: <b>${ol.length}</b> بمتبقٍ <b>${f(sm(ol))}</b> — الرصيد المدين في «رواتب وأجور العاملين المستحقة»: <b>${f(sb(T.ledgerLoan))}</b></div>`
-    +ledBox('أرصدة العهد التشغيلية من دفتر الأستاذ',AX.adv,T.ledger||[],T.unassigned,'C','ADV')
+  return head('السلف ومقدمات الرواتب',cw()?'nad':'','+ سلفة')
+    +`<div class="box">سلف ومقدمات رواتب مفتوحة: <b>${ol.length}</b> بمتبقٍ <b>${f(sm(ol))}</b> — الرصيد المدين في «رواتب وأجور العاملين المستحقة»: <b>${f(sb(T.ledgerLoan))}</b>${tabOn('c_cl')?` <span class="mu">— العهد النقدية في مجموعتها المستقلة.</span> ${btn('go','c_cl','سجل العهد','o')}`:''}</div>`
     +ledBox('السلف ومقدمات الرواتب من دفتر الأستاذ',AX.loan,T.ledgerLoan||[],T.unassignedLoan,'L','SAL_PAY')
     +(showOld?ledBox('أرصدة سلف تاريخية على الحساب القديم (للتسوية الانتقالية فقط)',AX.legacyLoan,oldRows,T.unassignedLegacyLoan,'X',AX.legacyLoan&&AX.legacyLoan.id):'')
-    +`<p class="mu">الرصيد يُقرأ من دفتر الأستاذ ويشمل القيود اليدوية والتلقائية وسندات الصرف. «غير مسجل» يعني حركة مرتبطة بالموظف لكنها غير مسجلة بعد في سجل السلف/العهد. الحساب الموحد للسلف الجديدة هو «رواتب وأجور العاملين المستحقة»؛ أما الحساب التاريخي فلا تُنشأ عليه حركات جديدة.</p>`
-    +`<div class="box">${tbl(['الرقم','النوع','الحساب','المسؤول','التاريخ','المبلغ','المصروف','المردود','المتبقي','الفرع','الغرض','الحالة',''],T.list.map(r=>[esc(r.no),esc(r.kind),accCodeOf(r),`<a href="#" onclick="A.mve('${esc(r.emp)}|${r.kind==='سلفة'?(r.acc||'SAL_PAY'):'ADV'}');return false">${esc(r.empName||r.emp)}</a>`,esc(r.date),f(r.amount),f(r.settled),f(r.returned),f(r.left),esc(r.proj||'—'),esc(r.purpose),st(r.st),!cw()?'':r.st==='مسودة'?btn('nad',r.id,'تعديل','o')+btn('iad',r.id,'صرف','g')+btn('cad',r.id,'حذف','r'):r.st==='مصروفة'?btn('sad',r.id,'تسوية / رد','g')+(r.hist.length?btn('uad',r.id,'عكس آخر تسوية','o'):btn('cad',r.id,'إلغاء','r')):''] ))}</div><p class="mu">صرف العهدة التشغيلية: مدين «عهد العاملين» / دائن الخزينة. صرف سلفة أو مقدم راتب: مدين «رواتب وأجور العاملين المستحقة» / دائن الخزينة. رد السلفة نقدًا: مدين الخزينة / دائن حساب الرواتب المستحقة. تسوية العهدة التشغيلية تكون بالمصروفات والمردود النقدي فقط.</p>`};
-A.adp=e=>{if(!TS['adv'])return;const [emp,grp]=String(e).split('~'),loan=grp==='L'||grp==='X',key=grp==='X'?'ledgerLegacyLoan':loan?'ledgerLoan':'ledger',r=((TS.adv[key])||[]).find(x=>x.emp==emp);if(!r)return;
-  const accountId=loan?r.acc:'';
-  mdl('تسجيل رصيد '+(loan?'سلفة / مقدم راتب':'عهدة تشغيلية')+' من الدفتر — '+r.name,`<div class="full mu">رصيد الدفتر ${f(r.bal)} والمسجل ${f(r.reg)}؛ سيُسجَّل الفرق <b>${f(r.diff)}</b> في السجل دون إنشاء قيد جديد، لأن الأثر المحاسبي قائم بالفعل.</div>`+(loan?'':sel('النوع','kind',['عهدة','عهدة نثرية'].map(k=>[k,k]),'عهدة'))+fld('ملاحظة (اختياري)','purpose','','text','full'),
-  ()=>{const o=rd();return mut('adoptAdv',{emp:emp,kind:loan?'سلفة':o.kind,acc:accountId||undefined,purpose:o.purpose},'تم تسجيل الرصيد في سجل العهد والسلف')},'تسجيل')};
-A.nad=i=>{if(!TS['adv'])return;const T=TS.adv,x=i?T.list.find(r=>r.id==i):{kind:'عهدة',date:today()};
-  mdl(i?'تعديل':'عهدة / سلفة جديدة',sel('النوع','kind',AKIND.map(k=>[k,k]),x.kind)+'<div class="full mu">العهدة والعهدة النثرية تُقيَّدان على «عهد العاملين». السلفة/مقدم الراتب تُقيَّد مدينة على «رواتب وأجور العاملين المستحقة»، وتُسوّى من استحقاق الراتب أو بردها نقدًا.</div>'+sel('الموظف المسؤول','emp',[['','— اختر الموظف —']].concat((D.emps||[]).filter(e=>e.st==='نشط'||e.id==x.emp).map(e=>[e.id,e.code+' · '+e.name])),x.emp||'')+fld('التاريخ','date',x.date,'date')+fld('المبلغ','amount',x.amount,'number')+csel(T.cash,'cash',x.cash,'الصرف من')+psl('الفرع (اختياري)',x.proj)+fld('الغرض','purpose',x.purpose,'text','full'),
-  ()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}return mut('saveAdv',o,'تم الحفظ')})};
-A.iad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);if(confirm('صرف '+f(r.amount)+' للعهدة '+r.no+'؟'))mut('issueAdv',{id:i,ver:r.ver},'تم الصرف وترحيل القيد')};
+    +`<div class="box">${tbl(['الرقم','الحساب','الموظف','التاريخ','المبلغ','المخصوم من الراتب','المردود','المتبقي','الفرع','الغرض','الحالة',''],LN.map(r=>[esc(r.no),accCodeOf(r),`<a href="#" onclick="A.mve('${esc(r.emp)}|${r.acc||'SAL_PAY'}');return false">${esc(r.empName||r.emp)}</a>`,esc(r.date),f(r.amount),f(r.settled),f(r.returned),f(r.left),esc(r.proj||'—'),esc(r.purpose),st(r.st),!cw()?'':r.st==='مسودة'?btn('nad',r.id,'تعديل','o')+btn('iad',r.id,'صرف','g')+btn('cad',r.id,'حذف','r'):r.st==='مصروفة'?btn('sad',r.id,'رد نقدي','g')+(r.hist.length?btn('uad',r.id,'عكس آخر حركة','o'):btn('cad',r.id,'إلغاء','r')):'']))}</div><p class="mu">صرف السلفة أو مقدم الراتب: مدين «رواتب وأجور العاملين المستحقة» / دائن الخزينة. وتُسوّى من مسير الرواتب أو بردها نقدًا.</p>`};
+A.adp=e=>{if(!TS['adv'])return;const [emp,grp]=String(e).split('~'),key=grp==='X'?'ledgerLegacyLoan':'ledgerLoan',r=((TS.adv[key])||[]).find(x=>x.emp==emp);if(!r)return;
+  const accountId=r.acc;
+  mdl('تسجيل رصيد سلفة / مقدم راتب من الدفتر — '+r.name,`<div class="full mu">رصيد الدفتر ${f(r.bal)} والمسجل ${f(r.reg)}؛ سيُسجَّل الفرق <b>${f(r.diff)}</b> في السجل دون إنشاء قيد جديد، لأن الأثر المحاسبي قائم بالفعل.</div>`+fld('ملاحظة (اختياري)','purpose','','text','full'),
+  ()=>{const o=rd();return mut('adoptAdv',{emp:emp,kind:'سلفة',acc:accountId||undefined,purpose:o.purpose},'تم تسجيل الرصيد في سجل السلف')},'تسجيل')};
+A.nad=i=>{if(!TS['adv'])return;const T=TS.adv,x=i?T.list.find(r=>r.id==i):{kind:'سلفة',date:today()};
+  mdl(i?'تعديل سلفة':'سلفة جديدة','<div class="full mu">تُقيَّد مدينة على «رواتب وأجور العاملين المستحقة»، وتُسوّى من استحقاق الراتب أو بردها نقدًا.</div>'+sel('الموظف','emp',[['','— اختر الموظف —']].concat((D.emps||[]).filter(e=>e.st==='نشط'||e.id==x.emp).map(e=>[e.id,e.code+' · '+e.name])),x.emp||'')+fld('التاريخ','date',x.date,'date')+fld('المبلغ','amount',x.amount,'number')+csel(T.cash,'cash',x.cash,'الصرف من')+psl('الفرع (اختياري)',x.proj)+fld('الغرض','purpose',x.purpose,'text','full'),
+  ()=>{const o=rd();o.kind='سلفة';if(i){o.id=i;o.ver=x.ver}return mut('saveAdv',o,'تم الحفظ')})};
+A.iad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);if(confirm('صرف '+f(r.amount)+' للسلفة '+r.no+'؟'))mut('issueAdv',{id:i,ver:r.ver},'تم الصرف وترحيل القيد')};
 A.cad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);if(r.st==='مسودة'){if(confirm('حذف المسودة؟'))mut('cancelAdv',{id:i,ver:r.ver},'تم الحذف');return}
-  mdl('إلغاء العهدة '+r.no,revFld(i)+fld('السبب','reason','','text','full'),()=>mut('cancelAdv',{id:i,ver:r.ver,reason:rd().reason,revDate:rd().revDate||undefined},'تم الإلغاء'),'تأكيد')};
-A.uad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);mdl('عكس آخر تسوية للعهدة '+r.no,revFld(i)+fld('السبب','reason','','text','full'),()=>mut('undoAdvSettle',{id:i,ver:r.ver,reason:rd().reason,revDate:rd().revDate||undefined},'تم العكس'),'تأكيد')};
-A.sad=i=>{if(!TS['adv'])return;const T=TS.adv,r=T.list.find(x=>x.id==i),E=EXPA();
-  if(r.kind==='سلفة'){
-    mdl('رد سلفة / مقدم راتب '+r.no+' — المتبقي '+f(r.left),'<div class="full mu">لا تُحمَّل السلفة على المصروفات. رد المبلغ نقدًا يُنشئ قيدًا: مدين الخزينة / دائن «رواتب وأجور العاملين المستحقة». ويمكن تسويتها من خلال مسير الرواتب.</div>'+fld('تاريخ الرد','date',today(),'date','full')+fld('المبلغ المردود نقدًا','ret',r.left,'number')+csel(T.cash,'cashIn',r.cash,'يُودَع في'),
-      ()=>{const o=rd();return mut('settleAdv',{id:i,ver:r.ver,date:o.date,items:[],returned:o.ret,cashIn:o.cashIn},'تم رد المبلغ وتسوية السلفة')});
-    return;
-  }
-  const row=n=>`<div class="full" style="display:grid;grid-template-columns:2fr 1fr 2fr;gap:6px">${sel('حساب المصروف','a'+n,[['','—']].concat(E.map(a=>[a.id,a.code+' · '+a.name])),'')}${fld('المبلغ','m'+n,'','number')}${fld('بيان','d'+n)}</div>`;
-  mdl('تسوية العهدة '+r.no+' — المتبقي '+f(r.left),fld('تاريخ التسوية','date',today(),'date','full')+row(1)+row(2)+row(3)+fld('مبلغ مردود نقدًا','ret','0','number')+csel(T.cash,'cashIn',r.cash,'يُودَع في'),
-  ()=>{const o=rd(),items=[1,2,3].filter(n=>o['a'+n]||+o['m'+n]).map(n=>({acc:o['a'+n],amount:o['m'+n],memo:o['d'+n]}));return mut('settleAdv',{id:i,ver:r.ver,date:o.date,items,returned:o.ret,cashIn:o.cashIn},'تمت تسوية العهدة')})};
+  mdl('إلغاء السلفة '+r.no,revFld(i)+fld('السبب','reason','','text','full'),()=>mut('cancelAdv',{id:i,ver:r.ver,reason:rd().reason,revDate:rd().revDate||undefined},'تم الإلغاء'),'تأكيد')};
+A.uad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);mdl('عكس آخر حركة للسلفة '+r.no,revFld(i)+fld('السبب','reason','','text','full'),()=>mut('undoAdvSettle',{id:i,ver:r.ver,reason:rd().reason,revDate:rd().revDate||undefined},'تم العكس'),'تأكيد')};
+A.sad=i=>{if(!TS['adv'])return;const T=TS.adv,r=T.list.find(x=>x.id==i);
+  mdl('رد سلفة / مقدم راتب '+r.no+' — المتبقي '+f(r.left),'<div class="full mu">لا تُحمَّل السلفة على المصروفات. رد المبلغ نقدًا يُنشئ قيدًا: مدين الخزينة / دائن «رواتب وأجور العاملين المستحقة». ويمكن تسويتها من خلال مسير الرواتب.</div>'+fld('تاريخ الرد','date',today(),'date','full')+fld('المبلغ المردود نقدًا','ret',r.left,'number')+csel(T.cash,'cashIn',r.cash,'يُودَع في'),
+    ()=>{const o=rd();return mut('settleAdv',{id:i,ver:r.ver,date:o.date,items:[],returned:o.ret,cashIn:o.cashIn},'تم رد المبلغ وتسوية السلفة')});};
 
 /* ---------- كشف حساب الموظف (حساب + فترة + رصيد أول المدة وآخر المدة + رصيد بعد كل حركة + طباعة + Excel) ----------
    كشف حركات فقط في جدول واحد على غرار كشف حساب المورد، حسب «الحساب» و«الفترة» المختارين. الافتراضي: حساب «رواتب وأجور مستحقة».

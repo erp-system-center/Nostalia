@@ -167,10 +167,11 @@ const modTitle=k=>MODS[k]?MODS[k].title:'';
 const navOf=k=>{const keep=mod;try{return MODS[k].nav().filter(n=>tl(n[0])!=='x')}finally{}};
 const pending=k=>{try{
   if(k==='ap')return (D.ap&&D.ap.n)||0;
-  if(k==='proc'&&['admin','approver','manager'].includes(D.user.role))return D.pr.filter(p=>p.st==='جديد').length;
-  if(k==='acc'&&D.acc&&D.acc.je)return D.acc.je.filter(j=>j.st==='مسودة').length;
-  if(k==='hr'&&D.hr)return D.hr.leaves.filter(l=>l.st==='معلقة').length;
-  if(k==='mfg'&&D.mfg&&D.mfg.orders&&['admin','manager'].includes(D.mfg.role))return D.mfg.orders.filter(x=>x.st==='مخطط').length;
+  const mine=p=>((D.ap||{}).mineDocs||[]).filter(x=>p.test(x)).length;
+  if(k==='proc')return mine(/^(PR|PO)\|/)+(is('admin','procurement')?D.pr.filter(p=>p.st==='معتمد').length:0);
+  if(k==='acc'&&D.acc&&D.acc.je)return tabOn('c_je')||tabOn('c_vch')?D.acc.je.filter(j=>j.st==='مسودة').length:0;
+  if(k==='hr')return mine(/^(LV|PAY)\|/);
+  if(k==='mfg')return mine(/^MO\|/);
 }catch(e){}return 0};
 
 /* ---------- الرئيسية: شاشة التطبيقات ---------- */
@@ -332,10 +333,12 @@ wrapView('vpr','pr',['جديد','معتمد','محوّل'],['مرفوض']);
 wrapView('vpo','po',['مسودة','معتمد','مستلم جزئيًا','مستلم','مدفوع'],['ملغي']);
 
 /* ---------- سجل النقاش (Chatter) ---------- */
+/* الوقت محفوظ بتوقيت عالمي ويُعرض بتوقيت الجهاز */
+const dtLoc=(z=>{const d=new Date(z),p=n=>String(n).padStart(2,'0');return isNaN(d)?String(z||''):d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())});
 const ini=n=>esc((String(n||'?').trim()[0]||'?'));
 const chatLoad=async()=>{const a=$('#mb .att[data-k]'),c=$('#mb .chat');if(!a||!c)return;
   try{const j=await api('noteList',{kind:a.dataset.k,ref:a.dataset.r});
-    c.querySelector('.cl').innerHTML=j.items.length?j.items.map(x=>`<div class="it ${x.t==='log'?'lg2':''}"><div class="av2">${x.t==='log'?svg('gear',16):ini(x.byName)}</div><div><div class="mt"><b>${esc(x.byName||'')}</b> · ${esc(String(x.at).replace('T',' ').slice(0,16))}${x.t==='note'&&(x.by===D.user.username||D.user.role==='admin')&&canA('g_gen','noteDel')?` · <a style="cursor:pointer;color:#b3261e" data-a="chdel" data-i="${esc(x.id)}">حذف</a>`:''}</div><div>${esc(x.text)}</div></div></div>`).join(''):'<div class="mu">لا توجد ملاحظات بعد.</div>'}
+    c.querySelector('.cl').innerHTML=j.items.length?j.items.map(x=>`<div class="it ${x.t==='log'?'lg2':''}"><div class="av2">${x.t==='log'?svg('gear',16):ini(x.byName)}</div><div><div class="mt"><b>${esc(x.byName||'')}</b> · ${esc(dtLoc(x.at))}${x.t==='note'&&(x.by===D.user.username||D.user.role==='admin')&&canA('g_gen','noteDel')?` · <a style="cursor:pointer;color:#b3261e" data-a="chdel" data-i="${esc(x.id)}">حذف</a>`:''}</div><div>${esc(x.text)}</div></div></div>`).join(''):'<div class="mu">لا توجد ملاحظات بعد.</div>'}
   catch(e){c.querySelector('.cl').innerHTML='<div class="mu">'+esc(e.message)+'</div>'}};
 A.chsend=async()=>{const a=$('#mb .att[data-k]'),ta=$('#mb .chat textarea');if(!a||!ta)return;const text=ta.value.trim();if(!text){toast('اكتب الملاحظة',1);return}
   try{await api('noteAdd',{kind:a.dataset.k,ref:a.dataset.r,text});ta.value='';chatLoad()}catch(e){toast(e.message,1)}};

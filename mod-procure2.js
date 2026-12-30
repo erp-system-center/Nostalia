@@ -53,8 +53,8 @@ A.rf2po=async i=>{const r=RF().find(x=>x.id==i);if(!confirm('إنشاء أمر �
 
 /* ---------- تقدم الاعتماد في الطلبات والأوامر ---------- */
 const wfBox=(kind,r)=>{const w=jp(r.wf,null);if(!w||!w.levels)return'';
-  const wait=['جديد','مسودة'].includes(r.st),done=w.levels.map((lv,i)=>(w.steps||[]).filter(s=>+s.lv===i+1)),cur=done.findIndex((d,i)=>!d.length||(w.levels[i].mode==='all'&&!d.some(s=>s.slot==='*')&&d.length<(w.levels[i].users||[]).length+(w.levels[i].profs||[]).length+(w.levels[i].mgr?1:0)));
-  return `<div class="full"><label>سلسلة الاعتماد: ${esc(w.name)}</label>${window.apFlow(w.levels.map((lv,i)=>({name:lv.name,all:lv.mode==='all',who:(lv.users||[]).map(uN).concat((lv.profs||[]).map(p=>'دور '+((D.profiles||[]).find(x=>x.id==p)||{name:p}).name),lv.mgr?['مدير الإدارة']:[]),done:done[i]})),wait?cur+1:99)}</div>`};
-{const o=A.vpr;A.vpr=i=>{o(i);const x=D.pr.find(p=>p.id==i);const b=wfBox('PR',x);if(b)$('#mb').insertAdjacentHTML('beforeend',b)}}
+  const wait=['جديد','مسودة'].includes(r.st),done=w.levels.map((lv,i)=>(w.steps||[]).filter(s=>+s.lv===i+1)),cur=done.findIndex((d,i)=>!d.length||(['all','seq'].includes(w.levels[i].mode)&&!d.some(s=>s.slot==='*')&&d.length<(w.levels[i].users||[]).length+(w.levels[i].profs||[]).length+(w.levels[i].mgr?1:0)));
+  return `<div class="full"><label>سلسلة الاعتماد: ${esc(w.name)}</label>${window.apFlow(w.levels.map((lv,i)=>({name:lv.name,all:lv.mode==='all',seq:lv.mode==='seq',who:((lv.ord||[]).length?lv.ord:(lv.users||[]).map(u=>'u:'+u).concat((lv.profs||[]).map(p=>'p:'+p),lv.mgr?['m:']:[])).map(s=>s[0]==='u'?uN(s.slice(2)):s[0]==='p'?'دور '+((D.profiles||[]).find(x=>x.id==s.slice(2))||{name:''}).name:'مدير الإدارة'),done:done[i]})),wait?cur+1:99)}</div>`};
+{const o=A.vpr;A.vpr=i=>{o(i);const x=D.pr.find(p=>p.id==i)||{};const b=wfBox('PR',x);if(b)$('#mb').insertAdjacentHTML('beforeend',b)}}
 {const o=A.vpo;A.vpo=i=>{o(i);const x=D.po.find(p=>p.id==i);const b=wfBox('PO',x);if(b)$('#mb').insertAdjacentHTML('beforeend',b)}}
 })();

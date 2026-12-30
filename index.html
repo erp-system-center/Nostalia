@@ -208,6 +208,12 @@ dialog#m table[data-lg]{table-layout:fixed;width:100%}
 dialog#m table[data-lg] td,dialog#m table[data-lg] th{padding:6px 5px;vertical-align:top}
 dialog#m table[data-lg] td>input:not([type=checkbox]):not([type=radio]),dialog#m table[data-lg] td>select,dialog#m table[data-lg] td>textarea,dialog#m table[data-lg] td .ss{width:100%!important;min-width:0!important;max-width:100%;box-sizing:border-box;display:block}
 dialog#m table[data-lg] td>input[type=number]{text-align:center}
+dialog#m td input[hidden]{display:none!important}dialog#m table[data-lg] td select.gk,dialog#m table[data-lg] td .ss>input{padding-inline-end:28px!important;text-overflow:ellipsis}
+/* استثناءات الشاشات في نموذج المستخدم */
+dialog#m .exm{border:1px solid var(--l);border-radius:12px;margin-top:8px;background:var(--c)}dialog#m .exm>summary{padding:11px 14px;font-weight:600;cursor:pointer}dialog#m .exm[open]>summary{border-bottom:1px solid var(--l)}
+dialog#m label.exr{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px);gap:12px;align-items:center;margin:0;padding:8px 14px;color:inherit;font-size:14px}dialog#m label.exr+label.exr{border-top:1px solid color-mix(in srgb,var(--l) 60%,transparent)}
+dialog#m label.exr>span{min-width:0}dialog#m label.exr small{display:block;color:var(--m);font-size:12.5px;margin-top:2px}dialog#m label.exr select,dialog#m label.exr .ss{width:100%;margin:0}
+@media(max-width:520px){dialog#m label.exr{grid-template-columns:minmax(0,1fr) 138px;padding:8px 10px;gap:8px}}
 dialog#m table[data-lg] td.lgs{font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;padding-top:12px}
 dialog#m table[data-lg] td .sub{margin-top:2px;line-height:1.3}
 dialog#m table[data-lg] td>button{margin-top:3px}
@@ -260,7 +266,7 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20270113"></script>
+<script src="config.js?v=20270114"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
@@ -291,7 +297,7 @@ function tokSet(t){try{sessionStorage.setItem('gh_tok',t)}catch(e){}try{localSto
 function tokClear(old){try{sessionStorage.removeItem('gh_tok')}catch(e){}try{if(!old||localStorage.getItem('gh_tok')===old)localStorage.removeItem('gh_tok')}catch(e){}}
 let API_URL=(CFG.API||localStorage.getItem('gh_api')||'').trim(),tok=tokInit();
 const ROLES={none:'بدون وصول',requester:'طالب شراء',approver:'معتمد',procurement:'مشتريات',finance:'مالية',manager:'مدير مشتريات (كل صلاحيات المديول)',admin:'مدير النظام'};
-const AROLES={none:'بدون وصول',accountant:'محاسب',manager:'مدير حسابات',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
+const AROLES={none:'بدون وصول',requester:'مقدّم طلبات عهد (عهده فقط)',accountant:'محاسب',manager:'مدير حسابات',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const HROLES={none:'بدون وصول',officer:'مسؤول موارد بشرية',manager:'مدير موارد بشرية',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const MROLES={none:'بدون وصول',operator:'مشغّل / مسؤول إنتاج',manager:'مدير الإنتاج والتكاليف',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const SROLES={none:'بدون وصول',officer:'مسؤول مبيعات (عملاء وفواتير وتحصيل)',manager:'مدير المبيعات (إلغاء وعكس)',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
@@ -338,6 +344,12 @@ const canA=(t,a)=>{const u=D.user;if(!u||u.role==='admin')return true;if(__na!==
 /* عنوان التابة: اسم الشركة-المديول المفتوح */
 const setTitle=()=>{const o=String((S()||{}).org||'').trim(),t=!D.user?'تسجيل الدخول':(window.UX&&UX.home)?'الرئيسية':((MODS[mod]||{}).title||'');document.title=[o,t].filter(Boolean).join('-')||'النظام'};
 var ssOpen=null;
+/* هل يرى المستخدم هذه الشاشة؟ (مستوى المديول + إخفاء الدور) — تعتمد عليها المؤشرات والاختصارات */
+/* رصيد الخزينة بجوار اسمها: لمن يرى شاشة البنوك والخزينة فقط (غيره يصله null من الخادم) */
+const balT=b=>b===undefined||b===null?'':' (رصيد '+f(b)+')';
+const tabOn=t=>{if(!D.user)return false;if(D.user.role==='admin')return true;if(tl(t)==='x')return false;return Object.keys(MODS).some(m=>{try{return MODS[m].has()&&MODS[m].nav().some(n=>n[0]===t)}catch(e){return false}})};
+/* هل هذا المستند في دوري للاعتماد الآن؟ (من الخادم) */
+const apMine=(k,id)=>((D.ap||{}).mineDocs||[]).includes(k+'|'+id);
 const PJ=()=>{const a=D.projects||[],u=D.user||{},sp=(u.scope||{}).projs||[];return(sp.length&&u.role!=='admin')?a.filter(p=>sp.includes(p.code)):a};
 const pjf=v=>{v=String(v||'').trim().toLowerCase();return v?PJ().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
 const pjl=v=>{if(!v)return '';const p=pjf(v);return p?p.code+' · '+p.name:v};
@@ -345,7 +357,7 @@ const mainProj=list=>{const a=(list||PJ()).filter(x=>x.active!==false);return a.
 window.mainProjId=(list)=>{const p=mainProj(list);return p?p.id:''};
 window.mainProjCode=(list)=>{const p=mainProj(list);return p?p.code:''};
 window.mainWhId=(list)=>{const a=(list||[]).filter(x=>x.active!==false);const w=a.find(x=>/(المخزن\s*الرئيسي|رئيسي|main)/i.test(String(x.name||''))||/^(WH-001|WH-01)$/i.test(String(x.code||'')))||a[0]||null;return w?w.id:''};
-const RO_OK=['hxd','hxo','hxx','hxt','hxp','dhgo','dhref','mvi','acm','vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','estf','estr','estje','estback','estp','estx','vrn','pyx','pyxl','pysl','pysp','pyje','pyback','vsi','srq','srun','srp','srx','aar','srdim','srclr','srdd','srdoc'];
+const RO_OK=['bdf','apgo','cuv','cup','cupx','cuf','cul','culf','culv','culs','culp','hxd','hxo','hxx','hxt','hxp','dhgo','dhref','mvi','acm','vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','estf','estr','estje','estback','estp','estx','vrn','pyx','pyxl','pysl','pysp','pyje','pyback','vsi','srq','srun','srp','srx','aar','srdim','srclr','srdd','srdoc'];
 const roStrip=r=>$$(r+' [data-a]').forEach(b=>{if(!RO_OK.includes(b.dataset.a)&&(!window.btnOff||btnOff(b)))b.remove()});
 const DP=()=>D.depts||[];
 const dpf=v=>{v=String(v||'').trim().toLowerCase();return v?DP().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
@@ -381,7 +393,7 @@ const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
    - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
 const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|homeData|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap|homeData|homeDrill)$/;
+const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill)$/;
 let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
 function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
 function ldrOn(a){if(LD_SKIP.test(a))return 0;ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
@@ -417,7 +429,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    - عند انقطاع الرد: نعيد المحاولة تلقائيًا، ثم نسأل الخادم «هل وصلت؟» قبل أن نقول للمستخدم إنها لم تُحفظ.
    - ما لم يتأكد حفظه يبقى على الجهاز في شريط «عمليات لم يتأكد حفظها» مع زر إعادة الإرسال، ولا يضيع بإغلاق الصفحة. */
 const NET={st:'ok',rtt:0,saved:0};
-const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap|homeData|homeDrill)$/;
+const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill)$/;
 const FREE_ACT=['bootstrap','login','pub','ping','ridState','forgotPw','resetPw'];
 const NO_RETRY=['forgotPw','resetPw','ping','ctTick'];
 const NO_BOX=/^(changePw|saveUser|saveSecurity|revokeSessions|attach|saveMyProfile|saveSettings|impRun|impBegin|impEnd|readNotif|backup)$/; // لا تُحفظ على الجهاز: كلمات مرور أو ملفات كبيرة
@@ -521,7 +533,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20270113'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20270114'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -536,7 +548,7 @@ function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'er on':'o
   try{if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}}catch(x){}
   clearTimeout(toast.t);toast.t=setTimeout(()=>{t.className='';try{if(t.matches(':popover-open'))t.hidePopover()}catch(x){}},3800)}
 /* تاريخ العكس: كل عملية عكس/إلغاء مرحَّل تطلب تاريخ العكس (إلزامي) والافتراضي تاريخ العملية الأصلية */
-const REV_ACTS=['reverseJE','reversePay','reverseRct','cancelSinv','cancelPinv','cancelPay','unpayPay','ordDepRev','mfgReopen','reverseMfgDoc','cancelTransfer','undoAdvSettle','cancelAdv','undoDep','bkOpenRev','reverseDoc','reopenIss','cancelTrf'];
+const REV_ACTS=['reverseJE','reversePay','reverseRct','cancelSinv','cancelPinv','cancelPay','unpayPay','ordDepRev','mfgReopen','reverseMfgDoc','cancelTransfer','undoAdvSettle','cancelAdv','undoCus','undoDep','bkOpenRev','reverseDoc','reopenIss','cancelTrf'];
 function origDate(id){
   let hit=null;const find=a=>{if(!hit&&Array.isArray(a))hit=a.find(x=>x&&x.id===id)||null};
   Object.keys(D).forEach(k=>{const m=D[k];if(m&&typeof m==='object'&&!Array.isArray(m))Object.keys(m).forEach(p=>find(m[p]));else find(m)});
@@ -814,7 +826,7 @@ A.nprj=i=>{const x=i?(D.projects||[]).find(p=>p.id==i):{active:true};if(!x){toas
 A.nprjn=n=>{A.nprj('');setTimeout(()=>{const e=$('#m [name=name]');if(e)e.value=n},0)};
 const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_pr','طلبات الشراء'],['p_po','أوامر التوريد'],['p_sup','الموردون'],['p_svc','دليل الخدمات'],['p_rfq','عروض الأسعار'],['p_ct','العقود'],['p_inv','فواتير المشتريات']]],
  inv:['المخازن',[['i_dash','لوحة التحكم'],['i_stock','الأرصدة'],['i_req','طلبات الصرف'],['i_grn','الاستلام'],['i_iss','الصرف'],['i_trf','التحويلات'],['i_cnt','الجرد'],['i_items','الأصناف'],['i_wh','المخازن']]],
- acc:['الحسابات',[['c_dash','لوحة التحكم'],['c_je','القيود اليومية'],['c_vch','المقبوضات والمدفوعات'],['c_ap','الموردون والسداد'],['c_gl','دفتر الأستاذ'],['c_tb','ميزان المراجعة'],['c_rep','قائمة الدخل'],['c_bs','المركز المالي'],['c_age','تقادم أرصدة الموردين'],['c_accrual_report','تقرير الاستحقاقات'],['c_coa','دليل الحسابات'],['c_icat','تصنيفات الأصناف'],['c_prj','الفروع ومراكز الربح'],['c_map','ربط الحسابات'],['c_bud','الموازنات'],['c_trn','التحويلات'],['c_chq','الشيكات'],['c_bnk','التسوية البنكية'],['c_adv','العهد والسلف'],['c_fa','الأصول الثابتة'],['c_per','الفترات والفحص'],['c_dim','التحليل متعدد الأبعاد'],['c_cc','مراكز التكلفة'],['c_bk','البنوك والخزينة'],['c_chk','فحص سلامة الدفاتر'],['c_bvr','تقرير الموازنة'],['c_bct','رقابة الموازنة']]],
+ acc:['الحسابات',[['c_dash','لوحة التحكم'],['c_je','القيود اليومية'],['c_cr','طلب صرف عهدة'],['c_ct','طلب استعاضة عهدة'],['c_cs','طلب تسوية عهدة'],['c_cl','سجل العهد'],['c_vch','المقبوضات والمدفوعات'],['c_ap','الموردون والسداد'],['c_gl','دفتر الأستاذ'],['c_tb','ميزان المراجعة'],['c_rep','قائمة الدخل'],['c_bs','المركز المالي'],['c_age','تقادم أرصدة الموردين'],['c_accrual_report','تقرير الاستحقاقات'],['c_coa','دليل الحسابات'],['c_icat','تصنيفات الأصناف'],['c_prj','الفروع ومراكز الربح'],['c_map','ربط الحسابات'],['c_bud','الموازنات'],['c_trn','التحويلات'],['c_chq','الشيكات'],['c_bnk','التسوية البنكية'],['c_adv','السلف'],['c_fa','الأصول الثابتة'],['c_per','الفترات والفحص'],['c_dim','التحليل متعدد الأبعاد'],['c_cc','مراكز التكلفة'],['c_bk','البنوك والخزينة'],['c_chk','فحص سلامة الدفاتر'],['c_bvr','تقرير الموازنة'],['c_bct','رقابة الموازنة']]],
  hr:['الموارد البشرية',[['h_emp','الموظفون'],['h_lv','الإجازات'],['h_pay','الرواتب']]],
  sal:['المبيعات',[['s_dash','لوحة التحكم'],['s_cus','العملاء'],['s_svc','دليل الخدمات'],['s_pl','قوائم الأسعار'],['s_ord','طلبات المناسبات'],['s_pkg','باقات المنيو'],['s_inv','فواتير المبيعات'],['s_rep','التقارير']]],
  mfg:['الإنتاج والتكاليف',[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','المنتجات وبطاقة التكلفة'],['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة'],['m_alloc','المصروفات الفعلية'],['m_rep','التقارير والتخطيط']]],
@@ -823,7 +835,7 @@ const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_p
 const VB=[['v','عرض'],['c','إنشاء/تعديل'],['a','اعتماد/ترحيل'],['d','حذف/إلغاء'],['x','تقارير']];
 const MODN={proc:'المشتريات',inv:'المخازن',acc:'الحسابات',hr:'الموارد البشرية',mfg:'الإنتاج والتكاليف',sal:'المبيعات',imp:'الاستيراد'};
 const MODR={proc:ROLES,inv:IROLES,acc:AROLES,hr:HROLES,mfg:MROLES,sal:SROLES,imp:IMROLES};
-const LIMN=[['pr','حد اعتماد طلب الشراء'],['po','حد اعتماد أمر التوريد'],['pay','حد سداد الموردين'],['je','حد ترحيل القيد']];
+const LIMN=[['pr','حد اعتماد طلب الشراء'],['po','حد اعتماد أمر التوريد'],['pay','حد السداد (الموردون والعهد)'],['je','حد ترحيل القيد']];
 const wlist=()=>((D.inv&&D.inv.wh)||[]);
 const canV=(v,k)=>{const u=D.user;if(!u||u.role==='admin')return true;k=k||view;return !((u.deny||{})[k]||'').includes(v)};
 const scopeHtml=(sc,id,withDon)=>{sc=sc||{};const W=sortCodesInactiveLast(wlist()).filter(w=>!codeIsInactive(w)||(sc.whs||[]).includes(w.id)),wh=sc.whs||[],SD=sortCodesInactiveLast(DP()).filter(d=>!codeIsInactive(d)||(sc.depts||[]).includes(d.code)),SP=sortCodesInactiveLast(PJ()).filter(p=>!codeIsInactive(p)||(sc.projs||[]).includes(p.code));return `<div id="${id}" class="full"><label class="chk"><input type="checkbox" data-sm${sc.mine?' checked':''}> <b>يرى الحركات التي سجّلها هو فقط</b> في كل المديولات (الطلبات والمستندات والقيود والفواتير وطلبات المناسبات ...). البيانات الأساسية والتكويدات (العملاء، الموردون، الأصناف، الحسابات ...) تبقى ظاهرة للاختيار، والتقارير والملخصات تُحسب على حركاته فقط (ما عدا التصدير الشامل وفحص الحسابات).</label>
@@ -852,8 +864,8 @@ A.npf=(i,copy)=>{const x=i?(D.profiles||[]).find(p=>p.id==i):{mods:{},tabs:{},de
 A.cpf=i=>A.npf(i,1);
 A.xpf=i=>{if(confirm('حذف هذا الدور نهائيًا؟'))run('delProfile',{id:i},'تم حذف الدور')};
 A.mig=()=>{if(confirm('إنشاء أدوار مطابقة لصلاحيات المستخدمين القدامى وإسنادها لهم؟'))run('migrateUsers',{},'تم ترحيل المستخدمين')};
-const upCount=u=>u?Object.keys(u.tabs||{}).length+Object.keys(u.deny||{}).length:0;
-V.a_users=()=>head('المستخدمون والصلاحيات','nu','+ مستخدم جديد')+(D.users.some(x=>x.legacy)?`<div class="box" style="border-color:#d9a441"><b>${D.users.filter(x=>x.legacy).length} مستخدم بصلاحيات قديمة بلا دور</b> — لا يملكون أي وصول حتى يُسنَد لهم دور. <button class="b g" data-a="mig">إنشاء أدوار مطابقة وإسنادها تلقائيًا</button></div>`:'')+`<div class="box">${tbl(['اسم المستخدم','الاسم','الإدارة','الدور','نطاق البيانات','الحالة','إجراءات'],sortCodesInactiveLast(D.users).map(x=>[esc(x.username),esc(x.name),esc(dpl(x.dept))||'—',x.role==='admin'?'مدير النظام':(x.profName?esc(x.profName):'<span class="st" style="background:#f6dede">بلا دور</span>'),x.role==='admin'?'كل البيانات':esc(scopeTxt(x.escope))+(upCount(x.uperm)?' <span class="st" title="تقييد صلاحيات خاص بهذا المستخدم فوق دوره">تقييد خاص</span>':'')+((x.auto||[]).length?' <span class="st" style="background:var(--s)" title="ما يسجّله من: '+esc((x.auto||[]).map(k=>((D.autoKinds||[]).find(z=>z.k===k)||{}).l||k).join('، '))+' تُنفّذ تلقائيًا">إجراءات تلقائية ('+x.auto.length+')</span>':''),st(x.active?'نشط':'معطّل'),btn('nu',x.username,'تعديل / إعادة كلمة المرور','o')+(x.username!==D.user.username?btn('xus',x.username,'حذف','r'):'')]))}</div>`;
+const upCount=u=>u?new Set(Object.keys(u.tabs||{}).concat(Object.keys(u.deny||{}),Object.keys(u.grant||{}))).size:0;
+V.a_users=()=>head('المستخدمون والصلاحيات','nu','+ مستخدم جديد')+(D.users.some(x=>x.legacy)?`<div class="box" style="border-color:#d9a441"><b>${D.users.filter(x=>x.legacy).length} مستخدم بصلاحيات قديمة بلا دور</b> — لا يملكون أي وصول حتى يُسنَد لهم دور. <button class="b g" data-a="mig">إنشاء أدوار مطابقة وإسنادها تلقائيًا</button></div>`:'')+`<div class="box">${tbl(['اسم المستخدم','الاسم','الإدارة','الدور','نطاق البيانات','الحالة','إجراءات'],sortCodesInactiveLast(D.users).map(x=>[esc(x.username),esc(x.name),esc(dpl(x.dept))||'—',x.role==='admin'?'مدير النظام':(x.profName?esc(x.profName):'<span class="st" style="background:#f6dede">بلا دور</span>'),x.role==='admin'?'كل البيانات':esc(scopeTxt(x.escope))+(upCount(x.uperm)?' <span class="st" title="شاشات ممنوحة أو مقيّدة لهذا المستخدم وحده">استثناءات خاصة ('+upCount(x.uperm)+')</span>':'')+((x.auto||[]).length?' <span class="st" style="background:var(--s)" title="ما يسجّله من: '+esc((x.auto||[]).map(k=>((D.autoKinds||[]).find(z=>z.k===k)||{}).l||k).join('، '))+' تُنفّذ تلقائيًا">إجراءات تلقائية ('+x.auto.length+')</span>':''),st(x.active?'نشط':'معطّل'),btn('nu',x.username,'تعديل / إعادة كلمة المرور','o')+(x.username!==D.user.username?btn('xus',x.username,'حذف','r'):'')]))}</div>`;
 /* V.a_guide في mod-perm.js: يُبنى من سجل الصلاحيات نفسه */
 A.xus=i=>{const x=D.users.find(u=>u.username==i);if(!x)return;if(confirm('حذف المستخدم «'+x.name+'» ('+i+') نهائيًا؟\nلا يمكن التراجع. إن كان له سجلات سابقة فستبقى باسمه، وللإيقاف المؤقت استخدم تعديل ← معطّل.'))run('delUser',{username:i},'تم حذف المستخدم')};
 A.nu=i=>{
@@ -867,55 +879,67 @@ A.nu=i=>{
     fld('رقم الهاتف','phone',x.phone||'','tel')+
     dsl('الإدارة',x.dept||'','','dept',1)+
     sel('الدور','prof',[['','— اختر دورًا —'],['@admin','مدير النظام (كل الصلاحيات)']].concat(P.map(p=>[p.id,p.name+(p.active?'':' (موقوف)')])),cur,'full')+
+    ((D.emps||[]).length?sel('الموظف المرتبط بالحساب (لطلبات العهد باسمه)','emp',[['','تلقائي: موظف بنفس الاسم أو البريد']].concat(D.emps.filter(e=>e.st==='نشط'||e.id===x.emp).map(e=>[e.id,e.code+' · '+e.name])),x.emp||'','full'):'')+
     `<div class="full" id="prinfo" class="mu"></div>`+
-    `<details class="full" id="ucust"${hasUp?' open':''}><summary><b>تخصيص لهذا المستخدم فقط (اختياري)</b> <span class="mu">— نطاق البيانات. للصلاحيات استخدم «صلاحيات الدور».</span></summary>`+
+    `<details class="full" id="ucust"${hasUp?' open':''}><summary><b>تخصيص لهذا المستخدم فقط (اختياري)</b> <span class="mu">— نطاق البيانات الذي يراه</span></summary>`+
     `<label class="chk full"><input type="checkbox" id="uda"${x.scope&&x.scope.deptAll?' checked':''}> <b>يرى كل حركات إدارته</b> حتى لو دوره يقصره على حركاته فقط (يلزم أن تكون له إدارة مسجلة)</label>`+
     `<div class="full" id="scbox"><label class="chk"><input type="checkbox" id="uso"${ov?' checked':''}> تخصيص نطاق بيانات لهذا المستخدم (يحل محل نطاق الدور)</label><div id="usb"${ov?'':' hidden'}>${scopeHtml(x.scope,'usc')}</div></div>`+
     `</details>`+
+    `<details class="full" id="uexc"${upCount(x.uperm)?' open':''}><summary><b>استثناءات الشاشات لهذا المستخدم (اختياري)</b> <span class="mu">— امنحه شاشة ليست في دوره، أو اقصر شاشة في دوره على العرض، أو أخفها</span></summary><div id="uexb"><p class="mu">جارٍ التحميل…</p></div></details>`+
     `<details class="full" id="uaut"${(x.auto||[]).length?' open':''}><summary><b>الاعتماد والترحيل التلقائي (اختياري)</b> <span class="mu">— اختر أنواع الحركات التي تُعتمد أو تُرحّل تلقائيًا عند حفظ هذا المستخدم لها</span></summary><div class="db" id="uauto">${(D.autoKinds||[]).map(k=>`<label class="chk"><input type="checkbox" data-k="${esc(k.k)}"${(x.auto||[]).includes(k.k)?' checked':''}> ${esc(k.l)}</label>`).join('')}</div><p class="mu">تنبيه: تفعيل سندات القبض أو الصرف يعني ترحيل السند إلى دفتر الأستاذ تلقائيًا فور حفظه، دون انتظار ترحيل يدوي من محاسب آخر. ويُطبَّق عبر إجراء الترحيل المعتاد مع تحقق توازن القيد والحسابات والفترة والصلاحيات والحدود المالية وسلاسل الاعتماد إن وُجدت. هذا الإعداد يتجاوز فصل مُعدّ السند عن مُرحّله لهذا المستخدم فقط؛ لذلك لا تفعّله إلا للمستخدم المخوّل. كل محاولة تُسجَّل في سجل العمليات، وإذا تعذّر الترحيل يُحفظ السند كمسودة ويظهر السبب. لا يسري على مدير النظام.</p></details>`+
     sel('الحالة','active',[['true','نشط'],['false','معطّل']],String(x.active))+
     fld(i?'كلمة مرور جديدة (اتركها فارغة بدون تغيير)':'كلمة المرور المؤقتة (6 أحرف على الأقل)','password','','text','full'),
     ()=>{const o=rd();if(!i){const m=pwBad(o.password);if(m){toast(m,1);return false}}
       if(!o.prof){toast('اختر دورًا للمستخدم',1);return false}
       const sc=$('#uso').checked?scopeGet('usc'):{};if($('#uda').checked&&o.prof!=='@admin')sc.deptAll=true;
-      return run('saveUser',{...o,scope:sc,uperm:x.uperm||{tabs:{},deny:{}},auto:o.prof==='@admin'?[]:$$('#uauto input:checked').map(c=>c.dataset.k)},'تم حفظ المستخدم')});
-  const sync0=()=>{};
+      return run('saveUser',{...o,scope:sc,uperm:o.prof==='@admin'?{tabs:{},deny:{},grant:{}}:UX0(),auto:o.prof==='@admin'?[]:$$('#uauto input:checked').map(c=>c.dataset.k)},'تم حفظ المستخدم')});
+  /* استثناءات الشاشات: '' حسب الدور، x مخفي، r عرض فقط، w كل خيارات الشاشة */
+  const up0=x.uperm||{},EX={};Object.keys(up0.tabs||{}).forEach(k=>{EX[k]=up0.tabs[k]});Object.keys(up0.grant||{}).forEach(k=>{if(EX[k]!=='x')EX[k]=up0.grant[k]});
+  const UX0=()=>{const o={tabs:{},deny:up0.deny||{},grant:{}};Object.keys(EX).forEach(k=>{const v=EX[k];if(v==='x')o.tabs[k]='x';else if(v==='r'){o.tabs[k]='r';o.grant[k]='r'}else if(v==='w')o.grant[k]='w'});return o};
+  const exDraw=async()=>{const b=$('#uexb');if(!b||!$('#uexc').open)return;const pid=$('#m [name=prof]').value,p=(D.profiles||[]).find(z=>z.id==pid);
+    if(!p){b.innerHTML='<p class="mu">'+(pid==='@admin'?'مدير النظام يملك كل الشاشات.':'اختر الدور أولًا.')+'</p>';return}
+    let S0;try{await PM.load();S0=PM.state(p)}catch(e){b.innerHTML='<p class="mu">'+esc(e.message)+'</p>';return}
+    const on=[...S0.on],W=t=>on.some(k=>k.startsWith(t+'|')&&(PM.opt(k)||{}).v!=='x');
+    b.innerHTML='<p class="mu">ما تمنحه هنا يخص هذا المستخدم وحده: تظهر له الشاشة بأرقامها ومؤشراتها في الرئيسية، وتبقى باقي شاشاته كما يحددها دوره.</p>'+Object.keys(MODN).map(m=>{const T=(TABL[m]||['',[]])[1],n=T.filter(t=>EX[t[0]]).length;return `<details class="exm"${n?' open':''}><summary>${esc(MODN[m])}${n?` <span class="st">${n} استثناء</span>`:''}</summary>${T.map(([t,l])=>`<label class="exr"><span>${esc(l)}<small>${S0.see.has(t)?(W(t)?'في دوره: ظاهرة':'في دوره: عرض فقط'):'ليست في دوره'}</small></span><select data-ex="${t}">${[['','حسب الدور'],['x','مخفية'],['r','عرض فقط'],['w','كل خيارات الشاشة']].map(([v,n])=>`<option value="${v}"${(EX[t]||'')===v?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</details>`}).join('')};
+  $('#uexc').addEventListener('toggle',exDraw);$('#uexb').addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.ex;if(t){if(e.target.value)EX[t]=e.target.value;else delete EX[t]}});if($('#uexc').open)exDraw();
+  const sync0=()=>{exDraw()};
   const sync=()=>{sync0();const p=(D.profiles||[]).find(z=>z.id==$('#m [name=prof]').value),b=$('#prinfo'),ad=$('#m [name=prof]').value==='@admin';$('#scbox').hidden=ad;if(b)b.innerHTML=ad?'<span class="mu">مدير النظام يملك كل الصلاحيات على كل المديولات والبيانات.</span>':p?`<span class="mu">${esc(modTxt(p.mods))}${(p.scope&&scopeTxt(p.scope)!=='—')?' — نطاق الدور: '+esc(scopeTxt(p.scope)):''}</span>`:''};
   $('#m [name=prof]').onchange=sync;$('#uso').onchange=()=>{$('#usb').hidden=!$('#uso').checked};sync();
 };
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20270113"></script>
-<script src="mod-fields.js?v=20270113"></script>
-<script src="mod-procurement.js?v=20270113"></script>
-<script src="mod-inventory.js?v=20270113"></script>
-<script src="mod-accounting.js?v=20270113"></script>
-<script src="mod-extras.js?v=20270113"></script>
-<script src="mod-finance2.js?v=20270113"></script>
-<script src="mod-hr.js?v=20270113"></script>
-<script src="mod-mfg.js?v=20270113"></script>
-<script src="mod-costing.js?v=20270113"></script>
-<script src="mod-import.js?v=20270113"></script>
-<script src="mod-dim.js?v=20270113"></script>
-<script src="mod-bank.js?v=20270113"></script>
-<script src="mod-contracts.js?v=20270113"></script>
-<script src="mod-procure2.js?v=20270113"></script>
-<script src="mod-approvals.js?v=20270113"></script>
-<script src="mod-pinv.js?v=20270113"></script>
-<script src="mod-sales.js?v=20270113"></script>
-<script src="mod-catering.js?v=20270113"></script>
-<script src="mod-svc.js?v=20270113"></script>
-<script src="mod-nav.js?v=20270113"></script>
-<script src="mod-profile.js?v=20270113"></script>
-<script src="mod-tabs.js?v=20270113"></script>
-<script src="mod-ux.js?v=20270113"></script>
-<script src="mod-tbl.js?v=20270113"></script>
-<script src="mod-mobile.js?v=20270113"></script>
-<script src="mod-settings.js?v=20270113"></script>
-<script src="mod-mvx.js?v=20270113"></script>
-<script src="mod-dash.js?v=20270113"></script>
-<script src="mod-perm.js?v=20270113"></script>
-<script src="mod-ui.js?v=20270113"></script>
+<script src="export.js?v=20270114"></script>
+<script src="mod-fields.js?v=20270114"></script>
+<script src="mod-procurement.js?v=20270114"></script>
+<script src="mod-inventory.js?v=20270114"></script>
+<script src="mod-accounting.js?v=20270114"></script>
+<script src="mod-extras.js?v=20270114"></script>
+<script src="mod-finance2.js?v=20270114"></script>
+<script src="mod-custody.js?v=20270114"></script>
+<script src="mod-hr.js?v=20270114"></script>
+<script src="mod-mfg.js?v=20270114"></script>
+<script src="mod-costing.js?v=20270114"></script>
+<script src="mod-import.js?v=20270114"></script>
+<script src="mod-dim.js?v=20270114"></script>
+<script src="mod-bank.js?v=20270114"></script>
+<script src="mod-contracts.js?v=20270114"></script>
+<script src="mod-procure2.js?v=20270114"></script>
+<script src="mod-approvals.js?v=20270114"></script>
+<script src="mod-pinv.js?v=20270114"></script>
+<script src="mod-sales.js?v=20270114"></script>
+<script src="mod-catering.js?v=20270114"></script>
+<script src="mod-svc.js?v=20270114"></script>
+<script src="mod-nav.js?v=20270114"></script>
+<script src="mod-profile.js?v=20270114"></script>
+<script src="mod-tabs.js?v=20270114"></script>
+<script src="mod-ux.js?v=20270114"></script>
+<script src="mod-tbl.js?v=20270114"></script>
+<script src="mod-mobile.js?v=20270114"></script>
+<script src="mod-settings.js?v=20270114"></script>
+<script src="mod-mvx.js?v=20270114"></script>
+<script src="mod-dash.js?v=20270114"></script>
+<script src="mod-perm.js?v=20270114"></script>
+<script src="mod-ui.js?v=20270114"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
@@ -1004,6 +1028,7 @@ function lgBuild(t){
     const c=first&&first.cells[i],txt=h.textContent.trim();
     const sel=c&&c.querySelector('select'),inp=c&&c.querySelector('input:not([type=checkbox]):not([type=radio])'),btn=c&&c.querySelector('button');
     if(!txt&&(btn||!c||!c.textContent.trim()))return {r:'btn',w:48};
+    if(txt==='م')return {r:'static',w:46};
     if(inp&&inp.type==='number')return {r:'num',w:104};
     if(inp&&inp.type==='date')return {r:'date',w:140};
     if(sel){const n=sel.options?sel.options.length:9;return {r:'sel',w:(n<=4&&/(النوع|الحالة|طريقة|نوع)/.test(txt))?124:210}}
@@ -1195,7 +1220,7 @@ addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20270113">
-<link rel="stylesheet" href="theme-cubes.css?v=20270113">
+<link rel="stylesheet" href="theme-tiles.css?v=20270114">
+<link rel="stylesheet" href="theme-cubes.css?v=20270114">
 </body>
 </html>

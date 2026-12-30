@@ -8,11 +8,13 @@
 (()=>{
 'use strict';
 /* ---------- زر الواجهة ← إجراءات الخادم التي ينفذها ---------- */
-const MULTI={saveJE:['c_je','c_vch'],postJE:['c_je','c_vch'],rejectJE:['c_je','c_vch'],reverseJE:['c_je','c_vch'],delJE:['c_je','c_vch'],editPostedJE:['c_je','c_vch'],reverseDoc:['i_grn','i_iss','i_cnt','i_wh'],impRun:['i_imp','i_upd'],payPO:['c_ap','p_po']};
+const MULTI={saveJE:['c_je','c_vch'],postJE:['c_je','c_vch'],rejectJE:['c_je','c_vch'],reverseJE:['c_je','c_vch'],delJE:['c_je','c_vch'],editPostedJE:['c_je','c_vch'],reverseDoc:['i_grn','i_iss','i_cnt','i_wh'],impRun:['i_imp','i_upd'],payPO:['c_ap','p_po'],saveCus:['c_cr','c_ct','c_cs'],decideCus:['c_cr','c_ct','c_cs'],delCus:['c_cr','c_ct','c_cs'],undoCus:['c_cr','c_ct','c_cs'],payCus:['c_cr','c_ct'],adoptAdv:['c_adv','c_cl']};
 const JEA=['saveJE','postJE','rejectJE','reverseJE','delJE','editPostedJE'];
 /* أزرار ينفذها كود لا يظهر اسم إجرائه في نص المعالج، أو يتغير إجراؤها حسب السجل */
 const BTN={npl0:['savePl'],cpl:['savePl'],nsvs:['saveSvc'],nsvp:['saveSvcP'],dsvs:['delSvc'],dsvp:['delSvcP'],nbm:['saveBom'],reccp:['saveBom'],pys:['savePay'],impGo:['impRun'],impCont:['impRun'],
  bkV:['saveJE'],bkV2:['saveJE'],nct:['saveContract'],mstGo:['mstExport'],impXp:['mstExport'],rosi:['reopenSinv'],ropi:['reopenPinv'],pyo:['reopenPay'],issr:['reopenIss'],njp:['editPostedJE'],nje:['saveJE'],xmo:['cancelMO'],
+ api1:[],apr1:[],apb1:[],apgo:[],apv:[],apw:[],aped:[],aprt:[],apsg:[], // قرارات صندوق الاعتمادات: يحكمها الخادم حسب السلسلة
+ cunw:['saveCus'],cue:['saveCus'],cun:['saveCus'],cups:['postCus'],curt:['routeCus'],cv:['savePO'],
  chsend:['noteAdd'],chdel:['noteDel'],attRm:['delAttach'],
  bkGo:i=>{const o=typeof BULK!=='undefined'&&BULK[i];return o&&o.act?[o.act]:[]},
  nitm:i=>[i?'editItem':'saveItem'],diss:i=>i?['saveIss']:['saveIss','postIssue'],

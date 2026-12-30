@@ -42,9 +42,10 @@ A.cact=()=>{if(confirm('تفعيل الربط المحاسبي؟ لا يمكن �
 V.c_dash=()=>{const s=AC().sum||{cash:0,ap:0,rev:0,exp:0,cogs:0,gross:0,profit:0},dr=AC().je.filter(j=>j.st=='مسودة'),cash=AC().accounts.filter(a=>a.cash);
   const cd=[['النقدية والبنوك (ج.م)',f(s.cash),'c_bk'],['مستحق للموردين (ج.م)',f(s.ap),'c_ap'],['إجمالي الإيرادات',f(s.rev),'c_rep'],['مجمل الربح',f(s.gross),'c_rep'],['إجمالي المصروفات (شامل تكلفة المبيعات)',f(s.exp),'c_rep'],['صافي الربح / (الخسارة)',f(s.profit),'c_rep']];
   if(isAM())cd.push(['قيود بانتظار الترحيل',dr.length,'c_je']);
-  return `<div class="cards">${cd.map(c=>`<div class="card"${c[2]?` data-a="dgo" data-i="${c[2]}" style="cursor:pointer" title="عرض التفاصيل والحركات"`:''}><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>
-<div class="box"><h3>أرصدة الخزائن والبنوك</h3>${tbl(['الحساب','الرصيد'],cash.map(a=>[esc(a.code+' · '+a.name),ddl('acm',a.id,f(AC().bal[a.id]||0),'عرض حركات الحساب')]))}</div>
-<div class="box"><h3>آخر القيود</h3>${tbl(['الرقم','التاريخ','النوع','البيان','المبلغ','الحالة'],AC().je.filter(j=>j.st!='مسودة').slice(0,8).map(j=>[j.no,j.date,jtN(j.type),esc(j.memo),f(jTot(j)),st(j.st)]))}</div>
+  const sh=cd.filter(c=>tabOn(c[2]));if(!sh.length)return head('لوحة الحسابات')+'<div class="box mu">لا توجد مؤشرات متاحة لدورك في هذه اللوحة.</div>';
+  return `<div class="cards">${sh.map(c=>`<div class="card"${c[2]?` data-a="dgo" data-i="${c[2]}" style="cursor:pointer" title="عرض التفاصيل والحركات"`:''}><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>
+${!tabOn('c_bk')?'':`<div class="box"><h3>أرصدة الخزائن والبنوك</h3>${tbl(['الحساب','الرصيد'],cash.map(a=>[esc(a.code+' · '+a.name),ddl('acm',a.id,f(AC().bal[a.id]||0),'عرض حركات الحساب')]))}</div>`}
+${!tabOn('c_je')?'':`<div class="box"><h3>آخر القيود</h3>${tbl(['الرقم','التاريخ','النوع','البيان','المبلغ','الحالة'],AC().je.filter(j=>j.st!='مسودة').slice(0,8).map(j=>[j.no,j.date,jtN(j.type),esc(j.memo),f(jTot(j)),st(j.st)]))}</div>`}
 <p class="mu">${AC().closedTo?'الفترة مُقفلة حتى '+esc(AC().closedTo)+'. ':'لا توجد فترة مُقفلة. '}بداية التطبيق المحاسبي: ${esc(AC().start)} (تُقبل حركات بتواريخ أقدم وتدخل في الأرصدة الافتتاحية).</p>`};
 
 /* ---------- القيود ---------- */
@@ -174,7 +175,7 @@ window.vcalc=()=>{const e=$('#vtt');if(!e)return;let t=0;$$('#vl tbody tr').forE
 dlg.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('vt')){const r=t.closest('tr'),c=vCells(t.value,{});r.querySelector('.vc1').innerHTML=c[0];r.querySelector('.vc2').innerHTML=c[1]}});
 dlg.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#vl'))vcalc()});
 A.nvc=async t=>{await jlLoad();const rq=JREQ().filter(k=>!['proj','emp'].includes(k)),empReq=JREQ().includes('emp'),rec=t=='REC',cash=AC().accounts.filter(a=>a.cash&&a.active);
-  mdl(rec?'سند قبض':'سند صرف',fld('التاريخ','date',today(),'date')+sel(rec?'استلام في (خزينة/بنك)':'الصرف من (خزينة/بنك)','cash',cash.map(a=>[a.id,a.code+' · '+a.name+' (رصيد '+f(AC().bal[a.id]||0)+')']))
+  mdl(rec?'سند قبض':'سند صرف',fld('التاريخ','date',today(),'date')+sel(rec?'استلام في (خزينة/بنك)':'الصرف من (خزينة/بنك)','cash',cash.map(a=>[a.id,a.code+' · '+a.name+balT(tabOn('c_bk')?AC().bal[a.id]||0:null)]))
    +sel('الفرع','proj',[['','غير موزع']].concat(AC().projects.filter(p=>p.active).map(p=>[p.id,p.name])),mainProjId(AC().projects||[]))
    +(empReq?sel('الموظف (إلزامي للأسطر بلا موظف)','emp',[['','— اختر الموظف —']].concat((D.emps||[]).filter(e=>e.st==='نشط').map(e=>[e.id,e.code+' · '+e.name])),''):'')
    +rq.map(k=>sel(JDM.find(d=>d[0]===k)[1]+' *','v_'+k,[['','— اختر —']].concat(((JLS&&JLS[k])||[]).map(x=>[x.id,x.name])))).join('')
@@ -223,7 +224,7 @@ V.c_ap=()=>{const A_=AC().ap,sup={},sid={};A_.forEach(a=>{const o=sup[a.supName]
 <div class="box"><h3>أوامر التوريد المستلمة</h3>${tbl(['أمر التوريد','المورد','الفرع','أول استلام','المفوتر','المسدد','المتبقي','الحالة',''],A_.map(a=>[a.no,esc(a.supName),esc(pjl(a.proj)),a.first||'—',ddl('mvs',a.sup+'|'+a.no,f(a.b),'عرض حركات المورد'),ddl('mvs',a.sup+'|'+a.no,f(a.p),'عرض حركات المورد'),ddl('mvs',a.sup+'|'+a.no,f(a.o),'عرض حركات المورد'),st(a.st),payBtn(a)]))}</div>
 <div class="box"><h3>دفعات السداد</h3>${tbl(['الرقم','التاريخ','أمر التوريد','المورد','المبلغ','المرجع','الحالة',''],AC().pays.map(p=>[p.no,p.date,esc(p.poNo),esc(p.supName),f(p.amount),esc(p.ref),st(p.st)+(p.st=='معكوس'&&p.reason?`<br><small class="mu">${esc(p.reason)}</small>`:''),p.st=='مرحّل'&&isAM()?btn('rpay',p.id,'عكس','r'):'']))}</div>`};
 A.pay=poId=>{const a=(AC().ap||[]).find(x=>x.po==poId);if(!a){toast('لا يوجد مستحق على هذا الأمر',1);return}
-  mdl('سداد '+a.no+' — '+a.supName,kv('المفوتر',f(a.b))+kv('المسدد',f(a.p))+kv('المتبقي',f(a.o))+sel('الدفع من','acc',AC().payAccts.map(x=>[x.id,x.code+' · '+x.name+' (رصيد '+f(x.bal)+')']))+fld('التاريخ','date',today(),'date')+fld('المبلغ','amount',a.o,'number')+fld('المرجع (رقم الشيك / التحويل)','ref')+fld('ملاحظات','note','','ta','full'),()=>{const o=rd();
+  mdl('سداد '+a.no+' — '+a.supName,kv('المفوتر',f(a.b))+kv('المسدد',f(a.p))+kv('المتبقي',f(a.o))+sel('الدفع من','acc',AC().payAccts.map(x=>[x.id,x.code+' · '+x.name+balT(x.bal)]))+fld('التاريخ','date',today(),'date')+fld('المبلغ','amount',a.o,'number')+fld('المرجع (رقم الشيك / التحويل)','ref')+fld('ملاحظات','note','','ta','full'),()=>{const o=rd();
     if(!(+o.amount>0)){toast('أدخل مبلغًا أكبر من صفر',1);return false}return run('payPO',{poId,acc:o.acc,date:o.date,amount:+o.amount,ref:o.ref,note:o.note},'تم تسجيل السداد')},'تسجيل السداد')};
 A.rpay=i=>{const p=AC().pays.find(x=>x.id==i);mdl('عكس الدفعة '+p.no,`<div class="full mu">يُنشأ قيد عكسي وتعود المبالغ لمستحقات المورد.</div>`+revFld(i)+fld('سبب العكس (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب العكس',1);return false}return run('reversePay',{id:i,reason:r,revDate:rd().revDate||undefined},'تم عكس الدفعة')},'تأكيد العكس')};
 

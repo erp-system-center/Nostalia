@@ -39,13 +39,14 @@ const CH={
   buy:{t:'المشتريات حسب المورد',kind:'rank',tone:'m',go:'proc|p_inv',go2:'proc|p_po',cap:'مشتريات قبل الضريبة'},
   stock:{t:'قيمة المخزون حسب المخزن',kind:'rank',tone:'m',now:1,go:'inv|i_stock',cap:'قيمة المخزون الآن'},
   icat:{t:'قيمة المخزون حسب التصنيف',kind:'rank',tone:'m',now:1,go:'inv|i_stock',cap:'قيمة المخزون الآن'},
-  prod:{t:'تنفيذ أوامر الإنتاج',kind:'plan',go:'mfg|m_mo'}
+  prod:{t:'تنفيذ أوامر الإنتاج',kind:'plan',go:'mfg|m_mo'},
+  bud:{t:'الموازنات: المنصرف من المعتمد',kind:'plan',money:1,now:1,ser:[['l','الموازنة','m'],['g','المنصرف','g'],['c','الارتباطات','y']],go:'acc|c_bvr',go2:'acc|c_bud'}
 };
 /* البطاقات: كل بطاقة رسم أو رسمان يُبدَّل بينهما، وw وزن عرضها داخل الصف */
 const CARDS=[{id:'fin',w:'l',c:['fin']},{id:'cash',w:'m',c:['cash','bal'],n:['الحركة','الأرصدة']},
   {id:'sales',w:'l',c:['sales']},{id:'top',w:'m',c:['cust','item'],n:['العملاء','الأصناف']},
   {id:'due',w:'s',t:'المستحقات',c:['ar','ap'],n:['العملاء','الموردون']},{id:'exp',w:'s',c:['exp']},{id:'buy',w:'s',c:['buy']},
-  {id:'stk',w:'m',t:'قيمة المخزون',c:['stock','icat'],n:['المخازن','التصنيفات']},{id:'prod',w:'m',c:['prod']}];
+  {id:'stk',w:'m',t:'قيمة المخزون',c:['stock','icat'],n:['المخازن','التصنيفات']},{id:'prod',w:'m',c:['prod']},{id:'bud',w:'m',c:['bud']}];
 const AGE=[['0','حتى 30 يوم','m'],['1','31 إلى 60','y'],['2','61 إلى 90','c'],['3','أكثر من 90','r']];
 const PER=[['m1','هذا الشهر'],['m3','3 شهور'],['m6','6 شهور'],['m12','12 شهر'],['y','هذه السنة']];
 const H=window.HXT={per:'m6',proj:'',d:null,v:null,t:0,key:'',busy:0,err:'',tab:{},u:''};
@@ -105,9 +106,9 @@ function rank(el,c){
 }
 /* ---------- الإنتاج: المنتَج من المخطط ---------- */
 function plan(el,c){
-  const P={};((H.d.c[c]||{}).rows||[]).forEach(r=>{const x=P[r.k]||(P[r.k]={k:r.k,nm:r.nm,u:r.u||'',l:0,g:0});x[r.s]=nz(r.v);if(r.u)x.u=r.u});
-  const L=Object.values(P).sort((a,b)=>b.l-a.l).slice(0,6);if(!L.length){el.innerHTML=EMP;return}
-  el.innerHTML=`<div class="hx-l${L.length<5?' few':''}">${L.map(x=>{const p=x.l>0?Math.round(x.g/x.l*100):x.g>0?100:0;return `<button type="button" class="hx-r" ${hit(c,x.k,'',x.nm)} style="--w:${Math.min(100,p)}%"><span class="n">${esc(x.nm)}</span><b>${N(q3(x.g))} <s>من ${N(q3(x.l))} ${esc(x.u)}</s></b><small>${p}%</small><i class="br tr g"><u></u></i></button>`}).join('')}</div>`;
+  const P={};((H.d.c[c]||{}).rows||[]).forEach(r=>{const x=P[r.k]||(P[r.k]={k:r.k,nm:r.nm,u:r.u||'',l:0,g:0,c:0});x[r.s]=nz(r.v);if(r.u)x.u=r.u});
+  const M=CH[c].money,Q=v=>M?money(v):q3(v),L=Object.values(P).sort((a,b)=>b.l-a.l).slice(0,6);if(!L.length){el.innerHTML=EMP;return}
+  el.innerHTML=`<div class="hx-l${L.length<5?' few':''}">${L.map(x=>{const p=x.l>0?Math.round(x.g/x.l*100):x.g>0?100:0,ov=M&&x.g+x.c>x.l+Z;return `<button type="button" class="hx-r" ${hit(c,x.k,'',x.nm)} style="--w:${Math.min(100,p)}%"><span class="n">${esc(x.nm)}</span><b${ov?' class="neg"':''}>${N(Q(x.g))} <s>من ${N(Q(x.l))} ${esc(x.u)}${x.c>Z?'، ومرتبط '+N(Q(x.c)):''}</s></b><small>${p}%</small><i class="br tr ${ov?'r':'g'}"><u></u></i></button>`}).join('')}</div>`;
 }
 /* ---------- أرصدة الخزائن والبنوك ---------- */
 function bal(el){
@@ -125,6 +126,7 @@ const hero=c=>{const o=H.d.c[c]||{},t=o.tot||{},S=sum(c);
   if(c==='sales')return['إجمالي الفواتير',money(S),S>Z?`<span>تم تحصيل ${Math.round(nz(t.p)/S*100)}%</span>`:''];
   if(c==='cust')return[CH[c].cap,money(S),o.prev?delta(S,nz(o.prev[''])):''];
   if(c==='ar'||c==='ap'){const l=((o.rows||[]).find(r=>r.k==='3')||{}).v;return['الإجمالي الآن',money(S),l>Z?`<span>منها ${N(money(l))} تأخرت أكثر من 90 يومًا</span>`:'']}
+  if(c==='bud'){const l=r2(nz(t.l)-nz(t.g)-nz(t.c));return[l<0?'تجاوز الموازنة':'المتبقي من الموازنات السارية',money(Math.abs(l)),nz(t.l)>Z?`<span>صُرف ${Math.round(nz(t.g)/nz(t.l)*100)}% من ${N(money(t.l))}</span>`:'',l<0]}
   if(c==='prod'){const n=(o.rows||[]).filter(r=>r.s==='l').reduce((s,r)=>s+r.n,0),g=(o.rows||[]).filter(r=>r.s==='g').reduce((s,r)=>s+r.n,0);return['أوامر الإنتاج',String(n),`<span>${g} منها تم تنفيذه</span>`]}
   return[CH[c].cap||'',money(S),'']};
 const avail=cd=>cd.c.filter(c=>c==='bal'?accOK()&&canGo('acc','c_bk')&&(AC().accounts||[]).some(a=>a.cash):H.d.c[c]);
@@ -145,12 +147,13 @@ const draw1=cd=>{const el=document.querySelector(`.hx-c[data-c="${cd.id}"]`);if(
 const actionsPanel=()=>{
   const it=[],dr=x=>x&&x.st==='مسودة',vt=t=>['REC','PAYV'].includes(String(t).replace(/^REV-/,''));
   const add=(label,n,go)=>{const p=go.split('|');if(n&&canGo(p[0],p[1]))it.push({label,n,go})};
+  add('مستندات بانتظار اعتمادك',((D.ap||{}).n)||0,'ap|ap_in');
   if(salOK()){add('فواتير مبيعات مسودة',(D.sal.sinv||[]).filter(dr).length,'sal|s_inv');add('طلبات مناسبات مسودة',(D.sal.ords||[]).filter(dr).length,'sal|s_ord')}
   if(has('proc')&&AC().linked&&Array.isArray(AC().pinv))add('فواتير مشتريات مسودة',AC().pinv.filter(dr).length,'proc|p_inv');
-  if(has('mfg')&&D.mfg&&Array.isArray(D.mfg.orders)&&['admin','manager'].includes(D.mfg.role))add('أوامر إنتاج بانتظار الاعتماد',D.mfg.orders.filter(x=>x.st==='مخطط').length,'mfg|m_mo');
+  if(has('mfg')&&D.mfg&&Array.isArray(D.mfg.orders)&&['admin','manager'].includes(D.mfg.role)&&D.user.role==='admin')add('أوامر إنتاج بانتظار الاعتماد',D.mfg.orders.filter(x=>x.st==='مخطط').length,'mfg|m_mo');
   if(accOK()&&Array.isArray(AC().je)){add('قيود يومية مسودة',AC().je.filter(j=>dr(j)&&!vt(j.type)).length,'acc|c_je');add('سندات قبض وصرف مسودة',AC().je.filter(j=>dr(j)&&vt(j.type)).length,'acc|c_vch')}
-  if(has('proc')&&['admin','approver'].includes((D.user||{}).role)&&Array.isArray(D.pr))add('طلبات شراء جديدة للاعتماد',D.pr.filter(p=>p.st==='جديد').length,'proc|p_pr');
-  if(has('hr')&&D.hr&&Array.isArray(D.hr.leaves))add('إجازات بانتظار الاعتماد',D.hr.leaves.filter(l=>l.st==='معلقة').length,'hr|h_lv');
+  if(has('proc')&&Array.isArray(D.pr)){if(is('admin','procurement'))add('طلبات شراء معتمدة لم تتحول لأمر توريد',D.pr.filter(p=>p.st==='معتمد').length,'proc|p_pr');add('طلبات شراء أُعيدت أو رُفضت',D.pr.filter(p=>p.by===(D.user||{}).username&&p.st==='مرفوض').length,'proc|p_pr')}
+  if(has('hr')&&D.hr&&Array.isArray(D.hr.leaves))if(D.user.role==='admin')add('إجازات بانتظار الاعتماد',D.hr.leaves.filter(l=>l.st==='معلقة').length,'hr|h_lv');
   if(!it.length)return '';
   it.sort((a,b)=>b.n-a.n);
   return `<div class="hx-h"><h3>بانتظار الإجراء</h3></div><div class="hx-a">${it.map(x=>`<button type="button" data-a="dhgo" data-i="${esc(x.go)}"><b>${x.n}</b><span>${esc(x.label)}</span>${svg('chev',16)}</button>`).join('')}</div>`;
@@ -217,11 +220,11 @@ document.addEventListener('change',e=>{if(e.target.id==='hxb'){H.proj=e.target.v
 
 /* ---------- الحركات خلف الرقم ---------- */
 let HD=null;
-const TY={PO:'أمر توريد',MO:'أمر إنتاج',ITEM:'صنف',SINV:'فاتورة مبيعات',PINV:'فاتورة مشتريات',GRN:'استلام مخزني'};
+const TY={BUD:'موازنة',PO:'أمر توريد',MO:'أمر إنتاج',ITEM:'صنف',SINV:'فاتورة مبيعات',PINV:'فاتورة مشتريات',GRN:'استلام مخزني'};
 const COL={prod:['أمر الإنتاج','التاريخ','المنتج','الحالة','البيان','الكمية'],stock:['الكود','الصنف','الرصيد','القيمة'],icat:['الكود','الصنف','الرصيد','القيمة'],ar:['الفاتورة','التاريخ','العميل','العمر','المتبقي'],ap:['المستند','التاريخ','النوع','المورد','العمر','المتبقي'],
   sales:['الفاتورة','التاريخ','العميل','الحالة','البيان','المبلغ'],cust:['الفاتورة','التاريخ','العميل','الحالة','المبلغ'],item:['الفاتورة','التاريخ','العميل','الكمية','القيمة'],buy:['المستند','التاريخ','النوع','المورد','البيان','المبلغ']};
 const SN={g:'المنتَج',l:'المخطط',p:'المحصَّل',d:'المتبقي',r:'إيراد',e:'مصروف',i:'مقبوض',o:'مدفوع'};
-const cells=(c,x,lk)=>{const m=lk(c==='prod'?q3(x.v):f(x.v)),no=lk(esc(x.n||'—')),t=esc(TY[x.t]||(window.JTN?JTN(x.t):x.t)),p=esc(x.p||'—'),s=esc(SN[x.s]||'');
+const cells=(c,x,lk)=>{const m=lk(c==='prod'?q3(x.v):f(x.v)),no=lk(esc(x.n||'—')),t=esc(TY[x.t]||(window.JTN?JTN(x.t):x.t)),p=esc(x.p||'—'),s=esc(((CH[c].ser||[]).find(z=>z[0]===x.s)||[])[1]||SN[x.s]||'');
   return c==='prod'?[no,esc(x.d),p,st(x.m),s,m]:c==='stock'||c==='icat'?[no,p,esc(x.m),m]:c==='ar'?[no,esc(x.d),p,esc(x.m),m]:c==='ap'?[no,esc(x.d),t,p,esc(x.m),m]:c==='sales'?[no,esc(x.d),p,st(x.m),s,m]:c==='cust'?[no,esc(x.d),p,st(x.m),m]:c==='item'?[no,esc(x.d),p,esc(x.m),m]:c==='buy'?[no,esc(x.d),t,p,esc(x.m||'—'),m]
   :[no,esc(x.d),t,p,esc(x.m||'—')].concat(HD.mix?[s]:[],[m])};
 A.hxd=async i=>{const p=String(i||'').split('¦'),c=p[0],O=CH[c];if(!O||!H.d)return;let k=p[1]||'',not;const o=H.d.c[c]||{};
