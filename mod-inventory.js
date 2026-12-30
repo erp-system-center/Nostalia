@@ -28,82 +28,46 @@ MODS.inv={title:'المخازن',has:()=>D.user.mods.inv,nav:()=>{
 }};
 
 /* ---------- محرر البنود العام ---------- */
-// mode: q = صنف + كمية | cnt = صنف + رصيد دفتري + كمية فعلية | opn = صنف + كمية + تكلفة الوحدة
+// mode: q = صنف + كمية | opn = صنف + كمية + تكلفة الوحدة (الجرد له شاشته الخاصة أسفل الملف)
 const ityp=i=>(i&&i.type)||'مخزني';
 const iopts=(s,all)=>'<option value="">— اختر الصنف —</option>'+IV().items.filter(i=>(i.active||i.id==s)&&(all||ityp(i)==='مخزني')).map(i=>`<option value="${esc(i.id)}"${bcA(i)}${i.id==s?' selected':''}>${esc(i.code)} · ${esc(i.name)}</option>`).join('');
 const lrow=(mode,x={})=>{const sel=`<select class="li" style="min-width:200px">${iopts(x.item)}</select>`,
-  qi=`<input class="lq" type="number" min="0" step="any" value="${x.q??x.cnt??''}" style="width:90px">`;
+  qi=`<input class="lq" type="number" min="0" step="any" value="${x.q??''}" style="width:90px">`;
   let cells=`<td>${sel}<div class="sub av"></div></td><td class="un">${esc(unit(x.item))}</td>`;
-  if(mode=='cnt'){const cs=IV().cost;cells+=`<td class="sy">—</td>`+(cs?`<td class="ac"><span class="au">—</span><input class="lc" type="number" min="0" step="any" value="${x.c??''}" placeholder="تكلفة الوحدة" title="تكلفة الوحدة — تُستخدم فقط إن لم توجد أي تكلفة سابقة للصنف" style="width:90px;display:none"></td>`:'')+`<td>${qi}</td><td class="df">—</td>`+(cs?`<td class="dv">—</td>`:'')}
-  else if(mode=='opn')cells+=`<td>${qi}</td><td><input class="lc" type="number" min="0" step="any" value="${x.c??''}" style="width:100px"></td>`;
+  if(mode=='opn')cells+=`<td>${qi}</td><td><input class="lc" type="number" min="0" step="any" value="${x.c??''}" style="width:100px"></td>`;
   else cells+=`<td>${qi}</td>`;
   return `<tr>${cells}<td><button type="button" class="b s r" onclick="this.closest('tr').remove()">✕</button></td></tr>`};
-const lhead={q:['الصنف','الوحدة','الكمية'],cnt:['الصنف','الوحدة','الرصيد الدفتري','الكمية الفعلية'],opn:['الصنف','الوحدة','الكمية','تكلفة الوحدة']};
-const lh=mode=>mode=='cnt'?(IV().cost?['الصنف','الوحدة','الرصيد الدفتري بالتاريخ','متوسط التكلفة','الكمية الفعلية','الفرق','قيمة الفرق']:['الصنف','الوحدة','الرصيد الدفتري بالتاريخ','الكمية الفعلية','الفرق']):lhead[mode];
-const led=(mode,rows)=>`<div class="full" style="overflow-x:auto"><style>#le td{vertical-align:middle}#le td.sy,#le td.ac,#le td.df,#le td.dv{white-space:nowrap}</style><table id="le" data-mode="${mode}"><thead><tr>${lh(mode).map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${(rows&&rows.length?rows:[{}]).map(x=>lrow(mode,x)).join('')}</tbody></table><button type="button" class="b o s" style="margin-top:6px" onclick="ladd()">+ إضافة صنف</button></div>`;
+const lhead={q:['الصنف','الوحدة','الكمية'],opn:['الصنف','الوحدة','الكمية','تكلفة الوحدة']};
+const led=(mode,rows)=>`<div class="full" style="overflow-x:auto"><table id="le" data-mode="${mode}"><thead><tr>${lhead[mode].map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${(rows&&rows.length?rows:[{}]).map(x=>lrow(mode,x)).join('')}</tbody></table><button type="button" class="b o s" style="margin-top:6px" onclick="ladd()">+ إضافة صنف</button></div>`;
 window.ladd=()=>{const m=$('#le').dataset.mode;$('#le tbody').insertAdjacentHTML('beforeend',lrow(m));icalc()};
-const lget=()=>{const m=$('#le').dataset.mode;return $$('#le tbody tr').map(r=>({item:r.querySelector('.li').value,q:r.querySelector('.lq').value,c:(r.querySelector('.lc')||{}).value,cnt:r.querySelector('.lq').value})).filter(x=>x.item||x.q!=='')};
+const lget=()=>{const m=$('#le').dataset.mode;return $$('#le tbody tr').map(r=>({item:r.querySelector('.li').value,q:r.querySelector('.lq').value,c:(r.querySelector('.lc')||{}).value})).filter(x=>x.item||x.q!=='')};
 // عرض المتاح/الرصيد الدفتري حسب المخزن المختار في نفس النافذة
 window.icalc=()=>{const t=$('#le');if(!t)return;const m=t.dataset.mode,w=($('#m [name=wh]')||{}).value;
   t.querySelectorAll('tbody tr').forEach(r=>{const id=r.querySelector('.li').value;r.querySelector('.un').textContent=unit(id);
-    const av=r.querySelector('.av'),sy=r.querySelector('.sy');
-    if(m=='cnt'){const dt=($('#m [name=date]')||{}).value,AT=window.CNT_AT,okd=!!(AT&&w&&dt&&AT.key===w+'|'+dt),q0=okd&&id?(+AT.q[id]||0):null,cv=r.querySelector('.lq').value,dfE=r.querySelector('.df'),dvE=r.querySelector('.dv'),auE=r.querySelector('.au'),lcE=r.querySelector('.lc');
-      if(sy)sy.textContent=!id?'—':(okd?q3(q0):'…');if(av)av.textContent='';
-      const unitV=okd&&id&&AT.cost?(+AT.unit[id]||0):0;
-      const d=(q0==null||cv==='')?null:Math.round(((+cv)-q0)*1000)/1000;
-      if(dfE){dfE.textContent=d==null?'—':q3(d);dfE.style.color=d==null||d===0?'':(d<0?'#b3261e':'#1e7a46')}
-      if(auE)auE.textContent=!id?'—':(okd&&AT.cost?(unitV>0?f(unitV):'غير معروفة'):'—');
-      if(lcE)lcE.style.display=(okd&&AT.cost&&id&&!(unitV>0)&&d!=null&&d>0)?'':'none';
-      if(dvE){let v=null;if(d!=null){const u2=unitV>0?unitV:(+(lcE&&lcE.value)||0);v=d===0?0:(u2>0||d<0?Math.round(d*u2*100)/100:null)}dvE.textContent=v==null?(d!=null&&d>0?'أدخل التكلفة':'—'):f(v);dvE.style.color=v==null||v===0?'':(v<0?'#b3261e':'#1e7a46');dvE.dataset.v=v==null?'':v}
-      return}
-    if(sy)sy.textContent=id&&w?q3(stk(w,id)):'—';
+    const av=r.querySelector('.av');
     if(av)av.textContent=!id?'':(m=='q'&&iis('requester')&&!is('admin')?'المتاح بالمخازن: '+q3(D.avail[id]||0):(w?'المتاح بالمخزن: '+q3(stk(w,id)):'المتاح بالمخازن: '+q3(D.avail[id]||0)))});
-  if(m=='cnt'){const vs=[...t.querySelectorAll('tbody .dv')].map(e=>+e.dataset.v||0),over=vs.filter(x=>x>0).reduce((a,b)=>a+b,0),sh=vs.filter(x=>x<0).reduce((a,b)=>a+b,0),sm=$('#cnt-sum');if(sm)sm.textContent=IV().cost?('زيادة '+f(over)+' · عجز '+f(-sh)+' · صافي أثر الجرد '+f(over+sh)):''}
 };
-/* الجرد بتاريخ محدد: جلب الرصيد الدفتري ومتوسط التكلفة من حركات المخزن حتى تاريخ الجرد */
-window.cntRefresh=async()=>{const t=$('#le');if(!t||t.dataset.mode!=='cnt')return;const w=($('#m [name=wh]')||{}).value,dt=($('#m [name=date]')||{}).value;
-  if(!w||!dt){window.CNT_AT=null;icalc();return}
-  const key=w+'|'+dt;if(window.CNT_AT&&window.CNT_AT.key===key){icalc();return}
-  window.CNT_AT=null;icalc();
-  try{const j=await api('stockAt',{wh:w,date:dt});if((($('#m [name=wh]')||{}).value+'|'+($('#m [name=date]')||{}).value)!==key)return;window.CNT_AT={key,...j};icalc()}catch(e){toast(e.message,1)}};
-dlg.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('#le .lq,#le .lc')&&$('#le')&&$('#le').dataset.mode==='cnt')icalc()});
-const prevHook=mdlHook;mdlHook=()=>{prevHook&&prevHook();icalc();window.cntRefresh&&window.cntRefresh()};
+const prevHook=mdlHook;mdlHook=()=>{prevHook&&prevHook();icalc()};
 dlg.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches)return;
   if(t.matches('#le .li,#m [name=wh]'))icalc();
-  if(t.matches('#m [name=wh],#m [name=date]'))window.cntRefresh&&window.cntRefresh();
   if(t.matches('#dirIssue .li'))window.dirCalc&&window.dirCalc();
   if(t.name=='poId')A.grnFill();
 });
 const lines=(it,mode)=>{
   const cost=IV().cost,isDirectIssue=mode==='iss'&&it.some(x=>x.price!=null),h=['م','الصنف'];
   if(isDirectIssue)h.push('البيان','الوحدة','الكمية','القيمة','الإجمالي');
-  else {h.push('الوحدة');if(mode=='cnt')h.push('الدفتري','الفعلي','الفرق');else if(mode=='grn')h.push('البيان','الكمية','المعامل');else h.push('الكمية');}
+  else {h.push('الوحدة');if(mode=='grn')h.push('البيان','الكمية','المعامل');else h.push('الكمية');}
   /* طلب الصرف: عمود «المصروف حتى الآن» يُضاف للصفوف عند توفره، فيجب أن يكون له رأس يطابقه */
   if(mode=='req'&&it.some(x=>x.i!=null))h.push('المصروف');
-  if(cost&&mode!='cnt'&&mode!='req')h.push(mode=='opn'?'تكلفة الوحدة':'تكلفة المخزون');if(cost&&mode=='cnt')h.push('متوسط التكلفة','قيمة التسوية');
+  if(cost&&mode!='req')h.push(mode=='opn'?'تكلفة الوحدة':'تكلفة المخزون');
   return tbl(h,it.map((x,n)=>{
     if(mode=='grn'){const r=[n+1,x.ns?'<small class="mu">خدمة / غير مخزني</small>':esc(iname(x.item)),esc(x.ns?x.u:unit(x.item)),esc(x.d),q3(x.q),x.ns?'—':q3(x.cf)];if(cost)r.push(f(x.v));return r}
-    if(mode=='cnt'){const r=[n+1,esc(iname(x.item)),esc(unit(x.item)),q3(x.sys),q3(x.cnt),x.delta==null?'—':q3(x.delta)];if(cost){r.push(x.unit?f(x.unit):'—');r.push(x.v==null?'—':f(x.v))}return r}
     if(isDirectIssue){const r=[n+1,esc(iname(x.item)),esc(x.n||''),esc(unit(x.item)),q3(x.q),f(x.price||0),f(x.amount||0)];if(cost)r.push(f(x.v||0));return r}
     const r=[n+1,esc(iname(x.item)),esc(unit(x.item)),q3(x.q)];
     if(mode=='req'){const g=x.i;if(g!=null)r.push(q3(g))}
     if(cost&&mode=='opn')r.push(f(x.c));else if(cost&&mode!='req')r.push(x.v==null?'—':f(x.v));
     return r}));
 };
-
-/* ---------- لوحة التحكم ---------- */
-const lowItems=()=>IV().items.filter(i=>i.active&&i.min>0&&stk('',i.id)<=i.min);
-V.i_dash=()=>{const r=roleOf(),d=IV().docs,n=(t,s)=>d.filter(x=>x.type==t&&x.st==s).length;
-  if(r=='requester'){const m=d.filter(x=>x.type=='REQ');
-    return `<div class="cards">${[['إجمالي طلباتي',m.length],['قيد الاعتماد',m.filter(x=>x.st=='جديد').length],['جاهزة / قيد الصرف',m.filter(x=>['معتمد','مصروف جزئيًا'].includes(x.st)).length],['تم صرفها',m.filter(x=>x.st=='مصروف').length]].map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div><div class="box"><h3>آخر طلباتي</h3>${tbl(['الرقم','التاريخ','الجهة','الحالة'],m.slice(0,6).map(x=>[x.no,x.date,esc(x.partyAcc?accLabel(x.partyAcc):x.party),st(x.st)]))}</div>`}
-  const val=IV().stock.reduce((s,x)=>s+(x.v||0),0),low=lowItems();
-  const on=tabOn,sK=on('i_stock'),cd=[];if(on('i_items')||sK)cd.push(['أصناف نشطة',IV().items.filter(i=>i.active).length]);if(sK)cd.push(['أصناف تحت الحد الأدنى',low.length]);
-  if(IV().cost&&sK)cd.push(['قيمة المخزون (ج.م)',f(val)]);
-  if(isM()&&on('i_req'))cd.push(['طلبات صرف بانتظار الاعتماد',n('REQ','جديد')]);if(isM()&&on('i_cnt'))cd.push(['جرد بانتظار الاعتماد',n('CNT','مقدم')]);
-  if(on('i_req'))cd.push(['طلبات جاهزة للصرف',n('REQ','معتمد')+n('REQ','مصروف جزئيًا')]);if(on('i_grn'))cd.push(['أوامر توريد بانتظار الاستلام',IV().pos.length]);if(on('i_trf'))cd.push(['تحويلات في الطريق',n('TRF','مرسل')]);
-  return `<div class="cards">${cd.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>`+
-  (!sK?'':`<div class="box"><h3>أصناف تحت الحد الأدنى</h3>${tbl(['الكود','الصنف','الرصيد','الحد الأدنى','المقترح شراؤه','المورد الأساسي','مدة التوريد'],low.map(i=>{const b=stk('',i.id),n=Math.max((i.max>0?i.max:i.min*2)-b,i.moq||0),p=i.pf>0?Math.ceil(n/i.pf):0;return[esc(i.code),esc(i.name),q3(b)+' '+esc(i.unit),q3(i.min),p?`<b>${q3(p)} ${esc(i.pu)}</b> <small class="mu">(${q3(p*i.pf)} ${esc(i.unit)})</small>`:`<b>${q3(n)} ${esc(i.unit)}</b>`,esc((((D.xr||{}).sups||[]).find(s=>s[0]===i.sup)||[])[1]||'—'),i.lead?i.lead+' يوم':'—']}))}</div>`)+
-  `<div class="box"><h3>آخر الحركات</h3>${tbl(['المستند','النوع','التاريخ','المخزن','الحالة'],d.filter(x=>x.type!='REQ').slice(0,8).map(x=>[x.no,DT[x.type],x.date,esc(whn(x.wh)),st(x.st)]))}</div>`};
 
 /* ---------- الأرصدة ---------- */
 let swf='';
@@ -117,7 +81,7 @@ window.swf_=v=>{swf=v;render()};
 let CARD_ITEM='';
 const cardRowsHtml=(j,cost)=>{
   const h=['التاريخ','النوع','المستند','المخزن'];if(j.mode!=='value')h.push('الكمية','الرصيد الكمي');if(j.mode!=='qty'&&cost)h.push('القيمة','الرصيد القيمي');
-  return tbl(h,j.rows.map(r=>{const a=[r.date,esc(({MIS:'صرف للإنتاج',MRT:'مرتجع إنتاج',MFR:'استلام منتج تام','REV-MIS':'عكس صرف إنتاج','REV-MRT':'عكس مرتجع إنتاج','REV-MFR':'عكس استلام منتج'})[r.type]||r.type),esc(r.docNo),esc(whn(r.wh))];if(j.mode!=='value')a.push(q3(r.qty),q3(r.bq));if(j.mode!=='qty'&&cost)a.push(f(r.value),f(r.bv));return a}));
+  return tbl(h,j.rows.map(r=>{const a=[r.date,esc(({MIS:'صرف للإنتاج',MRT:'مرتجع إنتاج',MFR:'استلام منتج تام','REV-MIS':'عكس صرف إنتاج','REV-MRT':'عكس مرتجع إنتاج','REV-MFR':'عكس استلام منتج','CNT-ADJ':'تسوية جرد','CNT-VAL':'استكمال تكلفة جرد','CNT-UNDO':'إلغاء تسوية جرد','NEG-SETTLE':'تسوية تكلفة بيع بالسالب','REV-NEG-SETTLE':'عكس تسوية بيع بالسالب'})[r.type]||r.type),esc(r.docNo),esc(whn(r.wh))];if(j.mode!=='value')a.push(q3(r.qty),q3(r.bq));if(j.mode!=='qty'&&cost)a.push(f(r.value),f(r.bv));return a}));
 };
 const cardFetch=async()=>api('stockCard',HR.p({item:CARD_ITEM,wh:swf||undefined,from:($('#m [name=cardFrom]')||{}).value||'',to:($('#m [name=cardTo]')||{}).value||'',mode:($('#m [name=cardMode]')||{}).value||'both',hideRev:($('#m [name=hideRev]')||{}).checked!==false}));
 A.card=async(i,ttl)=>{try{CARD_ITEM=i;const j=await api('stockCard',HR.p({item:i,wh:swf||undefined,mode:'both',hideRev:true})),cost=IV().cost;
@@ -130,10 +94,10 @@ A.cardp=i=>cardOut(i,0);A.cardx=i=>cardOut(i,1);
 
 /* ---------- عرض مستند + طباعة + عكس ---------- */
 const hdr=d=>kv('الرقم',d.no)+kv('النوع',DT[d.type])+kv('الحالة',d.st)+kv('التاريخ',d.date)+(d.wh?kv(d.type=='TRF'?'من مخزن':'المخزن',whn(d.wh)):'')+(d.wh2?kv('إلى مخزن',whn(d.wh2)):'')+(d.refNo?kv('المرجع',d.refNo):'')+(d.party&&!(d.type=='ISS'&&d.partyAcc)?kv(d.type=='GRN'?'المورد':'الجهة / المستلم',d.type=='REQ'?dpl(d.party):d.party):'')+(d.partyAcc?kv('الحساب المقابل',accLabel(d.partyAcc)):'')+(d.proj?kv('الفرع',pjl(d.proj)):'')+(d.dn?kv('رقم إذن التسليم',d.dn):'')+kv('أعدّه',d.byName)+(d.actBy?kv('آخر إجراء بواسطة',d.actBy):'')+(d.reason?kv('السبب / الملاحظة',d.reason):'')+(d.rev?kv('العكس',String(d.rev).split('|').slice(1).join(' — ')):'');
-A.vd=i=>{const d=vdoc(i),m={REQ:'req',ISS:'iss',GRN:'grn',TRF:'trf',CNT:'cnt',OPN:'opn',DNI:'opn'}[d.type];
+A.vd=i=>{const d=vdoc(i);if(d&&d.type==='CNT')return A.cvw(i);const m={REQ:'req',ISS:'iss',GRN:'grn',TRF:'trf',OPN:'opn',DNI:'opn'}[d.type];
   const it=d.type=='REQ'?d.items.map((x,n)=>Object.assign({},x,{i:(d.iss||[])[n]||0})):d.items;
   mdl(DT[d.type]+' '+d.no,hdr(d)+`<div class="full" style="overflow-x:auto">${lines(it,m=='req'?'req':m)}${d.type=='REQ'?'<p class="mu">آخر عمود: الكمية المصروفة حتى الآن</p>':''}</div>`+(d.note?`<div class="full"><label>ملاحظات</label>${esc(d.note)}</div>`:'')+attBox(d.type=='REQ'?'REQ':'DOC',d.id),null)};
-A.pd=(i,x)=>{const d=vdoc(i),m={ISS:'iss',GRN:'grn',TRF:'trf',REQ:'req',CNT:'cnt',OPN:'opn',DNI:'opn'}[d.type],cost=IV().cost;
+A.pd=(i,x)=>{const d=vdoc(i);if(d&&d.type==='CNT')return A.cpr(i,x);const m={ISS:'iss',GRN:'grn',TRF:'trf',REQ:'req',OPN:'opn',DNI:'opn'}[d.type],cost=IV().cost;
   const it=d.type=='REQ'?d.items.map((x,n)=>Object.assign({},x,{i:(d.iss||[])[n]||0})):d.items;
   const P=(l,t)=>t?`<p><b>${l}:</b> ${esc(t)}</p>`:'';
   docOut(printHead(DT[d.type])+`<div class="g"><div>${P('الرقم',d.no)+P('التاريخ',d.date)+P('الحالة',d.st)}</div><div>${P(d.type=='TRF'?'من مخزن':'المخزن',d.wh?whn(d.wh):'')+P('إلى مخزن',d.wh2?whn(d.wh2):'')}</div><div>${P('المرجع',d.refNo)+(d.party&&!(d.type=='ISS'&&d.partyAcc)?P(d.type=='GRN'?'المورد':'الجهة / المستلم',d.type=='REQ'?dpl(d.party):d.party):'')+(d.partyAcc?P('الحساب المقابل',accLabel(d.partyAcc)):'')}</div><div>${P('الفرع',pjl(d.proj))+P('رقم إذن التسليم',d.dn)}</div></div>`+lines(it,m)+(d.note?`<p><b>ملاحظات:</b> ${esc(d.note)}</p>`:'')+`<div class="sg"><div>أعدّه<br>${esc(d.byName)}</div><div>أمين المخزن</div><div>المستلم / المعتمد</div></div>`+printFoot(),DT[d.type]+' '+d.no,x)};
@@ -224,27 +188,173 @@ A.trc=i=>{if(confirm('تأكيد استلام التحويل في المخزن �
 A.tcn=i=>{const d=vdoc(i);if(d.st=='مسودة'){if(confirm('إلغاء التحويل؟'))run('cancelTrf',{id:i,ver:d.ver},'تم الإلغاء');return}
   mdl('إلغاء التحويل '+d.no,revFld(i)+fld('سبب الإلغاء (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الإلغاء',1);return false}return run('cancelTrf',{id:i,ver:d.ver,reason:r,revDate:rd().revDate||undefined},'تم الإلغاء وإرجاع الكميات')},'تأكيد الإلغاء')};
 
-/* ---------- الجرد ---------- */
-V.i_cnt=()=>{const me=D.user.username;return head('الجرد',ro()?'ncnt':'','+ جرد جديد')+`<div class="box">${tbl(['الرقم','التاريخ','المخزن','الحالة','إجراءات'],docs('CNT').map(x=>{let b=btn('vd',x.id,'عرض','o');
-  if(ro()&&['مسودة','مرفوض'].includes(x.st)&&(x.by==me||isM()))b+=btn('ncnt',x.id,'تعديل','o')+btn('csb',x.id,'تقديم للاعتماد')+btn('dcnt',x.id,'حذف','r');
-  if(x.st=='مقدم'&&isM()&&(x.by!=me||is('admin')))b+=btn('cok',x.id,'اعتماد وترحيل')+btn('crj',x.id,'رفض','r');
-  return[x.no,x.date,esc(whn(x.wh)),st(x.st)+(x.st=='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),b]}))}</div>`};
-A.ncnt=i=>{const x=i?vdoc(i):{items:[],date:today()};window.CNT_AT=null;
-  mdl(i?'تعديل جرد':'جرد جديد',`<div class="full mu">الجرد يُجرى بتاريخ محدد: يُحسب «الرصيد الدفتري» من حركات المخزن حتى ذلك التاريخ، وتُقيَّم الفروق بمتوسط التكلفة المتبع في المخزون وتُرحَّل إلى حساب «فروقات الجرد» بتاريخ الجرد نفسه. يُعاد احتساب الرصيد الدفتري لحظة الاعتماد إن رُحِّلت حركات بتاريخ سابق بعد حفظ الجرد. رحّل المستندات المؤرخة قبل تاريخ الجرد (مثل فواتير المبيعات المسودة) قبل اعتماده.</div>`+whSel(x.wh)+fld('تاريخ الجرد','date',x.date,'date')+`<div class="full"><button type="button" class="b o s" onclick="cfill()">تعبئة بكل أصناف المخزن المختار بتاريخ الجرد</button> <span id="cnt-sum" class="mu"></span></div>`+led('cnt',x.items)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd(),it=lget();
-    if(!o.wh){toast('اختر المخزن',1);return false}if(!it.length||it.some(z=>!z.item||z.cnt===''||!(+z.cnt>=0))){toast('اختر الصنف وأدخل الكمية الفعلية لكل بند',1);return false}
-    return run('saveCnt',{...o,items:it.map(z=>({item:z.item,cnt:+z.cnt,c:z.c||undefined})),id:i||undefined,ver:x.ver},'تم حفظ الجرد')});const di=$('#m [name=date]');if(di)di.max=today();window.cntRefresh&&window.cntRefresh()};
-window.cfill=async()=>{const w=($('#m [name=wh]')||{}).value,dt=($('#m [name=date]')||{}).value;if(!w){toast('اختر المخزن أولًا',1);return}
-  try{const j=await api('stockAt',{wh:w,date:dt});window.CNT_AT={key:w+'|'+dt,...j};
-    const its=IV().items.filter(i=>i.active&&ityp(i)==='مخزني'&&Math.abs(+j.q[i.id]||0)>1e-9);
-    if(!its.length){toast('لا توجد أصناف ذات رصيد في هذا المخزن بتاريخ '+dt,1);return}
-    if($$('#le tbody tr').some(r=>r.querySelector('.li').value&&r.querySelector('.lq').value!=='')&&!confirm('ستُستبدل البنود الحالية بكل أصناف المخزن. متابعة؟'))return;
-    $('#le tbody').innerHTML=its.map(i=>lrow('cnt',{item:i.id})).join('');icalc()}catch(e){toast(e.message,1)}};
-A.csb=i=>{if(confirm('تقديم الجرد للاعتماد؟'))run('submitCnt',{id:i,ver:vdoc(i).ver},'تم تقديم الجرد')};
-A.dcnt=i=>{const d=vdoc(i);if(confirm('حذف الجرد '+d.no+' نهائيًا؟ لم يُرحَّل منه شيء للمخزون.'))run('delCnt',{id:i,ver:d.ver},'تم حذف الجرد')};
-A.cok=async i=>{if(!confirm('اعتماد الجرد وترحيل فروقه على المخزون؟'))return;const body={id:i,ver:vdoc(i).ver,decision:'مرحّل'};let j=await run('decideCnt',body);
-  if(j&&j.needConfirm){if(!confirm(j.warn+'\n\nهل تريد اعتماد الجرد رغم ذلك؟'))return;j=await run('decideCnt',Object.assign({},body,{ver:vdoc(i).ver,force:true}))}
-  if(j&&!j.needConfirm)toast('تم اعتماد الجرد وترحيل الفروق')};
-A.crj=i=>mdl('رفض الجرد '+vdoc(i).no,fld('سبب الرفض (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return run('decideCnt',{id:i,ver:vdoc(i).ver,decision:'مرفوض',reason:r},'تم رفض الجرد')},'تأكيد الرفض');
+/* ---------- الجرد ----------
+   القائمة ← إعداد (مخزن وتاريخ ونطاق) ← ورقة العد (كميات فقط بلا أي تكلفة) ← تقديم ← مراجعة الفروق واعتمادها.
+   بنود الجرد لا تصل مع بيانات النظام العامة؛ تُقرأ من الخادم عند فتح المحضر (cntGet). */
+const CK={all:'شامل',cat:'تصنيفات محددة',neg:'الأرصدة السالبة',pick:'أصناف مختارة'};
+const arN=s=>String(s==null?'':s).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
+/* بحث بأي جزء من أي كلمة: كل ما كُتب يجب أن يظهر في الاسم أو الكود أو الباركود، بأي ترتيب */
+const hayOf=i=>{const x=itm(i);return arN([x.name,x.code,x.barcode,x.nameEn,x.cat].filter(Boolean).join(' '))};
+const hit=(h,q)=>q.every(w=>h.includes(w)),words=v=>arN(v).split(/\s+/).filter(Boolean);
+/* الكمية: أرقام عربية أو إنجليزية، ويُقبل الجمع والضرب (3*12+5) لمن يعدّ كراتين أو أكثر من رف */
+const qNum=v=>{const t=arN(v).replace(/٫/g,'.').replace(/[,٬\s]/g,'').replace(/[×x]/g,'*');if(t==='')return null;if(!/^\d*\.?\d+(?:[+*]\d*\.?\d+)*$/.test(t.replace(/(\d)\.(?=[+*]|$)/g,'$1')))return NaN;
+  const n=t.split('+').reduce((a,p)=>a+p.split('*').reduce((m,z)=>m*(+z),1),0);return Math.round(n*1000)/1000};
+const sgn=n=>(n>0?'+':'')+q3(n),dCls=n=>n>0?'cvp':n<0?'cvn':'';
+const nmCell=(i,tags='')=>{const x=itm(i);return `<b>${esc(x.name||'—')}</b><small class="mu">${esc(x.code||'')}${x.loc?' · رف '+esc(x.loc):''}</small>${tags}`};
+const unCell=i=>{const x=itm(i),a=x.pf>1&&x.pu?[x.pu,x.pf]:x.sf>1&&x.su?[x.su,x.sf]:null;return esc(x.unit||'')+(a?`<small class="mu">${esc(a[0])} = ${q3(a[1])}</small>`:'')};
+const tg=(t,c='')=>`<span class="ctg ${c}">${t}</span>`;
+
+const LK=id=>'gh_cnt:'+D.user.username+':'+id,lkGet=id=>{try{return JSON.parse(localStorage.getItem(LK(id))||'null')}catch(e){return null}},lkDel=id=>{try{localStorage.removeItem(LK(id))}catch(e){}};
+const cMine=x=>x.by===D.user.username,cAppr=x=>x.st==='مقدم'&&!x.open&&isM()&&canA('i_cnt','decideCnt')&&(!cMine(x)||is('admin')),cEd=x=>x.open&&ro()&&canA('i_cnt','saveCnt');
+V.i_cnt=()=>{const cost=IV().cost,h=['الرقم','التاريخ','المخزن','النطاق','المعدود','عدد الفروق'];if(cost)h.push('قيمة العجز','قيمة الزيادة');h.push('الحالة','إجراءات');
+  return head('الجرد',ro()?'ncnt':'','+ جرد جديد')+`<div class="box">${tbl(h,docs('CNT').map(x=>{const s=x.s||{},ed=cEd(x),pend=ed&&lkGet(x.id),post=x.st==='مرحّل';let b='';
+    if(ed)b+=btn('cgo',x.id,s.rc?'إعادة العد':s.done?'متابعة العد':'بدء العد','g')+(s.done?btn('csb',x.id,'تقديم للاعتماد'):'');
+    if(cAppr(x))b+=btn('crv',x.id,'مراجعة واعتماد','g');else if(!ed)b+=btn('vd',x.id,'عرض','o');
+    if(post&&s.nc&&isM()&&canA('i_cnt','cntCost'))b+=btn('ccs',x.id,'استكمال تكلفة '+s.nc,'g');
+    if(post)b+=btn('pd',x.id,'طباعة','o');
+    if(ed)b+=btn('cps',x.id,'ورقة العد','o');
+    if(ed&&(cMine(x)||isM()))b+=btn('dcnt',x.id,'حذف','r');
+    const r=[x.no,x.date,esc(whn(x.wh)),esc(CK[x.k]||'—')+(x.blind?'<br><small class="mu">الدفتري مخفي عن العادّ</small>':''),`${s.done||0} من ${s.n||0}`+(pend?'<br><small class="warn">كميات لم تُحفظ على هذا الجهاز</small>':''),s.diff===undefined||!s.done?'—':q3(s.diff)];
+    if(cost)r.push(post?f(s.vs):'—',post?f((s.vo||0)+(s.vn||0)):'—');
+    r.push((x.open&&x.st==='مقدم'?st('أُعيد للتعديل'):st(x.st))+(x.reason&&['مرفوض','مقدم','ملغي'].includes(x.st)?`<br><small class="mu">${esc(x.reason)}</small>`:''),b);return r}))}</div>`};
+
+/* ---- الإعداد ---- */
+A.ncnt=()=>{if(!actWh().length){toast('أضف مخزنًا أولًا',1);return}
+  const cats=[...new Set(IV().items.filter(i=>ityp(i)==='مخزني'&&i.cat).map(i=>String(i.cat).trim()))].sort((a,b)=>a.localeCompare(b,'ar'));
+  mdl('جرد جديد',whSel()+fld('تاريخ الجرد','date',today(),'date')
+   +sel('نطاق الجرد','kind',[['all','شامل: كل أصناف المخزن'],['cat','تصنيفات محددة'],['neg','الأصناف ذات الرصيد السالب فقط'],['pick','أصناف أختارها بنفسي أثناء العد']].filter(k=>k[0]!=='cat'||cats.length),'all')
+   +`<div data-cz>${sel('أصناف رصيدها صفر','zero',[['moved','ما سبق له حركة في هذا المخزن'],['all','كل الأصناف النشطة في الدليل'],['none','لا تُضاف']],'moved')}</div>`
+   +`<div class="full" data-cc hidden><label>التصنيفات</label><div class="cct">${cats.map(c=>`<label class="chk"><input type="checkbox" class="ccat" value="${esc(c)}"> ${esc(c)}</label>`).join('')}</div></div>`
+   +(isM()?`<div class="full"><label class="chk"><input type="checkbox" class="cbl"> إخفاء الرصيد الدفتري عن القائم بالعد (يظهر لمدير المخازن فقط)</label></div>`:'')
+   +fld('ملاحظات','note','','ta','full')
+   +'<p class="full mu">تُجهَّز ورقة العد مرتبة حسب الرف ثم التصنيف، وتستطيع إضافة أي صنف أثناء العد حتى لو كان بلا رصيد. الرصيد الدفتري يُحسب بنهاية تاريخ الجرد.</p>',
+   async()=>{const o=rd(),cs=$$('#m .ccat:checked').map(c=>c.value);if(!o.wh){toast('اختر المخزن',1);return false}if(o.kind==='cat'&&!cs.length){toast('اختر تصنيفًا واحدًا على الأقل',1);return false}
+    const j=await run('saveCnt',{wh:o.wh,date:o.date,kind:o.kind,zero:o.zero,cats:cs,blind:!!($('#m .cbl')||{}).checked,note:o.note},'');if(!j)return false;setTimeout(()=>A.cgo(j.id),120);return true},'تجهيز ورقة العد');
+  const di=$('#m [name=date]');if(di)di.max=today();
+  const sy=()=>{const k=$('#m [name=kind]').value;$('#m [data-cc]').hidden=k!=='cat';$('#m [data-cz]').hidden=k==='neg'||k==='pick'};$('#m [name=kind]').addEventListener('change',sy);sy()};
+
+/* ---- ورقة العد ---- */
+let CT=null; /* {g المحضر من الخادم, L الأسطر, q كلمات البحث, f التصفية, dirty} */
+const cLv=l=>l.cnt===null||l.cnt===undefined?null:l.cnt,cDf=l=>cLv(l)===null||l.sys===undefined?null:Math.round((l.cnt-l.sys)*1000)/1000;
+const CF={all:['الكل',()=>true],un:['لم يُعد',l=>cLv(l)===null],diff:['به فرق',l=>!!cDf(l)],neg:['رصيده سالب',l=>l.sys<0],nb:['بلا رصيد دفتري',l=>l.sys===0],rc:['مطلوب إعادة عدّه',l=>!!l.rc]};
+const cTags=l=>(l.rc?tg('إعادة عد'+(l.c0!==undefined?': كان '+q3(l.c0):''),'cw'):'')+(l.sys<0?tg('سالب','cvn'):l.sys===0?tg(l.nb?'لا حركة له هنا':'بلا رصيد'):'');
+const cRow=(l,n)=>`<tr data-k="${esc(l.item)}"><td class="cx1">${n+1}</td><td class="cnm">${nmCell(l.item,cTags(l))}</td><td>${unCell(l.item)}</td>${CT.g.hide?'':`<td class="cnu">${q3(l.sys)}</td>`}<td class="cqt"><input class="cq" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${cLv(l)===null?'':l.cnt}" aria-label="الكمية الفعلية: ${esc(itm(l.item).name)}"></td>${CT.g.hide?'':`<td class="cnu cdf ${dCls(cDf(l))}">${cDf(l)===null?'—':sgn(cDf(l))}</td>`}<td><input class="cnt-n" type="text" maxlength="120" value="${esc(l.n||'')}" placeholder="ملاحظة" aria-label="ملاحظة"></td><td class="cx2"><button type="button" class="b s o" data-a="crm" data-i="${esc(l.item)}" title="حذف من الورقة" aria-label="حذف من الورقة">✕</button></td></tr>`;
+const cCols=()=>[['#','w1'],['الصنف',''],['الوحدة','w2']].concat(CT.g.hide?[]:[['الدفتري','w2']],[['الفعلي','w3']],CT.g.hide?[]:[['الفرق','w2']],[['ملاحظة','w4'],['','w1']]);
+const cTable=()=>{$('#ctw').innerHTML=`<table id="ct" data-nolg data-notf data-noseq><thead><tr>${cCols().map(h=>`<th class="${h[1]}">${h[0]}</th>`).join('')}</tr></thead><tbody>${CT.L.map(cRow).join('')}</tbody></table><p class="cempty mu" hidden></p>`;CT.R=new Map([...$('#ct').tBodies[0].rows].map(r=>[r.dataset.k,r]));cView()};
+const cHead=()=>{const n=CT.L.length,d=CT.L.filter(l=>cLv(l)!==null).length,b=$('#cpg');if(!b)return;b.innerHTML=`<div class="cpb"><i style="width:${n?Math.round(d/n*100):0}%"></i></div><span><b>${d}</b> من ${n} صنف${CT.dirty?' · <span class="warn">لم يُحفظ</span>':''}</span>`;
+  $('#cfl').innerHTML=Object.keys(CF).filter(k=>!(CT.g.hide&&['diff','neg','nb'].includes(k))).map(k=>[k,CF[k][0],CT.L.filter(CF[k][1]).length]).filter(x=>x[0]==='all'||x[2]||x[0]===CT.f).map(x=>`<button type="button" class="${CT.f===x[0]?'on':''}" data-a="cfl" data-i="${x[0]}">${x[1]} <b>${x[2]}</b></button>`).join('')};
+const cView=()=>{const w=words(CT.q);let v=0;CT.L.forEach(l=>{const r=CT.R.get(l.item),on=CF[CT.f][1](l)&&(!w.length||hit(CT.H.get(l.item)||CT.H.set(l.item,hayOf(l.item)).get(l.item),w));r.hidden=!on;if(on)v++});cHead();
+  const e=$('#ctw .cempty');if(e){e.hidden=!!v;e.textContent=!CT.L.length?'ابحث بأي جزء من اسم الصنف أو كوده لإضافته إلى الورقة.':'لا توجد أصناف مطابقة في الورقة.'}
+  const A0=$('#cadd');if(!A0)return;const inn=new Set(CT.L.map(l=>l.item)),M=w.length?IV().items.filter(i=>i.active&&ityp(i)==='مخزني'&&!inn.has(i.id)&&hit(hayOf(i.id),w)):[];
+  A0.innerHTML=M.length?`<span class="mu">غير موجود في الورقة، اضغط للإضافة:</span>${M.slice(0,12).map(i=>`<button type="button" class="b s o" data-a="cnadd" data-i="${esc(i.id)}">+ ${esc(i.name)} <small class="mu">${esc(i.code)}</small></button>`).join('')}${M.length>12?`<span class="mu">و${M.length-12} غيرها، اكتب جزءًا أدق</span>`:''}`:''};
+const cKeep=()=>{if(!CT)return;CT.dirty=true;clearTimeout(CT.t);const C=CT;CT.t=setTimeout(()=>{if(!C.dirty)return;try{localStorage.setItem(LK(C.g.id),JSON.stringify({at:Date.now(),L:C.L.map(l=>[l.item,cLv(l),l.n||''])}))}catch(e){}},300)};
+A.cgo=async id=>{let g;try{g=await api('cntGet',{id})}catch(e){toast(e.message,1);return}
+  if(!g.open){A.cvw(id);return}
+  CT={g,L:g.lines,q:'',f:g.lines.some(l=>l.rc)?'rc':'all',H:new Map(),dirty:false};
+  const k=lkGet(id);let back=0;
+  if(k&&Array.isArray(k.L)){const by=new Map(CT.L.map(l=>[l.item,l]));k.L.forEach(([i,c,n])=>{let l=by.get(i);if(!l){if(!itm(i).name)return;l={item:i,cnt:null,sys:CT.g.hide?undefined:0,nw:1};CT.L.push(l)}if(cLv(l)!==c||(l.n||'')!==n){l.cnt=c;l.n=n;back++}});if(back){CT.dirty=true;cBook()}else lkDel(id)}
+  mdl('ورقة عدّ الجرد '+g.no,`<div class="full chd"><span><b>${esc(whn(g.wh))}</b> · ${esc(g.date.split('-').reverse().join('/'))} · ${esc(CK[g.k]||'أصناف مختارة')}${g.cr?' · جهّزه '+esc(g.cr):''}</span><div id="cpg"></div></div>`
+   +(g.reason?`<div class="full cwr"><b>${g.lines.some(l=>l.rc)?'مطلوب إعادة العد':'أُعيد إليك'}:</b> ${esc(g.reason)}</div>`:'')
+   +(g.hide?'<div class="full mu">الرصيد الدفتري مخفي في هذا الجرد. اكتب ما تعدّه فعليًا فقط.</div>':'')
+   +`<div class="full ctb"><input id="csq" type="search" autocomplete="off" placeholder="ابحث أو أضف صنفًا: أي جزء من الاسم أو الكود أو الباركود" aria-label="بحث في الورقة أو إضافة صنف"><div class="wch" id="cfl"></div><div id="cadd"></div></div><div class="full" id="ctw"></div>`
+   +`<details class="full cdt"><summary>بيانات الجرد</summary><div class="db">${fld('تاريخ الجرد','date',g.date,'date')}${fld('ملاحظات','note',g.note||'')}${isM()?`<div><label class="chk"><input type="checkbox" class="cbl"${g.blind?' checked':''}> إخفاء الدفتري عن القائم بالعد</label></div>`:''}</div></details>`
+   +`<div class="ftrbar" data-ftr><button type="button" class="b" data-a="csv" data-i="${esc(id)}">حفظ</button><button type="button" class="b g" data-a="csb" data-i="${esc(id)}">تقديم للاعتماد</button><button type="button" class="b o" data-a="cps" data-i="${esc(id)}">طباعة ورقة العد</button><span class="mu">الخانة الفارغة تعني «لم يُعد»، والصفر يعني أن الصنف غير موجود. ويمكنك كتابة 3*12+5</span></div>`,null);
+  $('#ms').style.display='none';const di=$('#m [name=date]');if(di)di.max=today();
+  cTable();cStick();if(back)toast('استُرجعت '+back+' كمية كتبتها على هذا الجهاز ولم تُحفظ');if(!isT_())setTimeout(()=>{const e=$('#csq');e&&e.focus()},60)};
+const cStick=()=>{const b=$('#mb .ctb'),m=$('#mb');if(!b||!m)return;const f=()=>{if(b.isConnected)m.style.setProperty('--cth',(b.offsetHeight-22)+'px');else o.disconnect()},o=new ResizeObserver(f);o.observe(b);f()};
+const isT_=()=>!!(window.isT&&window.isT());
+/* رصيد الأصناف المضافة يدويًا للورقة */
+const cBook=async()=>{const C=CT;if(!C||C.g.hide)return;if(!C.B)try{C.B=await api('stockAt',{wh:C.g.wh,date:C.g.date})}catch(e){return}if(CT!==C)return;C.L.forEach(l=>{if(!l.nw)return;l.sys=+C.B.q[l.item]||0;l.nb=C.B.moved[l.item]?undefined:1;delete l.nw;const r=C.R&&C.R.get(l.item);if(r){const foc=r.contains(document.activeElement);const t=document.createElement('tbody');t.innerHTML=cRow(l,C.L.indexOf(l));const n=t.firstElementChild;r.replaceWith(n);C.R.set(l.item,n);if(foc)n.querySelector('.cq').focus()}});if($('#ct'))cHead()};
+A.cfl=k=>{CT.f=k;cView()};
+A.cnadd=i=>{if(!CT||CT.L.some(l=>l.item===i))return;const l={item:i,cnt:null,sys:CT.g.hide?undefined:0,nw:1};CT.L.unshift(l);CT.f='all';CT.q='';const s=$('#csq');if(s)s.value='';cKeep();cTable();const r=CT.R.get(i);if(r)r.querySelector('.cq').focus();cBook()};
+A.crm=i=>{const l=CT.L.find(x=>x.item===i);if(!l)return;if(cLv(l)!==null&&!confirm('حذف «'+itm(i).name+'» من ورقة العد؟ كميته المكتوبة ستضيع.'))return;CT.L=CT.L.filter(x=>x!==l);cKeep();cTable()};
+dlg.addEventListener('input',e=>{const t=e.target;if(!CT||!t.closest)return;if(t.id==='csq'){CT.q=t.value;cView();return}if(t.closest('.cdt')){CT.dirty=true;cHead();return}
+  const r=t.closest('#ct tr');if(!r)return;const l=CT.L.find(x=>x.item===r.dataset.k);if(!l)return;
+  if(t.classList.contains('cnt-n')){l.n=t.value;cKeep();return}
+  const v=qNum(t.value);t.classList.toggle('bad',Number.isNaN(v));if(Number.isNaN(v))return;l.cnt=v;const d=r.querySelector('.cdf'),x=cDf(l);if(d){d.textContent=x===null?'—':sgn(x);d.className='cnu cdf '+dCls(x)}cKeep();clearTimeout(CT.h);CT.h=setTimeout(()=>{if(CT)cHead()},250)});
+dlg.addEventListener('change',e=>{const t=e.target;if(!CT||!t.classList||!t.classList.contains('cq'))return;const v=qNum(t.value);if(Number.isNaN(v)){toast('الكمية غير صحيحة',1);return}t.value=v===null?'':v});
+/* لوحة المفاتيح: Enter والسهمان بين الأصناف الظاهرة، وEnter في البحث (أو قارئ الباركود) يذهب للصنف أو يضيفه */
+dlg.addEventListener('keydown',e=>{const t=e.target;if(!CT||!t.classList)return;
+  if(t.id==='csq'&&e.key==='Enter'){e.preventDefault();const v=[...CT.R.values()].filter(r=>!r.hidden),w=t.value.trim(),ex=w&&IV().items.find(i=>i.active&&ityp(i)==='مخزني'&&(String(i.barcode||'')===w||String(i.code).toLowerCase()===w.toLowerCase()));
+    const go=i=>{const r=CT.R.get(i);if(r){t.value='';CT.q='';CT.f='all';cView();const q=r.querySelector('.cq');q.focus();q.select()}else A.cnadd(i)};
+    if(ex)go(ex.id);else if(v.length===1)go(v[0].dataset.k);else if(!v.length){const b=$$('#cadd [data-a=cnadd]');if(b.length===1)A.cnadd(b[0].dataset.i)}else v[0].querySelector('.cq').focus();return}
+  if(t.classList.contains('cq')&&['Enter','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();const L=[...CT.R.values()].filter(r=>!r.hidden).map(r=>r.querySelector('.cq')).sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1),n=L[L.indexOf(t)+(e.key==='ArrowUp'?-1:1)];if(n){n.focus();n.select()}else t.blur()}});
+dlg.addEventListener('close',()=>{const C=CT;if(!C)return;CT=null;if(C.dirty){try{localStorage.setItem(LK(C.g.id),JSON.stringify({at:Date.now(),L:C.L.map(l=>[l.item,cLv(l),l.n||''])}))}catch(e){}toast('الكميات محفوظة على هذا الجهاز فقط. افتح ورقة العد واضغط حفظ لإرسالها.',1);if(view==='i_cnt')render()}});
+const cSave=async()=>{const C=CT;if([...$$('#ct .cq')].some(e=>e.classList.contains('bad'))){toast('صحّح الكميات المكتوبة بالأحمر',1);return false}
+  const dt=($('#m .cdt [name=date]')||{}).value||C.g.date,j=await api('saveCnt',{id:C.g.id,ver:C.g.ver,date:dt,note:($('#m .cdt [name=note]')||{}).value,blind:$('#m .cbl')?$('#m .cbl').checked:undefined,items:C.L.map(l=>({item:l.item,cnt:cLv(l),n:l.n||undefined}))});
+  clearTimeout(C.t);C.dirty=false;C.g.ver=j.dup?null:j.ver;lkDel(C.g.id);if(dt!==C.g.date||j.dup)C.re=1;return true};
+A.csv=async id=>{try{if(!await cSave())return;const re=CT.re;cHead();toast('حُفظ العد');if(re){dlg.close();A.cgo(id)}}catch(e){toast(e.message,1)}};
+/* التقديم: ما لم يُعد يُترك كما هو أو يُعتبر صفرًا، بقرار صريح */
+A.csb=async id=>{let ver;
+  if(CT&&CT.g.id===id){try{if(CT.dirty){if(!await cSave())return}}catch(e){toast(e.message,1);return}ver=CT.g.ver;if(CT.re||!ver){A.csv(id);return}}else{if(lkGet(id)){toast('توجد كميات لم تُحفظ على هذا الجهاز. افتح ورقة العد واحفظها أولًا.',1);return}ver=vdoc(id).ver}
+  const send=async rest=>{let j;try{j=await api('submitCnt',{id,ver,rest})}catch(e){toast(e.message,1);return}
+    if(j.needRest){const n=j.needRest;const w=sheet({title:n+' صنف لم يُعد',cls:'copt',html:`<button type="button" class="mn-i" data-r="skip"><span>اتركها كما هي<small>لا يتغير رصيدها، وتظهر في المحضر «لم يُعد»</small></span></button><button type="button" class="mn-i" data-r="zero"><span>اعتبرها صفرًا<small>غير موجودة في المخزن، ويصبح رصيدها صفرًا بعد الاعتماد</small></span></button>`});
+      w.querySelector('.sht-b').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;e.stopPropagation();sheetClose();if(b.dataset.r==='zero'&&!confirm('سيصبح رصيد '+n+' صنف صفرًا بعد الاعتماد. متابعة؟'))return;send(b.dataset.r)};return}
+    if(dlg.open)dlg.close();await load(1);toast(j.wf&&j.wf.pending?j.wf.msg:'قُدِّم الجرد للاعتماد')};
+  if(!(CT&&CT.g.id===id)&&!confirm('تقديم الجرد للاعتماد؟'))return;send()};
+A.dcnt=async i=>{const d=vdoc(i);if(!confirm('حذف الجرد '+d.no+' نهائيًا؟ لم يُرحَّل منه شيء للمخزون.'))return;const j=await run('delCnt',{id:i,ver:d.ver},'');if(j){lkDel(i);if(!j.warn)toast('تم حذف الجرد')}};
+
+/* ---- المراجعة والعرض ---- */
+let CR=null; /* {g, f, q} */
+const RF={diff:['به فرق',l=>!!l.delta||!!l.v],nc:['بلا تكلفة',l=>!!l.nc],neg:['كان رصيده سالبًا',l=>l.sys<0],nb:['بلا رصيد دفتري',l=>l.sys===0],late:['له جرد أحدث',l=>!!l.late],un:['لم يُعد',l=>cLv(l)===null],all:['الكل',()=>true]};
+const rTags=l=>(l.late?tg('له جرد أحدث: '+esc(l.late)):'')+(l.rc&&l.c0!==undefined&&cLv(l)!==null?tg('أُعيد عدّه: كان '+q3(l.c0)):'')+(l.z?tg('لم يُعد واعتُبر صفرًا','cw'):'')+(l.was!==undefined?tg('الدفتري وقت التقديم '+q3(l.was),'cw'):'')+(l.nq?tg('منها '+q3(l.nq)+' تغطي رصيدًا سالبًا'):'');
+const rDl=l=>l.delta!==undefined?l.delta:cDf(l);
+const rBody=()=>{const {g,f:ff,q}=CR,w=words(q),ap=CR.ap,cc=g.cost&&isM()&&(ap||g.st==='مرحّل'),val=l=>(+l.v||0)+(+l.vt||0);
+  const L=g.lines.filter(l=>RF[ff][1](l)&&(!w.length||hit(hayOf(l.item),w))).sort((a,b)=>Math.abs(val(b))-Math.abs(val(a))||Math.abs(rDl(b)||0)-Math.abs(rDl(a)||0));
+  $('#rfl').innerHTML=Object.keys(RF).map(k=>[k,RF[k][0],g.lines.filter(RF[k][1]).length]).filter(x=>x[2]||x[0]===ff).filter(x=>!(g.hide&&['diff','neg','nb'].includes(x[0]))).map(x=>`<button type="button" class="${ff===x[0]?'on':''}" data-a="rfl" data-i="${x[0]}">${x[1]} <b>${x[2]}</b></button>`).join('');
+  const h=(ap?['']:[]).concat(['الصنف','الوحدة'],g.hide?[]:['الدفتري'],['الفعلي'],g.hide?[]:['الفرق'],g.cost?['تكلفة الوحدة','قيمة الفرق']:[],['ملاحظة']);
+  $('#rtw').innerHTML=L.length?`<table id="crt" data-nolg data-notf data-noseq data-card><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${L.map(l=>{const d=rDl(l),u=cLv(l)===null;
+    const c=!g.cost?'':`<td class="cnu">${l.nc&&cc?`<input class="rcst" type="text" inputmode="decimal" autocomplete="off" data-k="${esc(l.item)}" value="${CR.C[l.item]??l.sg??''}" placeholder="بلا تكلفة" aria-label="تكلفة وحدة ${esc(itm(l.item).name)}">${l.sg?`<small class="mu">مقترح: ${esc(l.sgs)}</small>`:''}`:l.unit?f(l.unit)+(l.src&&l.src!=='متوسط المخزون'?`<small class="mu">${esc(l.src)}</small>`:''):l.nc?tg('بلا تكلفة','cw'):'—'}</td><td class="cnu ${dCls(val(l))}">${l.nc?(cc&&cNum(CR.C[l.item]??l.sg??'')>0?f(cNum(CR.C[l.item]??l.sg)*l.delta):'0.00'):val(l)?f(val(l)):'—'}</td>`;
+    return `<tr>${ap?`<td><input type="checkbox" class="rck" data-k="${esc(l.item)}"${CR.K.has(l.item)?' checked':''} aria-label="إعادة عد ${esc(itm(l.item).name)}"></td>`:''}<td class="cnm">${nmCell(l.item,rTags(l))}</td><td>${unCell(l.item)}</td>${g.hide?'':`<td class="cnu">${q3(l.sys)}</td>`}<td class="cnu">${u?'<span class="mu">لم يُعد</span>':q3(l.cnt)}</td>${g.hide?'':`<td class="cnu ${dCls(d)}">${u||l.late||d===null||d===undefined?'—':sgn(d)}</td>`}${c}<td>${esc(l.n||'')}</td></tr>`}).join('')}</tbody></table>`:'<p class="mu cempty">لا توجد أصناف مطابقة.</p>';
+  const b=$('#crcn');if(b){b.disabled=!CR.K.size;b.textContent='إعادة عدّ المحدد ('+CR.K.size+')'}};
+const cOpen=async(id,ap,ff)=>{let g;try{g=await api('cntGet',{id})}catch(e){toast(e.message,1);return}
+  const s=g.sum,net=(s.vo||0)+(s.vn||0)-(s.vs||0);CR={g,ap,q:'',f:ff&&g.lines.some(RF[ff][1])?ff:s.diff?'diff':'all',K:new Set(),C:{}};
+  const cards=[['أصناف معدودة',s.done+' من '+s.n]].concat(s.diff===undefined?[]:[['أصناف بها فرق',q3(s.diff)]],g.cost?[['قيمة العجز',f(s.vs)],['قيمة الزيادة',f(s.vo)]].concat(s.vn?[['تسوية أرصدة سالبة',f(s.vn)]]:[],[['صافي الأثر على المخزون',f(net)]]):[]);
+  const post=g.st==='مرحّل';
+  mdl((ap?'مراجعة الجرد ':'الجرد ')+g.no,`<div class="full chd"><span><b>${esc(whn(g.wh))}</b> · ${esc(g.date.split('-').reverse().join('/'))} · ${esc(CK[g.k]||'أصناف مختارة')} · عدّه ${esc(g.byName)}${g.cr?' · جهّزه '+esc(g.cr):''}${post&&g.actBy?' · اعتمده '+esc(g.actBy):''} ${st(g.st)}</span></div>`
+   +`<div class="full cards ccd">${cards.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>`
+   +(g.warn.length?`<ul class="full cwr">${g.warn.map(w=>`<li>${esc(w.t)}</li>`).join('')}</ul>`:'')+(g.reason?`<div class="full cwr"><b>السبب:</b> ${esc(g.reason)}</div>`:'')
+   +(post&&s.nc&&g.cost?`<div class="full cwr">${s.nc} صنف دخل المخزون بكميته وبقيمة صفر لأنه بلا تكلفة. اكتب تكلفة وحدته ثم «حفظ التكاليف»، فتُقيَّم كمية الجرد كلها، ويُحمَّل ما بيع منها على تكلفة المبيعات.</div>`:'')
+   +`<div class="full ctb"><input id="rsq" type="search" autocomplete="off" placeholder="بحث بأي جزء من الاسم أو الكود" aria-label="بحث"><div class="wch" id="rfl"></div></div><div class="full" id="rtw"></div>${g.note?`<div class="full"><label>ملاحظات</label>${esc(g.note)}</div>`:''}`+attBox('DOC',id)
+   +`<div class="ftrbar" data-ftr>${ap?`<button type="button" class="b" data-a="cok" data-i="${esc(id)}">اعتماد وترحيل</button><button type="button" class="b o" id="crcn" data-a="crc" data-i="${esc(id)}" disabled>إعادة عدّ المحدد (0)</button><button type="button" class="b r" data-a="crj" data-i="${esc(id)}">رفض</button>`:''}${post&&s.nc&&g.cost&&isM()?`<button type="button" class="b" data-a="ccst" data-i="${esc(id)}">حفظ التكاليف</button>`:''}<button type="button" class="b o" data-a="pd" data-i="${esc(id)}">طباعة</button><button type="button" class="b o" data-a="pdx" data-i="${esc(id)}">Excel</button></div>`,null);
+  rBody();cStick()};
+A.cvw=id=>cOpen(id,false);A.crv=id=>cOpen(id,true);A.ccs=id=>cOpen(id,false,'nc');A.rfl=k=>{CR.f=k;rBody()};
+dlg.addEventListener('input',e=>{const t=e.target;if(!CR||!t.classList)return;if(t.id==='rsq'){CR.q=t.value;rBody()}else if(t.classList.contains('rcst')){CR.C[t.dataset.k]=t.value;const c=cNum(t.value),l=CR.g.lines.find(x=>x.item===t.dataset.k),d=t.closest('td').nextElementSibling;t.classList.toggle('bad',c!==null&&!(c>0));if(d)d.textContent=c>0?f(c*l.delta):'0.00'}});
+dlg.addEventListener('change',e=>{const t=e.target;if(!CR||!t.classList||!t.classList.contains('rck'))return;t.checked?CR.K.add(t.dataset.k):CR.K.delete(t.dataset.k);const b=$('#crcn');b.disabled=!CR.K.size;b.textContent='إعادة عدّ المحدد ('+CR.K.size+')'});
+const cNum=v=>{const t=arN(v).replace(/٫/g,'.').replace(/[,٬\s]/g,'');return t===''?null:+t};
+const cCosts=()=>{const o=[];let bad=0;CR.g.lines.forEach(l=>{if(!l.nc)return;const v=cNum(CR.C[l.item]??l.sg??'');if(v===null)return;if(!(v>0))bad++;else o.push({item:l.item,c:v})});if(bad){toast('تكلفة الوحدة يجب أن تكون رقمًا أكبر من صفر',1);return null}return o};
+A.cok=async id=>{if(!CR||CR.g.id!==id){A.crv(id);return}const g=CR.g,cs=g.cost?cCosts():[];if(!cs)return;
+  if(cs.length){try{await api('cntCost',{id,ver:g.ver,costs:cs})}catch(e){toast(e.message,1);return}}
+  const body={id,ver:g.ver,decision:'مرحّل'},n=g.sum.diff||0;if(!g.warn.length&&!confirm('اعتماد الجرد وترحيل '+n+' فرق على المخزون؟'))return;
+  let j;try{j=await api('decideCnt',body);if(j.needConfirm){if(!confirm(j.warn+'\n\nاعتماد الجرد وترحيل فروقه؟'))return;j=await api('decideCnt',Object.assign({},body,{force:true}))}}catch(e){toast(e.message,1);return}
+  if(dlg.open)dlg.close();await load(1);toast(j.wf&&j.wf.pending?'✓ '+j.wf.msg:'تم اعتماد الجرد'+(j.sum?' وترحيل '+j.sum.diff+' فرق':''))};
+const cRej=(id,items)=>{const g=CR&&CR.g.id===id?CR.g:null,ver=g?g.ver:vdoc(id).ver,no=g?g.no:vdoc(id).no;if(dlg.open)dlg.close();
+  mdl(items?'إعادة عدّ '+items.length+' صنف من '+no:'رفض الجرد '+no,(items?`<div class="full mu">تُفرَّغ كميات هذه الأصناف ليعدّها أمين المخزن من جديد، ويبقى باقي العد كما هو: ${esc(items.slice(0,8).map(i=>itm(i).name).join('، '))}${items.length>8?' …':''}</div>`:'')+fld(items?'التعليمات (إلزامي)':'سبب الرفض (إلزامي)','reason',items?'يرجى إعادة عدّ الأصناف المحددة':'','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب السبب',1);return false}return run('decideCnt',{id,ver,decision:'مرفوض',reason:r,recount:items||undefined},items?'أُعيد الجرد لأمين المخزن لإعادة العد':'تم رفض الجرد')},items?'إرسال لإعادة العد':'تأكيد الرفض')};
+A.crj=id=>cRej(id);A.crc=id=>cRej(id,[...CR.K]);
+A.ccst=async id=>{const cs=cCosts();if(!cs)return;if(!cs.length){toast('أدخل تكلفة صنف واحد على الأقل',1);return}if(!confirm('حفظ تكلفة '+cs.length+' صنف وإنشاء قيدها؟ لا تُعدَّل بعد الحفظ.'))return;const j=await run('cntCost',{id,ver:CR.g.ver,costs:cs},'استُكملت تكلفة '+cs.length+' صنف');if(j&&dlg.open)dlg.close()};
+
+/* ---- الطباعة ---- */
+const cPrHead=(t,g)=>printHead(t)+`<div class="g"><div><p><b>الرقم:</b> ${esc(g.no)}</p><p><b>تاريخ الجرد:</b> ${g.date}</p></div><div><p><b>المخزن:</b> ${esc(whn(g.wh))}</p><p><b>النطاق:</b> ${esc(CK[g.k]||'أصناف مختارة')}</p></div></div>`;
+A.cps=async id=>{let g;try{g=await api('cntGet',{id})}catch(e){toast(e.message,1);return}
+  docOut(cPrHead('ورقة عدّ',g)+tbl(['م','الكود','الصنف','الوحدة','العدد الفعلي','ملاحظات'],g.lines.map((l,n)=>[n+1,esc(itm(l.item).code||''),esc(itm(l.item).name||'')+(itm(l.item).loc?' — رف '+esc(itm(l.item).loc):''),unCell(l.item),'<span style="display:inline-block;min-width:90px">&nbsp;</span>','<span style="display:inline-block;min-width:110px">&nbsp;</span>']))+'<div class="sg"><div>القائم بالعد</div><div>أمين المخزن</div><div>لجنة الجرد</div></div>'+printFoot(),'ورقة عد '+g.no)};
+A.cpr=async(id,x)=>{let g;try{g=await api('cntGet',{id})}catch(e){toast(e.message,1);return}
+  const s=g.sum,h=['م','الصنف','الوحدة'].concat(g.hide?[]:['الدفتري'],['الفعلي'],g.hide?[]:['الفرق'],g.cost?['تكلفة الوحدة','قيمة الفرق']:[],['ملاحظات']),v=l=>(+l.v||0)+(+l.vt||0);
+  docOut(cPrHead('محضر جرد',g)+tbl(h,g.lines.map((l,n)=>[n+1,esc(iname(l.item)),esc(unit(l.item))].concat(g.hide?[]:[q3(l.sys)],[cLv(l)===null?'لم يُعد':q3(l.cnt)],g.hide?[]:[cLv(l)===null||l.late?'—':sgn(rDl(l)||0)],g.cost?[l.nc?'بلا تكلفة':l.unit?f(l.unit):'—',v(l)?f(v(l)):'—']:[],[esc(l.n||'')+(l.late?' له جرد أحدث':'')])))
+   +(g.cost?`<div class="tt"><p><span>العجز</span><span>${f(s.vs)}</span></p><p><span>الزيادة</span><span>${f(s.vo)}</span></p>${s.vn?`<p><span>تسوية أرصدة سالبة</span><span>${f(s.vn)}</span></p>`:''}<p><span>الصافي</span><span>${f((s.vo||0)+(s.vn||0)-(s.vs||0))}</span></p></div>`:'')
+   +(g.note?`<p><b>ملاحظات:</b> ${esc(g.note)}</p>`:'')+`<div class="sg"><div>القائم بالعد<br>${esc(g.byName)}</div><div>أمين المخزن</div><div>المعتمد<br>${g.st==='مرحّل'?esc(g.actBy||''):''}</div></div>`+printFoot(),'محضر جرد '+g.no,x)};
+{const c=document.createElement('style');c.id='cnt-css';c.textContent=`
+.chd{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;justify-content:space-between}#cpg{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}.cpb{width:180px;height:8px;border-radius:99px;background:var(--s);overflow:hidden}.cpb i{display:block;height:100%;background:var(--p);border-radius:99px;transition:width .2s}
+.cwr{margin:0;padding:12px 16px;border-radius:var(--rt,10px);background:var(--sun2,#fff4cf);line-height:1.8}ul.cwr{padding-inline-start:34px}
+.ctb{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;position:sticky;top:-22px;z-index:4;background:var(--c);padding:10px 0;margin:-6px 0}.ctb>input{flex:1 1 320px;max-width:460px}.wch b{font-weight:600;margin-inline-start:4px;font-variant-numeric:tabular-nums}#cadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%}#cadd:empty{display:none}
+#ct,#crt{width:100%}#ct td,#crt td{vertical-align:middle}#ct th,#crt th{position:sticky;top:var(--cth,40px);z-index:3;background:var(--s)}#ct small,#crt small{display:block;font-size:12px}.cnm b{font-weight:600}.cnu{font-variant-numeric:tabular-nums;white-space:nowrap}
+#ct th.w1{width:56px}#ct th.w2{width:112px}#ct th.w3{width:150px}#ct th.w4{width:24%}#ct .cq{width:128px;min-height:40px;text-align:center;font-size:15px;font-weight:600}#ct .cnt-n{min-width:120px}#ct .cx1{color:var(--m);width:40px}#ct .cx2{width:44px}.cq.bad,.rcst.bad{border-color:#b3261e!important;color:#b3261e;box-shadow:0 0 0 2px rgba(179,38,30,.15)}#crt .rcst{width:110px;text-align:center}
+.cvp{color:var(--ok);font-weight:600}.cvn{color:var(--cor-t,#b3261e);font-weight:600}.ctg{display:inline-block;margin:3px 0 0 6px;padding:0 9px;border-radius:var(--rb,99px);background:var(--s);font-size:12px;font-weight:500;color:var(--m)}.ctg.cvn{background:var(--coral2,#fdecea);color:var(--cor-t,#8f1d16)}.ctg.cw{background:var(--sun2,#fff4cf);color:var(--t)}
+.copt .mn-i{background:var(--s);border-radius:var(--rt,10px);margin-bottom:8px}.cct{display:flex;flex-wrap:wrap;gap:4px 14px;max-height:220px;overflow:auto}.cempty{text-align:center;padding:30px 10px}.cdt summary{cursor:pointer;font-weight:600;color:var(--p)}
+@media(min-width:761px){#ct{table-layout:fixed}}
+@media(max-width:760px){.ctb{gap:8px}.ctb>input{max-width:none;flex-basis:100%}.ctb .wch{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.ctb .wch button{flex:none}.cpb{width:110px}#dfx .ftrbar>.mu,#dfx .ftrbar>[data-a=cps],#dfx .ftrbar>[data-a=pdx]{display:none}
+#m #ctw,#m #rtw{overflow:visible!important}#ct.redit>tbody>tr:not([hidden]){grid-template-columns:1fr 1fr 1fr!important}#ct.redit td.cx1{display:none}#ct.redit td.cnm{grid-column:1/-1!important;display:block!important;padding-inline-end:52px!important}#ct.redit td.cx2{position:absolute;inset-inline-end:10px;top:10px;width:auto!important}#ct.redit td.cqt{grid-column:1/-1!important;order:5}#ct.redit td:has(.cnt-n){grid-column:1/-1!important;order:6}#ct.redit td:has(.cnt-n)::before,#ct.redit td.cnm::before,#crt.redit td.cnm::before{display:none}#ct .cq{width:100%!important;min-height:50px;font-size:18px}
+#crt.redit td.cnm,#crt.rcard td.cnm{grid-column:1/-1!important;display:block!important}}
+`;document.head.appendChild(c)}
 
 /* ---------- الأصناف ---------- */
 V.i_items=()=>{const cost=IV().cost,heads=['الكود','الصنف','النوع','نوع المنتج','الوحدة','وحدة الشراء','التصنيف','الحد الأدنى','الرصيد الكلي'];if(cost)heads.push('متوسط التكلفة');heads.push('الحالة','');return head('دليل الأصناف',ro()?'nitm':'','+ صنف جديد')+`<div class="box">${tbl(heads,sortCodesInactiveLast(IV().items).map(i=>{const b=stockSummary('',i.id),row=[esc(i.code),esc(i.name),`<span class="st">${esc(ityp(i))}</span>`,esc(i.pk||'—'),esc(i.unit),i.pu?`${esc(i.pu)} <small class="mu">(${q3(i.pf)} ${esc(i.unit)})</small>`:'—',esc(i.cat),ityp(i)==='مخزني'?q3(i.min):'—',ityp(i)==='مخزني'?ddl('mvi',i.id,q3(b.q),'حركات الصنف'):'—'];if(cost)row.push(ityp(i)==='مخزني'?(b.avg>0?f(b.avg):'—'):'—');row.push(i.active?'<span class="st">نشط</span>':'<span class="st">موقوف</span>',btn('card',i.id,'كشف حساب','g')+(isM()?btn('nitm',i.id,'تعديل','o')+(ityp(i)==='مخزني'?btn('mvitm',i.id,'نقل الحركات','o'):'')+btn('ditm',i.id,'حذف','r'):''));return row}))}</div>`};

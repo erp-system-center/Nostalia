@@ -38,16 +38,6 @@ V.c_act=()=>`<div class="box"><h3>تفعيل الربط المحاسبي</h3>
 <button class="b" data-a="cact">تفعيل الربط المحاسبي</button></div>`;
 A.cact=()=>{if(confirm('تفعيل الربط المحاسبي؟ لا يمكن التراجع عن هذا الإجراء.'))run('enableAcc',{},'تم تفعيل الحسابات')};
 
-/* ---------- لوحة التحكم ---------- */
-V.c_dash=()=>{const s=AC().sum||{cash:0,ap:0,rev:0,exp:0,cogs:0,gross:0,profit:0},dr=AC().je.filter(j=>j.st=='مسودة'),cash=AC().accounts.filter(a=>a.cash);
-  const cd=[['النقدية والبنوك (ج.م)',f(s.cash),'c_bk'],['مستحق للموردين (ج.م)',f(s.ap),'c_ap'],['إجمالي الإيرادات',f(s.rev),'c_rep'],['مجمل الربح',f(s.gross),'c_rep'],['إجمالي المصروفات (شامل تكلفة المبيعات)',f(s.exp),'c_rep'],['صافي الربح / (الخسارة)',f(s.profit),'c_rep']];
-  if(isAM())cd.push(['قيود بانتظار الترحيل',dr.length,'c_je']);
-  const sh=cd.filter(c=>tabOn(c[2]));if(!sh.length)return head('لوحة الحسابات')+'<div class="box mu">لا توجد مؤشرات متاحة لدورك في هذه اللوحة.</div>';
-  return `<div class="cards">${sh.map(c=>`<div class="card"${c[2]?` data-a="dgo" data-i="${c[2]}" style="cursor:pointer" title="عرض التفاصيل والحركات"`:''}><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>
-${!tabOn('c_bk')?'':`<div class="box"><h3>أرصدة الخزائن والبنوك</h3>${tbl(['الحساب','الرصيد'],cash.map(a=>[esc(a.code+' · '+a.name),ddl('acm',a.id,f(AC().bal[a.id]||0),'عرض حركات الحساب')]))}</div>`}
-${!tabOn('c_je')?'':`<div class="box"><h3>آخر القيود</h3>${tbl(['الرقم','التاريخ','النوع','البيان','المبلغ','الحالة'],AC().je.filter(j=>j.st!='مسودة').slice(0,8).map(j=>[j.no,j.date,jtN(j.type),esc(j.memo),f(jTot(j)),st(j.st)]))}</div>`}
-<p class="mu">${AC().closedTo?'الفترة مُقفلة حتى '+esc(AC().closedTo)+'. ':'لا توجد فترة مُقفلة. '}بداية التطبيق المحاسبي: ${esc(AC().start)} (تُقبل حركات بتواريخ أقدم وتدخل في الأرصدة الافتتاحية).</p>`};
-
 /* ---------- القيود ---------- */
 const jsel=(s,manual)=>'<option value="">— الحساب —</option>'+AC().accounts.filter(a=>a.active).map(a=>`<option value="${esc(a.id)}"${a.id==s?' selected':''}>${esc(a.code)} · ${esc(a.name)}</option>`).join('');
 const psel=s=>{const cur=s||mainProjId(AC().projects||[]);return '<option value="">غير موزع</option>'+AC().projects.filter(p=>p.active||p.id==cur).map(p=>`<option value="${esc(p.id)}"${p.id==cur?' selected':''}>${esc(p.code+' · '+p.name)}</option>`).join('')};

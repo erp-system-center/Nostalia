@@ -90,18 +90,6 @@ const itemsView=(it,vat,rec,rt)=>{
   return `<div class="full" style="overflow-x:auto">${tbl(h,rows)}<p style="text-align:left"><b>${vat!=null?`قبل الضريبة: ${f(sb)} — الضريبة (${vat}%): ${f(r2(sb*vat/100))} — الإجمالي: ${f(sb+r2(sb*vat/100))}`:`الإجمالي التقديري: ${f(sb)}`}</b></p></div>`;
 };
 
-/* ---------- لوحة التحكم ---------- */
-V.p_dash=()=>{const me=D.user.username,all=is('admin','approver','procurement','finance')&&tabOn('p_po'),sPR=tabOn('p_pr'),mDoc=((D.ap||{}).mineDocs||[]).filter(k=>/^P[RO]\|/.test(k)).length,po=D.po.filter(p=>p.st!='ملغي'),by={};po.forEach(p=>by[p.sup]=(by[p.sup]||0)+T(p));
-const e=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=e[0]?e[0][1]:1,n=(l,s)=>l.filter(x=>x.st==s).length;
-const apPay=(D.acc.ap||[]).filter(x=>x.o>0.004).length,todo=mDoc+(is('admin','procurement')?n(D.pr,'معتمد')+(S().invLink?0:n(D.po,'معتمد')):0)+(is('admin','finance')?(S().accLink?apPay:n(D.po,'مستلم')):0)+D.pr.filter(x=>x.by==me&&x.st=='مرفوض').length;
-const cd=[['بانتظار إجراء منك',todo]];
-if(all)cd.push(...(sPR?[['طلبات شراء جديدة',n(D.pr,'جديد')]]:[]),['أوامر قيد التنفيذ',n(D.po,'مسودة')+n(D.po,'معتمد')+n(D.po,'مستلم جزئيًا')],['إجمالي المشتريات (ج.م)',f(po.reduce((s,p)=>s+T(p),0))],['مستحق السداد (ج.م)',S().accLink?f((D.acc.ap||[]).reduce((s,x)=>s+x.o,0)):f(po.filter(p=>['معتمد','مستلم جزئيًا','مستلم'].includes(p.st)).reduce((s,p)=>s+T(p),0))]);
-else if(sPR)cd.push([is('approver','procurement','finance')?'إجمالي الطلبات':'إجمالي طلباتي',D.pr.length],['قيد الاعتماد',n(D.pr,'جديد')],['معتمدة',n(D.pr,'معتمد')+n(D.pr,'محوّل')],['مرفوضة',n(D.pr,'مرفوض')]);
-return `<div class="cards">${cd.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>`+
-(all?`<div class="box"><h3>أعلى الموردين إنفاقًا</h3>${e.length?e.map(x=>`<div style="display:flex;gap:10px;align-items:center;margin:6px 0"><span style="width:160px">${esc(supN(x[0]))}</span><div style="flex:1"><div class="bar" style="width:${x[1]/mx*100}%"></div></div><b>${f(x[1])}</b></div>`).join(''):'<span class="mu">لا توجد أوامر توريد بعد</span>'}</div>`:'')+
-(sPR?`<div class="box"><h3>آخر طلبات الشراء</h3>${tbl(['الرقم','التاريخ','الجهة','الفرع','التقدير','الحالة'],D.pr.slice(0,5).map(p=>[p.no,p.date,esc(dpl(p.dept)),esc(pjl(p.proj)),f(sum(p.items)),st(p.st)]))}</div>`:'')+
-(all?`<div class="box"><h3>آخر أوامر التوريد</h3>${tbl(['الرقم','التاريخ','المورد','الإجمالي','الحالة'],D.po.slice(0,5).map(p=>[p.no,p.date,esc(supN(p.sup)),f(T(p)),st(p.st)]))}</div>`:'')};
-
 /* ---------- طلبات الشراء ---------- */
 V.p_pr=()=>{const me=D.user.username;return head('طلبات الشراء','npr','+ طلب شراء جديد')+`<div class="box">${tbl(['الرقم','التاريخ','الطالب','الجهة','الفرع','التقدير (ج.م)','الحالة','إجراءات'],D.pr.map(x=>{const own=x.by==me;let b=btn('vpr',x.id,'عرض','o')+btn('ppr',x.id,'طباعة','g')+btn('pprx',x.id,'Excel','g');
 const my=apMine('PR',x.id);

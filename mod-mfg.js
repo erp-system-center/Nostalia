@@ -1,5 +1,5 @@
 /* =====================================================================
-   mod-mfg.js — مديول «الإنتاج والتكاليف»: الرسوم والأدوات المشتركة + لوحة التحكم + أوامر الإنتاج + التقارير
+   mod-mfg.js — مديول «الإنتاج والتكاليف»: الرسوم والأدوات المشتركة + أوامر الإنتاج + التقارير
    الوصفات وبطاقة التكلفة والمصروفات والمحاكاة في mod-costing.js — الخادم: Mfg.gs و Costing.gs
    ===================================================================== */
 (()=>{
@@ -17,9 +17,6 @@ const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],mName=k=>MON[+k.slice(5,7)-1]+' '+k.slice(0,4);
 const lastM=n=>{const t=today(),y=+t.slice(0,4),m=+t.slice(5,7)-1;return Array.from({length:n},(_,i)=>{const d=new Date(Date.UTC(y,m-n+1+i,1));return d.toISOString().slice(0,7)})};
 const uN=r=>itU(r&&r.item)||'وحدة';
-/* إنتاج عدة منتجات قد يكون بوحدات مختلفة (قطعة، كجم، لتر...): لا تُجمع معًا بل تُعرض كل وحدة على حدة */
-const byU=(L,k='good')=>{const m={};L.forEach(o=>{const u=itU(o.item)||'وحدة';m[u]=(m[u]||0)+(+o[k]||0)});return Object.entries(m).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])};
-const qtyU=(L,k)=>{const a=byU(L,k);return !a.length?'0':a.length===1?f0(a[0][1]):a.slice(0,3).map(x=>`<span style="font-size:.62em;white-space:nowrap">${f0(x[1])} ${esc(x[0])}</span>`).join('<span style="font-size:.5em;opacity:.5"> + </span>')};
 /* الموجب زيادة في التكلفة (أحمر)، والسالب وفر (أخضر) */
 const sg=n=>!see()?'•••':`<span class="${n>.005?'pc-up':n<-.005?'pc-dn':''}" data-sv="${+n||0}">${n>.005?'\u200e+':''}${f(n)}</span>`;
 const SB={'مخطط':'mut','معتمد':'info','تحت التشغيل':'warn','مكتمل':'good','ملغي':'bad'};
@@ -101,37 +98,20 @@ window.PC={MF,isM,canW,see,it,itN,itU,rec,recs,ord,sum,r3,f0,f3,pct,addD,diffD,M
 
 MODS.mfg={title:'الإنتاج والتكاليف',has:()=>D.user.mods.mfg&&D.mfg,nav:()=>[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','المنتجات وبطاقة التكلفة']].concat(see()?[['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة'],['m_alloc','المصروفات الفعلية']]:[],[['m_rep','التقارير والتخطيط']])};
 
-/* ---------- لوحة التحكم ---------- */
 const ST={fs:'',ff:'',fr:'',leg:null,rk:'',rep:{from:today().slice(0,8)+'01',to:today()},rr:{},busy:''};
-/* تكلفة الوحدة الفعلية عبر الزمن، خط لكل منتج (الأكثر إنتاجًا أولًا، بحد 4) */
-const costSeries=(a,b)=>recs().map(r=>({n:r.name,pts:MF().orders.filter(o=>o.recipe===r.id&&o.st==='مكتمل'&&o.doneDate>=a&&o.doneDate<=b).map(o=>({x:diffD(a,o.doneDate),y:o.unitV,l:o.no+' — '+o.doneDate.split('-').reverse().join('/')}))})).filter(s=>s.pts.length>1).sort((p,q)=>q.pts.length-p.pts.length).slice(0,4);
-PC.costSeries=costSeries;
-const coverRows=()=>{const a=addD(today(),-60),u={};MF().orders.filter(o=>(o.doneDate||o.date)>=a).forEach(o=>Object.keys(o.net||{}).forEach(i=>{u[i]=(u[i]||0)+(o.net[i].q||0)}));return Object.keys(u).filter(i=>u[i]>0&&it(i).id).map(i=>({i,d:stk(i)/(u[i]/60)})).sort((x,y)=>x.d-y.d).slice(0,7)};
-V.m_dash=()=>{
-  const L=MF().orders||[],t=today(),ym=t.slice(0,7),pm=lastM(2)[0],done=k=>L.filter(o=>o.st==='مكتمل'&&o.doneDate.slice(0,7)===k),n=done(ym),p=done(pm),good=sum(n,o=>o.good),bad=sum(n,o=>o.bad);
-  const wait=L.filter(o=>o.st==='مخطط'),run=L.filter(o=>o.st==='تحت التشغيل'),late=L.filter(o=>['مخطط','معتمد','تحت التشغيل'].includes(o.st)&&o.due&&o.due<t),avg=a=>{const g=sum(a,o=>o.good);return g?sum(a,o=>o.fgV)/g:0};
-  let h=head('الإنتاج والتكاليف',canW()?'nmo':'','+ أمر إنتاج').replace(/<input style="width:200px"[^>]*>/,'');
+/* تنبيهات إعداد تظهر أعلى لوحة التحكم (mod-boards.js): أوامر تصنيع قديمة مفتوحة، ومكونات بلا سعر، وطاقة شهرية غير محددة */
+window.mfgNotes=()=>{
   if(isM()&&ST.leg===null){ST.leg={};api('mfgLegacy').then(j=>{ST.leg=j;if(view==='m_dash'&&j.open.length)render()}).catch(()=>{})}
-  const g=ST.leg||{};
+  const g=ST.leg||{};let h='';
   if((g.open||[]).length)h+=note(`يوجد ${g.open.length} أمر تصنيع قديم مفتوح (${esc(g.open.slice(0,5).map(o=>o.no).join('، '))}) برصيد تحت التشغيل ${f(sum(g.open,o=>o.wip))} ج.م. <button class="b s r" data-a="mlcl">إقفالها وترحيل الرصيد لفروقات الإنتاج</button>`,'warn');
   if(see()){const np=recs().filter(r=>PC.cost(r).noPrice.length);if(np.length)h+=note(`${np.length} منتج فيه مكونات بدون سعر، فتكلفته ناقصة: ${np.slice(0,4).map(r=>ddl('rec1',r.id,esc(r.name),'فتح بطاقة التكلفة')).join('، ')}`,'bad');
     if((MF().pools||[]).some(x=>x.active&&x.basis==='month'&&x.amount>0)&&!Object.keys(MF().cfg.cap).length)h+=note('لم تُحدد الطاقة الشهرية، فالمصروفات الشهرية الثابتة لا تُحمَّل على المنتجات. حددها من «المصروفات التشغيلية».','bad')}
-  const mixU=byU(n.concat(p)).length>1,scr=o=>mixU?o.bad/((o.good+o.bad)||1):(good+bad?o.bad/(good+bad)*n.length:0); // وحدات مختلفة: متوسط نسب الهالك بدل جمع كميات غير متجانسة
-  h+=`<div class="cards pc-k6">${kpi('إنتاج الشهر (صالح)',qtyU(n),p.length?'الشهر السابق '+qtyU(p):n.length+' أمر مكتمل')}${!see()?'':mixU?kpi('تكلفة إنتاج الشهر',f0(sum(n,o=>o.fgV)),p.length?'الشهر السابق '+f0(sum(p,o=>o.fgV)):'المنتجات بوحدات مختلفة'):kpi('متوسط تكلفة الوحدة الفعلية',good?f(avg(n)):'—',p.length&&avg(p)?'الشهر السابق '+f(avg(p)):'')}${kpi('هالك الإنتاج',pct(sum(n,scr),n.length,1),mixU?'متوسط نسب الأوامر المكتملة':f0(bad)+' من '+f0(good+bad))}${kpi('تحت التشغيل',f0(run.length),see()?'بقيمة '+f(sum(run,o=>o.wip))+' ج.م':'')}${kpi('بانتظار الاعتماد',f0(wait.length))}${kpi('متأخرة عن التسليم',late.length?`<span class="pc-up">${late.length}</span>`:'0',late.slice(0,3).map(o=>o.no).join('، '))}</div>`;
-  if(see()){const a=addD(t,-120),cs=costSeries(a,t),mt=sum(n,o=>o.matV),pk=sum(n,o=>o.packV),oh=sum(n,o=>o.ohV);
-    h+=`<div class="pc-g w">${panel('تكلفة الوحدة الفعلية آخر 4 شهور',lines({series:cs,x0:0,x1:120,xt:xTicks(a,t)})+(cs.length?tblOf(['الأمر','المنتج','التكلفة'],cs.flatMap(s=>s.pts.map(x=>[esc(x.l),esc(s.n),f(x.y)]))):''))}${panel(mixU?'مكونات تكلفة إنتاج هذا الشهر':'مكونات تكلفة الوحدة هذا الشهر',donut({mid:!good?'—':mixU?f0(mt+pk+oh):f(avg(n)),sub:'ج.م',parts:[['خامات',mt],['تغليف',pk],['مصروفات تشغيلية',oh]].map(x=>({l:x[0],v:good?(mixU?x[1]:x[1]/good):0}))}))}</div>`}
-  const cv=coverRows(),M=lastM(6);
-  h+=`<div class="pc-g">${(()=>{const D6=M.map(k=>done(k)),U=byU(D6.flat()),val=U.length>1&&see();return panel(val?'قيمة الإنتاج الشهري (ج.م)':'الإنتاج الشهري (الكمية الصالحة'+(U.length===1?' — '+esc(U[0][0]):'')+')',U.length>1&&!val?tbl(['الشهر','الإنتاج'],M.map((k,i)=>[mName(k),byU(D6[i]).map(x=>f0(x[1])+' '+esc(x[0])).join('، ')||'—'])):cols({rows:M.map((k,i)=>({l:mName(k),s:MON[+k.slice(5)-1],v:[sum(D6[i],o=>val?o.fgV:o.good)]})),series:[val?'قيمة الإنتاج':'صالح']}))})()}${panel('رصيد الخامات يكفي كم يوم',cv.length?hbars({max:30,rows:cv.map(x=>({l:itN(x.i),v:Math.max(.3,Math.min(30,x.d)),x:x.d>=60?'أكثر من 60 يوم':Math.floor(x.d)+' يوم',t:'الرصيد '+q3(stk(x.i))+' '+itU(x.i),c:x.d<7?'var(--pcb)':x.d<14?'var(--pcw)':SER[2]}))})+'<p class="mu" style="margin:10px 0 0">أحمر: أقل من أسبوع، برتقالي: أقل من أسبوعين. حسب متوسط الاستهلاك آخر 60 يوم.</p>':noData('يظهر بعد أول صرف خامات للإنتاج.'))}</div>`;
-  if(isM()&&wait.length)h+=panel('بانتظار الاعتماد',tbl(['الأمر','المنتج','الكمية','تاريخ الإنتاج','أنشأه','إجراءات'],wait.map(o=>[esc(o.no),esc(o.recName),q3(o.plan),esc(o.date),esc(o.byName),btn('vmo',o.id,'عرض','o')+(o.by!==D.user.username||D.user.role==='admin'?btn('apm',o.id,'اعتماد','g'):'')])));
-  const act=L.filter(o=>['معتمد','تحت التشغيل'].includes(o.st));
-  h+=panel('أوامر جارية',tbl(['الأمر','المنتج','الكمية','تاريخ الإنتاج','التسليم','الحالة','إجراءات'],act.slice(0,15).map(o=>[esc(o.no),esc(o.recName),q3(o.plan)+' '+esc(itU(o.item)),esc(o.date),o.due?(o.due<t?`<span class="pc-up">${esc(o.due)}</span>`:esc(o.due)):'—',chip(o.st),btn('vmo',o.id,'تفاصيل','o')+nextBtn(o)])));
-  const exp=L.filter(o=>o.st==='مكتمل'&&o.exp&&o.exp<=addD(t,2)&&o.exp>=addD(t,-14)&&stk(o.item)>0);
-  if(exp.length)h+=panel('دفعات قاربت انتهاء الصلاحية أو انتهت ولها رصيد',tbl(['الأمر','المنتج','أُنتج','ينتهي','الرصيد الحالي للصنف'],exp.map(o=>[esc(o.no),esc(o.recName),q3(o.good),o.exp<t?`<span class="pc-up">${esc(o.exp)}</span>`:esc(o.exp),q3(stk(o.item))])));
   return h};
 A.mlcl=()=>mdl('إقفال أوامر التصنيع القديمة','<p class="full">'+(ST.leg.open||[]).map(o=>`${esc(o.no)} — ${esc(o.st)} — تحت التشغيل ${f(o.wip)}`).join('<br>')+'</p><p class="full mu">يُرحَّل الرصيد المتبقي إلى «فروقات الإنتاج» بتاريخ اليوم. الإقفال نهائي.</p>',()=>run('mfgLegacyClose',{},'أُقفلت الأوامر القديمة').then(r=>{if(r!==false)ST.leg=null;return r!==false}),'إقفال نهائي');
 
 /* ---------- أوامر الإنتاج ---------- */
 const nextBtn=o=>canW()?(o.st==='معتمد'?btn('mis',o.id,'صرف الخامات','g'):o.st==='تحت التشغيل'?btn('mdn',o.id,'إقفال وتسجيل الإنتاج','g'):''):'';
+PC.nextBtn=nextBtn;
 V.m_mo=()=>{
   const L=(MF().orders||[]).filter(o=>(!ST.fs||(ST.fs==='open'?['مخطط','معتمد','تحت التشغيل'].includes(o.st):o.st===ST.fs))&&(!ST.fr||o.recipe===ST.fr)),me=D.user.username,c=see();
   const sf=`<select aria-label="الحالة" onchange="mfs('fs',this.value)" style="width:auto">${[['','كل الحالات'],['open','الجارية'],['مخطط','مخطط'],['معتمد','معتمد'],['تحت التشغيل','تحت التشغيل'],['مكتمل','مكتمل'],['ملغي','ملغي']].map(s=>`<option value="${s[0]}"${ST.fs===s[0]?' selected':''}>${s[1]}</option>`).join('')}</select><select aria-label="المنتج" onchange="mfs('fr',this.value)" style="width:auto"><option value="">كل المنتجات</option>${(MF().recs||[]).map(r=>`<option value="${esc(r.id)}"${ST.fr===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
