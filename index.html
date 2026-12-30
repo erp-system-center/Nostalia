@@ -148,6 +148,8 @@ dialog#ldr[open]{display:grid}
 #ldr::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:ldf .2s ease}
 .ldc{background:var(--c);color:var(--t);border:1px solid var(--l);border-top:4px solid var(--a);border-radius:18px;padding:26px 38px 22px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:14px;min-width:220px;max-width:min(86vw,340px);text-align:center;animation:ldp .22s ease}
 .lds{display:grid;place-items:center;min-height:84px}
+/* نفس بطاقة التحميل وسط الشاشة عند فتح النظام قبل وصول البيانات */
+.ldpg{display:grid;place-items:center;min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px)}
 /* مكعب بثلاثة أوجه (أعلى، يسار، يمين) بلون واحد --cu: علامة التحميل وخلفية شاشة الدخول */
 .cu>:nth-child(1){fill:color-mix(in srgb,var(--cu) 72%,#fff)}.cu>:nth-child(2){fill:var(--cu)}.cu>:nth-child(3){fill:color-mix(in srgb,var(--cu) 78%,#000)}
 @supports(color:oklch(from red l c h)){.cu>:nth-child(1){fill:oklch(from var(--cu) calc(l + .13*(1.05 - l)*1.55) calc(c*1.06) h)}.cu>:nth-child(3){fill:oklch(from var(--cu) calc(l*.87) calc(c*.97) h)}.cu.w>:nth-child(1){fill:color-mix(in srgb,var(--cu) 40%,#fff)}.cu.w>:nth-child(3){fill:color-mix(in srgb,var(--cu) 84%,color-mix(in srgb,var(--p) 60%,#000))}}
@@ -258,7 +260,7 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20270112"></script>
+<script src="config.js?v=20270113"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
@@ -519,7 +521,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20270112'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20270113'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -883,43 +885,43 @@ A.nu=i=>{
 };
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20270112"></script>
-<script src="mod-fields.js?v=20270112"></script>
-<script src="mod-procurement.js?v=20270112"></script>
-<script src="mod-inventory.js?v=20270112"></script>
-<script src="mod-accounting.js?v=20270112"></script>
-<script src="mod-extras.js?v=20270112"></script>
-<script src="mod-finance2.js?v=20270112"></script>
-<script src="mod-hr.js?v=20270112"></script>
-<script src="mod-mfg.js?v=20270112"></script>
-<script src="mod-costing.js?v=20270112"></script>
-<script src="mod-import.js?v=20270112"></script>
-<script src="mod-dim.js?v=20270112"></script>
-<script src="mod-bank.js?v=20270112"></script>
-<script src="mod-contracts.js?v=20270112"></script>
-<script src="mod-procure2.js?v=20270112"></script>
-<script src="mod-approvals.js?v=20270112"></script>
-<script src="mod-pinv.js?v=20270112"></script>
-<script src="mod-sales.js?v=20270112"></script>
-<script src="mod-catering.js?v=20270112"></script>
-<script src="mod-svc.js?v=20270112"></script>
-<script src="mod-nav.js?v=20270112"></script>
-<script src="mod-profile.js?v=20270112"></script>
-<script src="mod-tabs.js?v=20270112"></script>
-<script src="mod-ux.js?v=20270112"></script>
-<script src="mod-tbl.js?v=20270112"></script>
-<script src="mod-mobile.js?v=20270112"></script>
-<script src="mod-settings.js?v=20270112"></script>
-<script src="mod-mvx.js?v=20270112"></script>
-<script src="mod-dash.js?v=20270112"></script>
-<script src="mod-perm.js?v=20270112"></script>
-<script src="mod-ui.js?v=20270112"></script>
+<script src="export.js?v=20270113"></script>
+<script src="mod-fields.js?v=20270113"></script>
+<script src="mod-procurement.js?v=20270113"></script>
+<script src="mod-inventory.js?v=20270113"></script>
+<script src="mod-accounting.js?v=20270113"></script>
+<script src="mod-extras.js?v=20270113"></script>
+<script src="mod-finance2.js?v=20270113"></script>
+<script src="mod-hr.js?v=20270113"></script>
+<script src="mod-mfg.js?v=20270113"></script>
+<script src="mod-costing.js?v=20270113"></script>
+<script src="mod-import.js?v=20270113"></script>
+<script src="mod-dim.js?v=20270113"></script>
+<script src="mod-bank.js?v=20270113"></script>
+<script src="mod-contracts.js?v=20270113"></script>
+<script src="mod-procure2.js?v=20270113"></script>
+<script src="mod-approvals.js?v=20270113"></script>
+<script src="mod-pinv.js?v=20270113"></script>
+<script src="mod-sales.js?v=20270113"></script>
+<script src="mod-catering.js?v=20270113"></script>
+<script src="mod-svc.js?v=20270113"></script>
+<script src="mod-nav.js?v=20270113"></script>
+<script src="mod-profile.js?v=20270113"></script>
+<script src="mod-tabs.js?v=20270113"></script>
+<script src="mod-ux.js?v=20270113"></script>
+<script src="mod-tbl.js?v=20270113"></script>
+<script src="mod-mobile.js?v=20270113"></script>
+<script src="mod-settings.js?v=20270113"></script>
+<script src="mod-mvx.js?v=20270113"></script>
+<script src="mod-dash.js?v=20270113"></script>
+<script src="mod-perm.js?v=20270113"></script>
+<script src="mod-ui.js?v=20270113"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
   if(tok){
     if(await bootCached())$('#busy').hidden=false;                    // آخر نسخة محفوظة تظهر فورًا، ثم تُحدَّث
-    else $('#v').innerHTML='<div class="box lg"><h2>'+esc(S().org)+'</h2><p class="mu">جارٍ تحميل بياناتك…</p></div>';
+    else $('#v').innerHTML='<div class="ldpg"><div class="ldc" role="status"><div class="lds">'+LDC(84)+'</div><div class="ldt">جارٍ تحميل البيانات…</div></div></div>'; // نفس بطاقة التحميل #ldr
     const ok=await load(1);
     if(D.user){if(!ok)toast('تعذر تحديث البيانات الآن؛ المعروض آخر نسخة محفوظة على جهازك',1);boxCheck();return}
     if(tok&&!ok){$('#v').innerHTML='<div class="box lg"><h2>'+esc(S().org)+'</h2><p class="mu">تعذر الاتصال بالخادم. جلستك ما زالت سارية.</p><button class="b" style="width:100%" onclick="location.reload()">إعادة المحاولة</button></div>';return}
@@ -1193,7 +1195,7 @@ addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20270112">
-<link rel="stylesheet" href="theme-cubes.css?v=20270112">
+<link rel="stylesheet" href="theme-tiles.css?v=20270113">
+<link rel="stylesheet" href="theme-cubes.css?v=20270113">
 </body>
 </html>
