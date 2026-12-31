@@ -96,7 +96,7 @@ const needOf=(r,n)=>{const g=r.batch*(1-r.loss/100),m={};r.ings.forEach(l=>{m[l.
 const reopen=id=>r=>{if(r!==false)setTimeout(()=>A.vmo(id),60);return r!==false};
 window.PC={MF,isM,canW,see,it,itN,itU,rec,recs,ord,sum,r3,f0,f3,pct,addD,diffD,MON,mName,lastM,uN,sg,chip,note,kpi,panel,SER,legend,noData,cols,lines,donut,hbars,hstack,tblOf,delB,stk,avOf,needOf,xTicks,isPack};
 
-MODS.mfg={title:'الإنتاج والتكاليف',has:()=>D.user.mods.mfg&&D.mfg,nav:()=>[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','المنتجات وبطاقة التكلفة']].concat(see()?[['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة'],['m_alloc','المصروفات الفعلية']]:[],[['m_rep','التقارير والتخطيط']])};
+MODS.mfg={title:'الإنتاج والتكاليف',has:()=>D.user.mods.mfg&&D.mfg,nav:()=>[['m_dash','لوحة التحكم'],['m_mo','أوامر الإنتاج'],['m_bom','المنتجات وبطاقة التكلفة']].concat(see()?[['m_pool','المصروفات التشغيلية'],['m_sim','المحاكاة']]:[],[['m_rep','التقارير والتخطيط']])};
 
 const ST={fs:'',ff:'',fr:'',leg:null,rk:'',rep:{from:today().slice(0,8)+'01',to:today()},rr:{},busy:''};
 /* تنبيهات إعداد تظهر أعلى لوحة التحكم (mod-boards.js): أوامر تصنيع قديمة مفتوحة، ومكونات بلا سعر، وطاقة شهرية غير محددة */

@@ -1,16 +1,16 @@
 /* =====================================================================
-   mod-costing.js — مديول «الإنتاج والتكاليف»: المنتجات وبطاقة التكلفة، المصروفات التشغيلية، المحاكاة، المصروفات الفعلية
+   mod-costing.js — مديول «الإنتاج والتكاليف»: المنتجات وبطاقة التكلفة، المصروفات التشغيلية، المحاكاة
    الأدوات والرسوم المشتركة من mod-mfg.js (window.PC) — الخادم: Costing.gs
    القائم = الصافي ÷ (1 − الفاقد)، والتكلفة مقسومة على الكمية الصالحة = كمية الدفعة × (1 − هالك الإنتاج)
    ===================================================================== */
 (()=>{
-const {MF,isM,canW,see,it,itN,itU,rec,recs,sum,r3,f0,f3,pct,uN,sg,chip,note,kpi,panel,SER,cols,donut,hbars,hstack,tblOf,delB,stk,needOf,isPack,addD,mName,lastM,MON}=PC;
+const {MF,isM,canW,see,it,itN,itU,rec,recs,sum,r3,f0,f3,pct,uN,sg,chip,note,kpi,panel,SER,donut,hbars,hstack,tblOf,delB,stk,needOf,isPack,addD}=PC;
 const PB={wac:'المتوسط المرجّح للمخزون',last:'آخر سعر شراء',std:'السعر المعياري'};
 const OB={month:'مبلغ شهري ثابت',meal:'مبلغ لكل وحدة',batch:'مبلغ لكل دفعة',hour:'مبلغ لكل ساعة تشغيل',pct:'نسبة من تكلفة الخامات'};
 const OK={labor:'أجور مباشرة',energy:'طاقة ومرافق',rent:'إيجار',dep:'إهلاك معدات',clean:'نظافة وسلامة',trans:'نقل وتوزيع',admin:'إدارية وعمومية',other:'أخرى'};
 const byItem=i=>recs().find(r=>r.item===i),pools=()=>MF().pools||[],cfg=()=>MF().cfg||{cap:{}},capOf=p=>cfg().cap[p||'']||cfg().cap['']||0;
 const brSel=(cur,l='الفرع')=>PJ().length?sel(l,'proj',[['','كل الفروع']].concat(PJ().filter(p=>p.active||p.code===cur).map(p=>[p.code,p.code+' · '+p.name])),cur||''):'';
-const ST={rec:'',basis:'',proj:'',sim:null,act:{from:today().slice(0,4)+'-01-01',to:today(),proj:'',res:null,busy:0}};
+const ST={rec:'',basis:'',proj:'',sim:null};
 
 /* ---------- محرك التكلفة (نفس حساب الخادم) ---------- */
 function price(i,b,depth=0){const p=(MF().px||{})[i]||[0,0,0,0],w=[p[1],'متوسط مرجّح'],l=[p[2],'آخر شراء'],s=[p[3],'معياري'],L={wac:[w,l,s],last:[l,w,s],std:[s,w,l]}[b||cfg().basis],g=L.find(x=>x[0]>0);
@@ -99,20 +99,5 @@ V.m_sim=()=>{const R=recs();if(!R.length)return head('المحاكاة')+note('�
   return `<div class="tb"><h2>المحاكاة: ماذا لو تغيّرت الأسعار أو الإنتاج؟</h2><select aria-label="المنتج" onchange="simRec(this.value)" style="width:auto">${R.map(x=>`<option value="${esc(x.id)}"${x.id===r.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="b o" data-a="simz">إعادة الضبط</button></div><div class="pc-g" id="sim">${panel('غيّر الافتراضات',(top.item?sl('top','سعر '+itN(top.item)+' (أعلى مكوّن تكلفة)',-50,100):'')+sl('all','أسعار باقي المكونات',-50,100)+(base.packs.length?sl('pack','أسعار التغليف',-50,100):'')+sl('oh','المصروفات التشغيلية',-50,100)+sl('cap','الكمية المنتجة شهريًا',Math.max(100,Math.round(cb*.2/100)*100),Math.max(2000,cb*3),100,' وحدة')+`<div class="db"><div><label>الكمية المطلوب حساب تكلفتها</label><input type="number" min="1" data-s="n" value="${o.n}"></div><div><label>سعر بيع الوحدة (ج.م)</label><input type="number" min="0" step="any" data-s="price" value="${o.price}"></div></div>`)}${panel('النتيجة','<div id="simR"></div>')}</div><p class="mu">المحاكاة لا تغيّر أي بيانات محفوظة.</p>`};
 window.simRec=v=>{ST.sim={rec:v,o:null};render()};A.simz=()=>{ST.sim.o=null;render()};
 
-/* ---------- المصروفات الفعلية (من دفتر الأستاذ) ---------- */
-const actGo=async()=>{const a=ST.act;a.busy=1;try{a.res=await api('mfgAct',{from:a.from,to:a.to,proj:a.proj})}catch(e){a.res={err:e.message}}a.busy=0;if(view==='m_alloc')render()};
-V.m_alloc=()=>{const a=ST.act,j=a.res,canV2=()=>{try{return MODS.acc&&MODS.acc.has()&&MODS.acc.nav().some(n=>n[0]==='c_vch')&&['admin','accountant','manager'].includes((D.acc||{}).role)}catch(e){return false}};
-  let h=`<div class="tb"><h2>المصروفات الفعلية</h2>${canV2()?'<button class="b g" data-a="actv">+ تسجيل مصروف (سند صرف)</button>':''}</div><div class="pc-fb" id="acf">${fld('من','from',a.from,'date')}${fld('إلى','to',a.to,'date')}${brSel(a.proj)}<div><button class="b" data-a="actr">عرض</button></div></div>`;
-  if(!((D.acc||{}).linked))return h+note('المصروفات الفعلية تُقرأ من دفتر الأستاذ، وتحتاج تفعيل الربط المحاسبي من مديول الحسابات.','warn');
-  if(!pools().some(p=>p.accs.length))return h+note('اربط بنود المصروفات التشغيلية بحسابات المصروف في دليل الحسابات أولًا، فتظهر هنا كل القيود والسندات عليها تلقائيًا. <button class="b s" data-a="go" data-i="m_pool">فتح المصروفات التشغيلية</button>','warn');
-  if(!j){if(!a.busy)setTimeout(actGo,0);return h+'<p class="mu">جارٍ القراءة من دفتر الأستاذ…</p>'}if(j.err)return h+note(esc(j.err),'bad');
-  const nm=i=>(pools().find(p=>p.id===i)||{}).name||'—',B=Object.keys(j.by).map(k=>({l:nm(k),v:j.by[k]})).sort((x,y)=>y.v-x.v),M=lastM(8).filter(k=>k>=a.from.slice(0,7)&&k<=a.to.slice(0,7));
-  h+=`<div class="pc-g w">${panel('المصروفات شهريًا',cols({rows:M.map(k=>({l:mName(k),s:MON[+k.slice(5)-1],v:[Math.max(0,j.mon[k]||0)]})),series:['المصروف'],fmt:x=>f0(x)+' ج.م'}))}${panel('حسب البند',donut({mid:f0(j.total),sub:'ج.م',parts:B,fmt:x=>f0(x)+' ج.م',size:138}))}</div>`;
-  if((j.free||[]).length)h+=note(`حسابات عليها مصروف في الفترة وغير مربوطة بأي بند: ${j.free.slice(0,8).map(x=>esc(x.name)+' ('+f(x.amt)+')').join('، ')}. اربط ما يخص الإنتاج منها من «المصروفات التشغيلية».`);
-  return h+panel('الحركات',tbl(['التاريخ','القيد','البند','الحساب','البيان','الفرع','المبلغ'],j.rows.map(r=>[esc(r.date),typeof A.vje2==='function'&&D.user.mods.acc?ddl('ref',r.no,esc(r.no),'فتح المستند'):esc(r.no),esc(nm(r.pool)),esc(r.acc),esc(r.memo)||'—',esc(pjl(r.proj))||'—',f(r.amt)])))+'<p class="mu">المصدر: القيود والسندات والفواتير المرحّلة على الحسابات المربوطة، بعد استبعاد المعكوس.</p>'};
-A.actr=()=>{const o=rd('#acf');if(!o.from||!o.to||o.to<o.from){toast('راجع تواريخ الفترة',1);return}Object.assign(ST.act,{from:o.from,to:o.to,proj:o.proj||'',res:null});render()};
-A.actv=()=>{A.mod('acc');A.go('c_vch')};
-/* أي حفظ جديد يغيّر دفتر الأستاذ: تُعاد قراءة المصروفات عند فتح الشاشة */
-if(window.GHB)window.GHB.push({on:()=>view==='m_alloc',get:()=>ST.act.res,fetch:()=>api('mfgAct',{from:ST.act.from,to:ST.act.to,proj:ST.act.proj}),set:x=>{ST.act.res=x},clear:()=>{ST.act.res=null}});
-{const go=A.go;A.go=i=>{if(i==='m_alloc')ST.act.res=null;if(i==='m_bom'&&!KEEPR)ST.rec='';return go(i)}} // الضغط على الشاشة من القائمة يرجع لقائمة المنتجات
+{const go=A.go;A.go=i=>{if(i==='m_bom'&&!KEEPR)ST.rec='';return go(i)}} // الضغط على الشاشة من القائمة يرجع لقائمة المنتجات
 })();
