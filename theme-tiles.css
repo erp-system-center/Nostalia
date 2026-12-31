@@ -108,7 +108,7 @@ main{padding-top:10px}
 dialog .cards .card:nth-child(5n+5),dialog .py-kpi .card:nth-child(5n+5){background:var(--s)}
 .kc{border:0;border-radius:var(--rt);box-shadow:none;background:var(--s);padding:16px 18px;gap:6px}.kc .t{font-weight:600}
 /* تطبيقات الرئيسية في شكل البلاطات: خلفيات ملوّنة */
-:root[data-look=tiles] .hx-apps .app i{background:var(--side);color:#fff}:root[data-look=tiles] .hx-apps .app:nth-child(5n+1){background:var(--mint2)}:root[data-look=tiles] .hx-apps .app:nth-child(5n+2){background:var(--sun2)}:root[data-look=tiles] .hx-apps .app:nth-child(5n+3){background:var(--sky2)}:root[data-look=tiles] .hx-apps .app:nth-child(5n+4){background:var(--coral2)}
+:root[data-look=tiles] .hx-apps .app i{border-radius:22px}
 
 /* ---------- الأزرار والخانات ---------- */
 .b{border-radius:var(--rb);min-height:var(--bh);padding:0 20px;font-weight:600;font-size:calc(14px*var(--fz));background:var(--btn);color:var(--btt)}

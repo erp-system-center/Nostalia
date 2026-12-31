@@ -23,6 +23,8 @@ window.XFH=(n,x,o)=>{x=x||{};o=o||{};
   return defs(n).filter(([s])=>(!o.only||o.only.includes(s))&&!(o.skip||[]).includes(s)).map(([s,F])=>{const L=F.filter(f=>!sensHid(f.sens)&&!(f.pay&&!(D.user.role==='admin'||(D.hr||{}).role==='manager')));if(!L.length)return'';
     const all=L.every(f=>f.stk);
     return `<div class="full xfs${all?' it-stk':''}"${all&&x.__nostk?' hidden':''}><h4>${esc(s)}</h4><div class="xfg">${L.map(f=>box(f,x)).join('')}</div></div>`}).join('')};
+/* الطرف العام (عميل عام، مورد عام): علامة بجانب اسمه في الدليل لأنه لا يدخل في ترتيب المؤشرات ونسبها */
+window.GENT=x=>x&&x.gen?' <small class="mu" title="لا يدخل في ترتيب ونسب مؤشرات العملاء والموردين. يمكن تغييره من بطاقته">خارج المؤشرات</small>':'';
 /* توضيح حي لمعامل الوحدة أثناء الكتابة */
 document.addEventListener('input',e=>{const n=e.target&&e.target.name;if(!['pu','pf','su','sf','unit'].includes(n))return;const g=k=>document.querySelector('#m [name='+k+']');if(!g('pf'))return;
   [['pu','pf'],['su','sf']].forEach(([a,b])=>{const A0=g(a),B0=g(b),h=B0&&B0.parentElement.querySelector('.xfh');if(!A0||!h)return;const u=(g('unit')||{}).value||'وحدة القياس';if(!h.dataset.t)h.dataset.t=h.textContent;h.textContent=A0.value.trim()?`كل 1 ${A0.value.trim()} = ${B0.value||'؟'} ${u}`:h.dataset.t})});

@@ -1,7 +1,7 @@
 /* =====================================================================
-   mod-refs.js — المراجع: أي رقم مستند يظهر في أي شاشة يُضغط فيفتح أصل الحركة
+   mod-refs.js — المراجع: أي رقم مستند يظهر في أي شاشة يُضغط فيفتح المستند نفسه
    - الأرقام (SINV-2026-001، GRN-...، JE-...) تتحول لروابط تلقائيًا في كل الجداول والنوافذ، حتى لو كانت داخل البيان أو الملاحظات.
-   - الضغط يفتح «الأصل»: المستند الذي أدخله المستخدم. إذن الصرف المولَّد من فاتورة يفتح الفاتورة، وصرف الإنتاج يفتح أمر الإنتاج، والقيد التلقائي يفتح مستنده.
+   - الضغط يفتح المستند المكتوب نفسه: رقم القيد يفتح القيد، ورقم إذن الصرف يفتح الإذن، ومن شريط المسار أعلاه يُفتح أصله وما ترتب عليه.
    - أعلى كل مستند مفتوح شريط «مسار المستند»: ما قبله وما بعده، والضغط فيه يفتح المستند المكتوب نفسه.
    - المستند المحمّل على الجهاز يُفتح في شاشته فورًا، وغيره (أقدم، أو بلا شاشة عرض) يُقرأ من الخادم حسب الصلاحيات (Refs.gs).
    ===================================================================== */
@@ -38,11 +38,13 @@ const openNo=async(no,x)=>{no=String(no||'').trim();if(!isNo(no)){toast('رقم 
   const j=await api('refOpen',{no,x:x?1:undefined});TR[j.n.no]={v:D.v,t:j.trail,b:j.blk&&!x?j.blk:''};
   const nf=native(j.n.k,j.n.id);if(nf)await nf();else show(j);return true};
 /* من سبق فتحها كقائمة تعديل لا تُستبدل: الروابط لا تُضاف داخل نماذج الإدخال أصلًا */
-let busy=0;const run1=async(no,x)=>{if(busy&&Date.now()-busy<8000)return;busy=Date.now();try{await openNo(no,x)}catch(e){toast(e.message,1)}finally{busy=0}};
-A.ref=no=>run1(no,0);      /* أصل الحركة */
-A.refx=no=>run1(no,1);     /* المستند المكتوب نفسه (من شريط المسار) */
+let busy=0;const run1=async no=>{if(busy&&Date.now()-busy<8000)return;busy=Date.now();try{await openSelf(no)}catch(e){toast(e.message,1)}finally{busy=0}};
+/* الرقم المكتوب يفتح مستنده هو، ومساره في أعلى النافذة (ما قبله وما بعده). ولو كان خارج صلاحياته يُفتح أقرب مستند مرتبط يراه */
+const openSelf=async no=>{try{return await openNo(no,1)}catch(e){if(!/خارج صلاحيات/.test(e.message))throw e;try{return await openNo(no,0)}catch(z){throw e}}};
+A.ref=no=>no?run1(no):refNow();      /* المستند المكتوب نفسه — وبلا رقم: زر «تحديث» أعلى الشاشة */
+A.refx=A.ref;
 A.refm=i=>{const g=document.querySelector(`#mb .rft [data-g="${i}"]`);if(g)g.classList.add('all')};
-window.REFOPEN=openNo;
+window.REFOPEN=openSelf;
 
 /* ---------- شريط مسار المستند ---------- */
 const bar=(L,no,b)=>{const G=[];L.forEach(x=>{const t=x.t+(x.no===no?'*':''),g=G.find(z=>z.t===x.t);if(g)g.l.push(x);else G.push({t:x.t,l:[x]})});
@@ -58,7 +60,7 @@ const NO='a,button,[data-a],input,textarea,select,option,script,style,svg,label,
 const form=()=>typeof H==='function';
 const link=n=>{const s=n.nodeValue;if(!s||s.length<9||s.indexOf('-')<0)return;RX.lastIndex=0;const M=[...s.matchAll(RX)];if(!M.length)return;const p=n.parentElement;if(!p||p.closest(NO))return;
   if(form()&&p.closest('#mb'))return;
-  const F=document.createDocumentFragment();let i=0;M.forEach(m=>{const a=m.index+m[0].length-m[1].length;if(a>i)F.append(s.slice(i,a));const own=m[1]===OWN&&p.closest('#mb'),e=document.createElement(own?'span':'a');e.textContent=m[1];if(own)e.className='nolnk';else{e.className='dd';e.dataset.a='ref';e.dataset.i=m[1];e.title='فتح أصل الحركة'}F.append(e);i=a+m[1].length});if(i<s.length)F.append(s.slice(i));p.replaceChild(F,n)};
+  const F=document.createDocumentFragment();let i=0;M.forEach(m=>{const a=m.index+m[0].length-m[1].length;if(a>i)F.append(s.slice(i,a));const own=m[1]===OWN&&p.closest('#mb'),e=document.createElement(own?'span':'a');e.textContent=m[1];if(own)e.className='nolnk';else{e.className='dd';e.dataset.a='ref';e.dataset.i=m[1];e.title='فتح '+m[1]}F.append(e);i=a+m[1].length});if(i<s.length)F.append(s.slice(i));p.replaceChild(F,n)};
 const walk=r=>{if(r.nodeType===3){link(r);return}if(r.nodeType!==1||r.closest('.rft'))return;const w=document.createTreeWalker(r,4),L=[];let n;while((n=w.nextNode()))if(n.nodeValue.length>8&&n.nodeValue.indexOf('-')>0)L.push(n);L.forEach(link)};
 let Q=[],on=0;const flush=()=>{on=0;const q=Q;Q=[];q.forEach(n=>{if(n.isConnected)walk(n)})};
 const ob=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1||n.nodeType===3)Q.push(n)}));if(Q.length&&!on){on=1;queueMicrotask(flush)}});
@@ -67,7 +69,7 @@ const ob=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.n
 /* ---------- الروابط الموجودة سابقًا على رقم القيد أو المستند: نفس القاعدة ---------- */
 {const o=A.hxo;A.hxo=i=>{const no=String(i).split('|')[3];return isNo(no)?A.ref(no):o?o(i):0}}
 /* كشف الموظف: من لا يرى الأصل يبقى له عرض القيد المقيّد بسطور الموظف */
-['mvej','estje'].forEach(k=>{const o=A[k];if(!o)return;A[k]=async(i,no)=>{if(isNo(no)){try{if(await openNo(no,0))return}catch(e){}}return o(i)}});
+['mvej','estje'].forEach(k=>{const o=A[k];if(!o)return;A[k]=async(i,no)=>{if(isNo(no)){try{if(await openNo(no,1))return}catch(e){}}return o(i)}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a=mvej],[data-a=estje]');if(!b)return;const no=b.textContent.trim();if(isNo(no)){e.stopPropagation();e.preventDefault();A[b.dataset.a](b.dataset.i,no)}},true);
 
 const css=()=>{if(document.getElementById('rft-css'))return;const s=document.createElement('style');s.id='rft-css';s.textContent=`

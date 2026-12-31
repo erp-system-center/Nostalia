@@ -145,8 +145,8 @@ input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.45;cursor:not-
 /* شاشة الانتظار: تظهر فقط لو طال التنفيذ، وتحجب الباقي بضبابية لحين انتهاء الأمر */
 dialog#ldr{display:none;border:0;background:transparent;padding:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;overflow:hidden;outline:none;place-items:center}
 dialog#ldr[open]{display:grid}
-#ldr::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:ldf .2s ease}
-.ldc{background:var(--c);color:var(--t);border:1px solid var(--l);border-top:4px solid var(--a);border-radius:18px;padding:26px 38px 22px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:14px;min-width:220px;max-width:min(86vw,340px);text-align:center;animation:ldp .22s ease}
+#ldr::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:ldf .1s ease}
+.ldc{background:var(--c);color:var(--t);border:1px solid var(--l);border-top:4px solid var(--a);border-radius:18px;padding:26px 38px 22px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:14px;min-width:220px;max-width:min(86vw,340px);text-align:center;animation:ldp .14s ease}
 .lds{display:grid;place-items:center;min-height:84px}
 /* نفس بطاقة التحميل وسط الشاشة عند فتح النظام قبل وصول البيانات */
 .ldpg{display:grid;place-items:center;min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px)}
@@ -169,6 +169,10 @@ dialog#ldr[open]{display:grid}
 @keyframes ldf{from{opacity:0}to{opacity:1}}
 @keyframes ldp{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ldq g{animation-duration:3.5s}.ldc,#ldr::backdrop{animation:none}}
+/* الزر الذي بدأ الأمر: مؤشر دوّار داخله فور الضغط */
+.bzb{position:relative;pointer-events:none}.b.bzb,button.bzb{color:transparent!important}.b.bzb *,button.bzb *{visibility:hidden}
+.bzb::after{content:'';position:absolute;inset:0;margin:auto;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2.4px solid color-mix(in srgb,var(--p) 30%,transparent);border-top-color:var(--p);animation:ldr .7s linear infinite}
+.b.bzb:not(.o,.g,.h,.r)::after{border-color:rgba(255,255,255,.35);border-top-color:#fff}a.bzb{opacity:.75}a.bzb::after{inset:auto auto auto -20px;top:50%;margin-top:-7px;width:14px;height:14px}
 @keyframes bz{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
 #toast{position:fixed;inset:auto auto 18px 50%;margin:0;border:0;overflow:visible;transform:translateX(-50%);background:var(--p);color:#fff;padding:8px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:92vw;text-align:center}
 #toast.on{opacity:1}#toast.er{background:#b3261e}
@@ -266,7 +270,7 @@ input.bk{width:18px!important;height:18px;min-width:0;padding:0;margin:0;cursor:
 th:has(>input.bk),td:has(>input.bk){width:36px;text-align:center}
 .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.settings-grid h4{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}@media(max-width:680px){.settings-grid{grid-template-columns:1fr}}
 </style>
-<script src="config.js?v=20270118"></script>
+<script src="config.js?v=20270119"></script>
 </head>
 <body>
 <div id="busy" hidden></div>
@@ -357,7 +361,7 @@ const mainProj=list=>{const a=(list||PJ()).filter(x=>x.active!==false);return a.
 window.mainProjId=(list)=>{const p=mainProj(list);return p?p.id:''};
 window.mainProjCode=(list)=>{const p=mainProj(list);return p?p.code:''};
 window.mainWhId=(list)=>{const a=(list||[]).filter(x=>x.active!==false);const w=a.find(x=>/(المخزن\s*الرئيسي|رئيسي|main)/i.test(String(x.name||''))||/^(WH-001|WH-01)$/i.test(String(x.code||'')))||a[0]||null;return w?w.id:''};
-const RO_OK=['bdf','apgo','cuv','cup','cupx','cuf','cul','culf','culv','culs','culp','hxd','hxo','hxx','hxt','hxp','dhgo','dhref','mvi','acm','vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','estf','estr','estje','estback','estp','estx','vrn','pyx','pyxl','pysl','pysp','pyje','pyback','vsi','srq','srun','srp','srx','aar','srdim','srclr','srdd','srdoc'];
+const RO_OK=['bdf','apgo','cuv','cup','cupx','cuf','cul','culf','culv','culs','culp','hxd','hxo','hxx','why','whym','whyx','whygl','hxt','hxp','dhgo','dhref','mvi','acm','vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','estf','estr','estje','estback','estp','estx','vrn','pyx','pyxl','pysl','pysp','pyje','pyback','vsi','srq','srun','srp','srx','aar','srdim','srclr','srdd','srdoc'];
 const roStrip=r=>$$(r+' [data-a]').forEach(b=>{if(!RO_OK.includes(b.dataset.a)&&(!window.btnOff||btnOff(b)))b.remove()});
 const DP=()=>D.depts||[];
 const dpf=v=>{v=String(v||'').trim().toLowerCase();return v?DP().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
@@ -389,15 +393,28 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 let nb=0,RID='';
 const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
 /* ---- شاشة الانتظار ----
-   - العمليات السريعة لا تُظهر شيئًا (الشريط العلوي فقط) فلا يتعطل العمل
-   - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
+   - الأوامر (حفظ/اعتماد/ترحيل/صرف...): تظهر علامة التنفيذ في نفس لحظة الضغط، ويُقفل ما خلفها حتى يصل الرد، فلا يُضغط الأمر مرتين
+   - فتح مستند أو تقرير: يدور المؤشر داخل الزر نفسه فورًا، وتظهر الشاشة بعد 0.15 ثانية (إلا لو الشاشة نفسها تعرض «جارٍ التحميل»)
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
-const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|homeData|modDash|refTrail|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|cntGet|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill|refOpen|refTrail)$/;
-let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
-function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
-function ldrOn(a){if(LD_SKIP.test(a)||window.LDQ)return 0;/* LDQ: قراءة في الخلفية أثناء التسجيل، لا تحجب الشاشة */ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
-function ldrClose(){if(ldN>0||ldH>0)return;clearTimeout(ldT);clearTimeout(ldM);const d=$('#ldr');if(d&&d.open){const w=Math.max(0,400-(Date.now()-ldAt));setTimeout(()=>{if(!ldN&&!ldH&&d.open){try{d.close()}catch(e){d.removeAttribute('open')}}},w)}}
+const LD_SKIP=/^(ping|pub|ridState|bootstrap|attList|noteList|getFile|ctTick|readNotif|homeData|modDash|refTrail|imp(Meta|Check|Run|Begin|End|Log))$/;
+const LD_READ=/^(wfSim|wfDoc|logList|sysInfo|list\w*|get\w*|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|apAging|exportJE|exportAll|stockCard|stockAt|cntGet|reconcile|acctCheck|jeDims|invDims|rfqCmp|mfgShort|mfgReady|mfgAct|mfgLegacy|ordPlan|salesCube|dimMeta|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill|refOpen|refTrail|numWhy)$/;
+let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0,ldW=0,ldB=null,ldC=null; /* ldW: أمر كتابة جارٍ — ldC: آخر زر ضغطه المستخدم — ldB: الزر الذي يدور فيه المؤشر */
+const ldTxt=()=>{const b=ldB||(ldC&&Date.now()-ldC.t<9e4?ldC.b:null),t=b&&b.isConnected?(b.textContent||'').replace(/\s+/g,' ').trim():'';return t&&t.length<=34&&!/^[\d.,\s%-]+$/.test(t)?t:''};
+const ldMark=()=>{if(ldB||!ldC||Date.now()-ldC.t>9e4||!ldC.b.isConnected)return;ldB=ldC.b;ldB.classList.add('bzb');ldB.setAttribute('aria-busy','true')};
+const ldUnmark=()=>{if(ldB){ldB.classList.remove('bzb');ldB.removeAttribute('aria-busy');ldB=null}ldW=0};
+function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent=ldTxt();['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
+/* قراءة: لو الشاشة (أو النافذة) تعرض مؤشر تحميل خاصًا بها لا نغطيها إلا إذا طالت */
+const ldInl=()=>[...document.querySelectorAll('#v .ldbx,#mb .ldbx,#hxg .ldbx')].some(e=>e.getClientRects().length);
+function ldrOn(a){if(LD_SKIP.test(a)||window.LDQ)return 0;/* LDQ: قراءة في الخلفية أثناء التسجيل، لا تحجب الشاشة */
+  ldN++;const rd=(LD_READ.test(a)||RO_ACT.test(a))&&a!=='cntCost';ldMark();
+  if(!rd){ldW=1;clearTimeout(ldT);ldrShow()}
+  else if(ldN===1){clearTimeout(ldT);ldT=setTimeout(()=>{if(ldInl())ldT=setTimeout(ldrShow,2500);else ldrShow()},150)}
+  return 1}
+function ldrClose(){if(ldN>0||ldH>0)return;clearTimeout(ldT);clearTimeout(ldM);ldUnmark();const d=$('#ldr');if(d&&d.open){const w=Math.max(0,280-(Date.now()-ldAt));setTimeout(()=>{if(!ldN&&!ldH&&d.open){try{d.close()}catch(e){d.removeAttribute('open')}}},w)}}
+/* أمر جارٍ: أي ضغطة أخرى قبل ظهور شاشة الانتظار (أو على نفس الزر أثناء القراءة) تُهمل، فلا يتكرر الأمر */
+addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[data-a],a[onclick]');if(!b)return;
+  if(!b.closest('#ldr,#rvd')&&(ldW||(ldN>0&&ldB===b))){e.stopImmediatePropagation();e.preventDefault();return}
+  if(!ldN)ldC={b,t:Date.now()}},true);
 function ldrOff(){if(--ldN>0)return;ldN=0;ldrClose()}
 /* شاشة انتظار مع تقدّم (للاستيراد): تظهر فورًا ولا تُغلق إلا بـ end()
    h=ldrHold('عنوان'); h.set(منجز,إجمالي,'وصف'); h.end() */
@@ -428,8 +445,8 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    - كل عملية حفظ لها معرّف ثابت (rid): إعادة إرسالها لا تكررها على الخادم.
    - عند انقطاع الرد: نعيد المحاولة تلقائيًا، ثم نسأل الخادم «هل وصلت؟» قبل أن نقول للمستخدم إنها لم تُحفظ.
    - ما لم يتأكد حفظه يبقى على الجهاز في شريط «عمليات لم يتأكد حفظها» مع زر إعادة الإرسال، ولا يضيع بإغلاق الصفحة. */
-const NET={st:'ok',rtt:0,saved:0};
-const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|cntGet|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill|refOpen|refTrail)$/;
+const NET={st:'ok',rtt:0,prt:0,saved:0}; /* prt: زمن فحص التغيير وحده (لا يطول بسبب حفظ مستند كبير) */
+const RO_ACT=/^(wfSim|wfDoc|logList|sysInfo|jeDims|listTrn|listChq|listBank|listAdv|listAsset|impMeta|impPrev|impLogGet|impLog|impCheck|invDims|custStmt|arAging|wfInbox|wfRuns|attList|noteList|getFile|budRep|listJE|exportJE|empStmt|empJE|rfqCmp|bankRep|exportAll|stockCard|stockAt|cntGet|reconcile|tb|gl|ie|bs|apAging|supStmt|acctCheck|mfgShort|mfgRep|mfgReady|mfgAct|mfgLegacy|dimRep|dimMeta|bkList|bkStmt|listContract|ctTick|ordPlan|accrualReport|jeGet|salesCube|itemMoveInfo|mstExport|permMap|routeMeta|cusList|homeData|homeDrill|modDash|modDrill|refOpen|refTrail|numWhy)$/;
 const FREE_ACT=['bootstrap','login','pub','ping','ridState','forgotPw','resetPw'];
 const NO_RETRY=['forgotPw','resetPw','ping','ctTick'];
 const NO_BOX=/^(changePw|saveUser|saveSecurity|revokeSessions|attach|saveMyProfile|saveSettings|impRun|impBegin|impEnd|readNotif|backup)$/; // لا تُحفظ على الجهاز: كلمات مرور أو ملفات كبيرة
@@ -440,7 +457,7 @@ async function netPost(body,ms){
   try{
     const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal});
     const tx=await r.text();let j;try{j=JSON.parse(tx)}catch(e){throw new NetErr('html')} // صفحة خطأ من جوجل بدل JSON (ضغط أو انقطاع)
-    NET.rtt=Date.now()-t0;return j;
+    NET.rtt=Date.now()-t0;if(body.action==='ping')NET.prt=NET.rtt;return j;
   }catch(e){throw e instanceof NetErr?e:new NetErr(e&&e.name==='AbortError'?'timeout':'net')}
   finally{clearTimeout(tm)}
 }
@@ -533,7 +550,7 @@ const BootDB={
   open(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open('gh-erp',1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async run(m,f){const db=await this.open();try{return await new Promise((ok,no)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}}
 };
-const BOOTV='20270118'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
+const BOOTV='20270119'; // يتغيّر مع كل إصدار للواجهة فلا تُستخدم نسخة بتركيبة قديمة
 let bst=0;
 function bootStore(){clearTimeout(bst);bst=setTimeout(()=>{if(!D.user||!tok||!Object.keys(BH).length)return;const x={};Object.keys(BH).forEach(k=>{const m=k.split('.')[0];x[m]=D[m]});
   BootDB.run('readwrite',s=>s.put({u:D.user.username,bv:BOOTV,api:API_URL,day:today(),v:D.v,h:BH,d:x},'boot')).catch(()=>{})},1500)}
@@ -548,7 +565,7 @@ function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'er on':'o
   try{if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}}catch(x){}
   clearTimeout(toast.t);toast.t=setTimeout(()=>{t.className='';try{if(t.matches(':popover-open'))t.hidePopover()}catch(x){}},3800)}
 /* تاريخ العكس: كل عملية عكس/إلغاء مرحَّل تطلب تاريخ العكس (إلزامي) والافتراضي تاريخ العملية الأصلية */
-const REV_ACTS=['reverseJE','reversePay','reverseRct','cancelSinv','cancelPinv','cancelPay','unpayPay','ordDepRev','mfgReopen','reverseMfgDoc','cancelTransfer','undoAdvSettle','cancelAdv','undoCus','undoDep','bkOpenRev','reverseDoc','reopenIss','cancelTrf'];
+const REV_ACTS=['reverseJE','reversePay','reverseRct','cancelSinv','cancelPinv','cancelPay','unpayPay','ordDepRev','mfgReopen','reverseMfgDoc','cancelTransfer','undoAdvSettle','cancelAdv','undoCus','undoDep','bkOpenRev','reverseDoc','reopenIss','cancelTrf','loanOldUndo'];
 function origDate(id){
   let hit=null;const find=a=>{if(!hit&&Array.isArray(a))hit=a.find(x=>x&&x.id===id)||null};
   Object.keys(D).forEach(k=>{const m=D[k];if(m&&typeof m==='object'&&!Array.isArray(m))Object.keys(m).forEach(p=>find(m[p]));else find(m)});
@@ -582,7 +599,7 @@ function revAsk(a,d){
     dl.addEventListener('cancel',e=>{e.preventDefault();done(null)});
   });
 }
-async function run(a,d,msg){try{if(REV_ACTS.includes(a)&&d&&(d.reason||d.reopen)&&!d.revDate){const rd=await revAsk(a,d);if(!rd)return false;d=Object.assign({},d,{revDate:rd})}const j=await api(a,d);await load(1);if(j&&j.wf&&j.wf.pending)toast('✓ '+j.wf.msg);else if(msg)toast(msg);if(j&&j.warn)setTimeout(()=>toast('⚠ '+j.warn,1),900);return j}catch(e){toast(e.message,1);return false}}
+async function run(a,d,msg){try{if(REV_ACTS.includes(a)&&d&&(d.reason||d.reopen)&&!d.revDate){const rd=await revAsk(a,d);if(!rd)return false;d=Object.assign({},d,{revDate:rd})}const j=await api(a,d);if(Date.now()-lastApply>=1500){const o=ldN++;if(!o){ldMark();ldrShow()}try{await load(1)}finally{ldrOff()}}if(j&&j.wf&&j.wf.pending)toast('✓ '+j.wf.msg);else if(msg)toast(msg);if(j&&j.warn)setTimeout(()=>toast('⚠ '+j.warn,1),900);return j}catch(e){toast(e.message,1);return false}}
 let lastApply=0;
 /* ---- حفظ حالة الشاشة أثناء التحديث الصامت ----
    أي حقل لمسه المستخدم في الشاشة (فلتر، تاريخ، قائمة، نص قيد الكتابة) تُحفظ قيمته قبل إعادة الرسم وتُعاد بعده مع المؤشر والتركيز،
@@ -760,7 +777,9 @@ function fgView(u0){
   $('#fgb').onclick=e=>{e.preventDefault();back()};
 }
 A.out=()=>{if(confirm('تسجيل الخروج؟'))out()};
-A.ref=()=>load();
+A.ref=()=>refNow();
+/* زر «تحديث»: مؤشر فوري داخل الزر ثم أحدث البيانات */
+const refNow=async()=>{const b=ldC&&ldC.b;if(b)b.classList.add('bzb');try{const ok=await load();if(ok){if(window.GHB)await ghRefresh();toast('البيانات محدَّثة')}}finally{if(b)b.classList.remove('bzb')}};window.refNow=refNow;
 A.pw=()=>mdl('تغيير كلمة المرور',(force?'<div class="full mu">يجب تغيير كلمة المرور المؤقتة قبل المتابعة.</div>':'')+fld('كلمة المرور الحالية','o','','password','full')+fld('كلمة المرور الجديدة ('+pwRule()+')','n','','password','full')+fld('تأكيد كلمة المرور الجديدة','n2','','password','full'),async()=>{const o=rd();if(o.n!=o.n2){toast('كلمتا المرور غير متطابقتين',1);return false}{const m=pwBad(o.n);if(m){toast(m,1);return false}}try{const j=await api('changePw',{old:o.o,nw:o.n});tok=j.token;tokSet(tok);force=false;D.user.mustChange=false;await load(1);toast('تم تغيير كلمة المرور');return true}catch(e){toast(e.message,1);return false}},'حفظ',force);
 
 /* ---------- تبديل المديولات والتنقل ---------- */
@@ -908,41 +927,41 @@ A.nu=i=>{
 };
 </script>
 <!-- المديولات: كل واحد في ملف مستقل -->
-<script src="export.js?v=20270118"></script>
-<script src="mod-fields.js?v=20270118"></script>
-<script src="mod-procurement.js?v=20270118"></script>
-<script src="mod-inventory.js?v=20270118"></script>
-<script src="mod-accounting.js?v=20270118"></script>
-<script src="mod-extras.js?v=20270118"></script>
-<script src="mod-finance2.js?v=20270118"></script>
-<script src="mod-custody.js?v=20270118"></script>
-<script src="mod-hr.js?v=20270118"></script>
-<script src="mod-mfg.js?v=20270118"></script>
-<script src="mod-costing.js?v=20270118"></script>
-<script src="mod-import.js?v=20270118"></script>
-<script src="mod-dim.js?v=20270118"></script>
-<script src="mod-bank.js?v=20270118"></script>
-<script src="mod-contracts.js?v=20270118"></script>
-<script src="mod-procure2.js?v=20270118"></script>
-<script src="mod-approvals.js?v=20270118"></script>
-<script src="mod-pinv.js?v=20270118"></script>
-<script src="mod-sales.js?v=20270118"></script>
-<script src="mod-catering.js?v=20270118"></script>
-<script src="mod-svc.js?v=20270118"></script>
-<script src="mod-nav.js?v=20270118"></script>
-<script src="mod-profile.js?v=20270118"></script>
-<script src="mod-tabs.js?v=20270118"></script>
-<script src="mod-ux.js?v=20270118"></script>
-<script src="mod-tbl.js?v=20270118"></script>
-<script src="mod-mobile.js?v=20270118"></script>
-<script src="mod-settings.js?v=20270118"></script>
-<script src="mod-mvx.js?v=20270118"></script>
-<script src="mod-dash.js?v=20270118"></script>
-<script src="mod-boards.js?v=20270118"></script>
-<script src="mod-refs.js?v=20270118"></script>
-<script src="mod-perm.js?v=20270118"></script>
-<script src="mod-ui.js?v=20270118"></script>
-<script src="mod-live.js?v=20270118"></script>
+<script src="export.js?v=20270119"></script>
+<script src="mod-fields.js?v=20270119"></script>
+<script src="mod-procurement.js?v=20270119"></script>
+<script src="mod-inventory.js?v=20270119"></script>
+<script src="mod-accounting.js?v=20270119"></script>
+<script src="mod-extras.js?v=20270119"></script>
+<script src="mod-finance2.js?v=20270119"></script>
+<script src="mod-custody.js?v=20270119"></script>
+<script src="mod-hr.js?v=20270119"></script>
+<script src="mod-mfg.js?v=20270119"></script>
+<script src="mod-costing.js?v=20270119"></script>
+<script src="mod-import.js?v=20270119"></script>
+<script src="mod-dim.js?v=20270119"></script>
+<script src="mod-bank.js?v=20270119"></script>
+<script src="mod-contracts.js?v=20270119"></script>
+<script src="mod-procure2.js?v=20270119"></script>
+<script src="mod-approvals.js?v=20270119"></script>
+<script src="mod-pinv.js?v=20270119"></script>
+<script src="mod-sales.js?v=20270119"></script>
+<script src="mod-catering.js?v=20270119"></script>
+<script src="mod-svc.js?v=20270119"></script>
+<script src="mod-nav.js?v=20270119"></script>
+<script src="mod-profile.js?v=20270119"></script>
+<script src="mod-tabs.js?v=20270119"></script>
+<script src="mod-ux.js?v=20270119"></script>
+<script src="mod-tbl.js?v=20270119"></script>
+<script src="mod-mobile.js?v=20270119"></script>
+<script src="mod-settings.js?v=20270119"></script>
+<script src="mod-mvx.js?v=20270119"></script>
+<script src="mod-dash.js?v=20270119"></script>
+<script src="mod-boards.js?v=20270119"></script>
+<script src="mod-refs.js?v=20270119"></script>
+<script src="mod-perm.js?v=20270119"></script>
+<script src="mod-ui.js?v=20270119"></script>
+<script src="mod-live.js?v=20270119"></script>
 <script>
 (async()=>{
   if(!API_URL){render();return}
@@ -1120,6 +1139,7 @@ const lgScan=()=>{const m=document.getElementById('mb');if(!m)return;lockProj();
 const FBU=String(CFG.FB||'').trim().replace(/\/+$/,'');
 let fbLast='',fbSeen=null,fbOpen=false,fbES=null;
 function fbNotify(){
+  try{bcC&&bcC.postMessage(1)}catch(e){}
   if(!FBU)return;
   fbLast=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   try{fetch(FBU+'/v.json',{method:'PUT',body:JSON.stringify(fbLast),keepalive:true}).catch(()=>{})}catch(e){}
@@ -1220,14 +1240,16 @@ async function tick(){
   }catch(e){netState('off')/* انقطاع مؤقت: نحاول في الدورة التالية */}
   finally{pingBusy=false}
 }
-// 5 ثوانٍ أثناء النشاط (وأسرع والمستخدم داخل نموذج تسجيل، ليصله التكويد الجديد من زملائه)، 15 ثانية بعد دقيقتين خمول، 60 ثانية بعد 10 دقائق؛ ويتباعد الفحص تلقائيًا كلما كانت الشبكة أبطأ حتى لا يزاحم الحفظ
-(function loop(){const idle=Date.now()-lastAct,fm=dlg.open&&typeof H==='function'&&idle<12e4,sl=Math.min(60000,NET.rtt*(fm?3:6)*(NET.st==='ok'?1:2)),d=pendingRemote?2000:Math.max(sl,(FBU&&fbOpen)?(idle<12e4?20000:60000):(fm?3000:idle<12e4?5000:idle<6e5?15000:60000));setTimeout(async()=>{await tick();loop()},d)})();
+// فحص كل 3.5 ثوانٍ أثناء النشاط (2.5 داخل نموذج تسجيل ليصل التكويد الجديد من الزملاء)، 12 ثانية بعد دقيقتين خمول، 45 ثانية بعد 10 دقائق. يتباعد فقط لو كان الفحص نفسه بطيئًا
+(function loop(){const idle=Date.now()-lastAct,fm=dlg.open&&idle<12e4,sl=Math.min(20000,NET.prt*2.5*(NET.st==='ok'?1:2)),d=pendingRemote?1200:Math.max(sl,(FBU&&fbOpen)?(idle<12e4?15000:60000):(fm?2500:idle<12e4?3500:idle<6e5?12000:45000));setTimeout(async()=>{await tick();loop()},d)})();
+/* نوافذ نفس المتصفح: تعرف بالتغيير فورًا دون انتظار الفحص */
+let bcC=null;try{bcC=new BroadcastChannel('gh-erp-'+API_URL.slice(-24));bcC.onmessage=()=>{if(D.user)tick()}}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D.user)tick()});
 addEventListener('focus',()=>{if(D.user)tick()});
 addEventListener('online',()=>{if(D.user)tick()});
 {const f=()=>{const e=$('#lgs');if(e){const x=navigator.onLine===false;e.classList.toggle('off',x);e.lastElementChild.textContent=x?'لا يوجد اتصال بالإنترنت':'متصل'}};addEventListener('online',f);addEventListener('offline',f)}
 </script>
-<link rel="stylesheet" href="theme-tiles.css?v=20270118">
-<link rel="stylesheet" href="theme-cubes.css?v=20270118">
+<link rel="stylesheet" href="theme-tiles.css?v=20270119">
+<link rel="stylesheet" href="theme-cubes.css?v=20270119">
 </body>
 </html>

@@ -318,19 +318,19 @@ A.ddpop=i=>{i=+i;if(!(i>=0&&i<STK.length))return;
   const mb=$('#mb'),dfx=$('#dfx'),mc=$('#mc'),ms=$('#ms');
   mb.textContent='';mb.appendChild(s.frag);
   if(dfx){dfx.textContent='';dfx.appendChild(s.f2)}
-  $('#mt').innerHTML=s.t;ms.style.display=s.ms;if(mc){mc.textContent=s.mcT;mc.onclick=s.mcOn}
+  $('#mt').innerHTML=s.t;ms.style.display=s.ms;if(s.msT)ms.textContent=s.msT;if(mc){mc.textContent=s.mcT;mc.onclick=s.mcOn}
   H=s.H;DT=s.title;
   mb.scrollTop=s.sy;dlg.scrollTop=s.dsy;
   closePop();setTimeout(()=>{scan();dirty.clear()},0)};
 {const o=window.mdl;window.mdl=function(t,body,fn,ok,forced){
   try{
-    const prev=DT,fresh=Date.now()-LC<30000;LC=0;
-    if(dlg.open&&!fn&&!forced&&!window.MDL_TRAIL&&fresh&&$('#ms').style.display==='none'&&prev&&String(t)!==prev&&STK.length<8){
+    const prev=DT,fresh=Date.now()-LC<30000,keep=window.MDL_KEEP;LC=0;window.MDL_KEEP=0; /* MDL_KEEP: نافذة عرض فُتحت من داخل نموذج، فيبقى النموذج بما كُتب فيه ويعود كما هو */
+    if(dlg.open&&!fn&&!forced&&!window.MDL_TRAIL&&fresh&&(keep||$('#ms').style.display==='none')&&prev&&String(t)!==prev&&STK.length<8){
       const mb=$('#mb'),dfx=$('#dfx'),mc=$('#mc'),frag=document.createDocumentFragment(),f2=document.createDocumentFragment();
       const sy=mb.scrollTop,dsy=dlg.scrollTop;
       while(mb.firstChild)frag.appendChild(mb.firstChild);
       if(dfx)while(dfx.firstChild)f2.appendChild(dfx.firstChild);
-      STK.push({t:$('#mt').innerHTML,title:prev,frag,f2,sy,dsy,ms:$('#ms').style.display,mcT:mc?mc.textContent:'',mcOn:mc?mc.onclick:null,H:H});
+      STK.push({t:$('#mt').innerHTML,title:prev,frag,f2,sy,dsy,ms:$('#ms').style.display,msT:$('#ms').textContent,mcT:mc?mc.textContent:'',mcOn:mc?mc.onclick:null,H:H});
       window.MDL_TRAIL=STK.map((s,k)=>({t:s.title,a:'ddpop',i:k}));
     }
   }catch(e){console.error('stk',e)}
